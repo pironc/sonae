@@ -1,0 +1,10 @@
+.env
+data/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+*.sqlite
+*.osm.pbf
+*.geojson
