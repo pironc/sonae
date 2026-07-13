@@ -14,10 +14,15 @@ export default defineConfig({
       // itself on :3000) to embed correct absolute URLs in its TileJSON.
       "/tiles": {
         target: "http://localhost:3000",
+        // Keep the /tiles prefix in X-Rewrite-URL (Martin needs the external
+        // path) but strip it from the upstream request. changeOrigin avoids
+        // the dev proxy mangling percent-encoded spaces in font stack names.
+        changeOrigin: true,
         rewrite: (path) => path.replace(/^\/tiles/, ""),
         configure: (proxy) => {
           proxy.on("proxyReq", (proxyReq, req) => {
-            proxyReq.setHeader("X-Rewrite-URL", req.url ?? "");
+            const external = req.originalUrl ?? req.url ?? "";
+            proxyReq.setHeader("X-Rewrite-URL", external);
             proxyReq.setHeader("X-Forwarded-Host", req.headers.host ?? "");
             proxyReq.setHeader("X-Forwarded-Proto", "http");
           });

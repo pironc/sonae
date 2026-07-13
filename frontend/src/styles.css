@@ -17,6 +17,22 @@ body,
   inset: 0;
 }
 
+.zoom-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(20, 20, 24, 0.72);
+  color: rgba(242, 242, 242, 0.9);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
 .panel {
   position: absolute;
   top: 12px;
@@ -65,6 +81,24 @@ body,
   cursor: not-allowed;
 }
 
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.panel-actions button {
+  margin-top: 0;
+  margin-right: 0;
+}
+
+.error {
+  color: #f87171;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
 .waypoints {
   list-style: none;
   margin: 8px 0;
@@ -81,13 +115,7 @@ body,
 
 .waypoint-label {
   font-weight: 600;
-  min-width: 42px;
-}
-
-.waypoint-coords {
   flex: 1;
-  opacity: 0.7;
-  font-size: 11px;
 }
 
 .waypoints button {

@@ -39,12 +39,16 @@ all derived artifacts are invalidated and rebuilt automatically (downloaded
 raw extracts are kept -- they are clipped, not consumed).
 """
 import json
+import math
 import os
 import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 # Every regional extract intersecting the default bbox below. France side uses
@@ -91,6 +95,9 @@ TILEMAKER_PROCESS = "/usr/share/doc/tilemaker/examples/process-openmaptiles.lua"
 # is ~3 MB while the HTML error page is a few KB, so 1 MB cleanly separates
 # the two.
 MIN_VALID_PBF_BYTES = 1 * 1024 * 1024
+TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+MAX_TERRAIN_ZOOM = 12
+TERRAIN_DOWNLOAD_WORKERS = 10
 
 
 def run(cmd: list[str]) -> None:
@@ -262,6 +269,138 @@ def ensure_vector_tiles(clipped_pbf: Path, mbtiles_path: Path, bbox: str) -> Non
         shutil.rmtree(store_dir, ignore_errors=True)
 
 
+def _bbox_tile_range(bbox: str, zoom: int) -> tuple[int, int, int, int]:
+    """Return inclusive XYZ tile index ranges (x_min, x_max, y_min, y_max) for a bbox."""
+    minlon, minlat, maxlon, maxlat = map(float, bbox.split(","))
+
+    def lonlat_to_xy(lon: float, lat: float) -> tuple[int, int]:
+        n = 2**zoom
+        x = int((lon + 180) / 360 * n)
+        lat_rad = math.radians(lat)
+        y = int((1 - math.log(math.tan(lat_rad) + 1 / math.cos(lat_rad)) / math.pi) / 2 * n)
+        return x, y
+
+    x_min, y_min = lonlat_to_xy(minlon, maxlat)
+    x_max, y_max = lonlat_to_xy(maxlon, minlat)
+    limit = 2**zoom - 1
+    return (
+        max(0, min(x_min, x_max)),
+        min(limit, max(x_min, x_max)),
+        max(0, min(y_min, y_max)),
+        min(limit, max(y_min, y_max)),
+    )
+
+
+def _download_terrain_tile(z: int, x: int, y: int) -> tuple[int, int, int, bytes] | None:
+    url = TERRARIUM_URL.format(z=z, x=x, y=y)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310
+                data = response.read()
+            if len(data) < 100:
+                return None
+            return z, x, y, data
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                print(f"Failed to download terrain tile {z}/{x}/{y}", file=sys.stderr)
+    return None
+
+
+def _validate_terrain_mbtiles(mbtiles_path: Path) -> bool:
+    """Return True when the archive has MBTiles metadata and at least one tile."""
+    if not mbtiles_path.exists() or mbtiles_path.stat().st_size < 4096:
+        return False
+    try:
+        conn = sqlite3.connect(f"file:{mbtiles_path}?mode=ro", uri=True)
+        tile_count = conn.execute("SELECT COUNT(*) FROM tiles").fetchone()[0]
+        format_row = conn.execute(
+            "SELECT value FROM metadata WHERE name = 'format'"
+        ).fetchone()
+        conn.close()
+    except sqlite3.Error:
+        return False
+    return tile_count > 0 and format_row is not None and format_row[0] == "png"
+
+
+def ensure_terrain_tiles(bbox: str, mbtiles_path: Path) -> None:
+    if mbtiles_path.exists():
+        if _validate_terrain_mbtiles(mbtiles_path):
+            print(f"Using cached terrain archive at {mbtiles_path}", file=sys.stderr)
+            return
+        print(f"{mbtiles_path} is missing data -- rebuilding", file=sys.stderr)
+        mbtiles_path.unlink()
+
+    tile_jobs: list[tuple[int, int, int]] = []
+    for z in range(0, MAX_TERRAIN_ZOOM + 1):
+        x_min, x_max, y_min, y_max = _bbox_tile_range(bbox, z)
+        for x in range(x_min, x_max + 1):
+            for y in range(y_min, y_max + 1):
+                tile_jobs.append((z, x, y))
+
+    temp_path = mbtiles_path.with_suffix(".mbtiles.tmp")
+    if temp_path.exists():
+        temp_path.unlink()
+
+    print(f"Downloading {len(tile_jobs)} Terrarium elevation tiles into {mbtiles_path}", file=sys.stderr)
+    mbtiles_path.parent.mkdir(parents=True, exist_ok=True)
+
+    conn = sqlite3.connect(temp_path)
+    conn.execute("PRAGMA journal_mode=DELETE")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute(
+        "CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob)"
+    )
+    conn.execute("CREATE TABLE metadata (name text, value text)")
+    conn.execute("CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)")
+
+    minlon, minlat, maxlon, maxlat = map(float, bbox.split(","))
+    metadata = {
+        "name": "Talos terrain (Terrarium)",
+        "format": "png",
+        "bounds": f"{minlon},{minlat},{maxlon},{maxlat}",
+        "minzoom": "0",
+        "maxzoom": str(MAX_TERRAIN_ZOOM),
+        "type": "baselayer",
+        "version": "1.1.0",
+    }
+    for key, value in metadata.items():
+        conn.execute("INSERT INTO metadata (name, value) VALUES (?, ?)", (key, value))
+
+    inserted = 0
+    write_lock = threading.Lock()
+    with ThreadPoolExecutor(max_workers=TERRAIN_DOWNLOAD_WORKERS) as pool:
+        futures = [pool.submit(_download_terrain_tile, z, x, y) for z, x, y in tile_jobs]
+        for future in as_completed(futures):
+            result = future.result()
+            if result is None:
+                continue
+            z, x, y, data = result
+            tms_y = (1 << z) - 1 - y
+            with write_lock:
+                conn.execute(
+                    "INSERT INTO tiles (zoom_level, tile_column, tile_row, tile_data) VALUES (?, ?, ?, ?)",
+                    (z, x, tms_y, data),
+                )
+                inserted += 1
+                if inserted % 200 == 0:
+                    conn.commit()
+
+    conn.commit()
+    conn.close()
+
+    if inserted == 0:
+        temp_path.unlink(missing_ok=True)
+        raise RuntimeError("Terrain ETL downloaded zero elevation tiles")
+
+    if not _validate_terrain_mbtiles(temp_path):
+        temp_path.unlink(missing_ok=True)
+        raise RuntimeError("Terrain ETL produced an invalid MBTiles archive")
+
+    temp_path.replace(mbtiles_path)
+    os.chmod(mbtiles_path, 0o644)
+    print(f"Stored {inserted}/{len(tile_jobs)} terrain tiles in {mbtiles_path}", file=sys.stderr)
+
+
 def invalidate_stale_artifacts(stamp_path: Path, config: dict, artifacts: list[Path]) -> None:
     """Delete derived artifacts when the bbox/extract-URL config has changed.
 
@@ -317,13 +456,14 @@ def main() -> None:
     filtered_pbf = data_dir / "trails.osm.pbf"
     geojsonseq_path = data_dir / "trails.geojsonseq"
     mbtiles_path = data_dir / "pyrenees.mbtiles"
+    terrain_mbtiles_path = data_dir / "terrain.mbtiles"
     stamp_path = data_dir / "etl-config.json"
 
     config = {"bbox": bbox, "extract_urls": extract_urls}
     invalidate_stale_artifacts(
         stamp_path,
         config,
-        [clipped_pbf, filtered_pbf, geojsonseq_path, db_path, mbtiles_path],
+        [clipped_pbf, filtered_pbf, geojsonseq_path, db_path, mbtiles_path, terrain_mbtiles_path],
     )
     # Stamp is written BEFORE building, right after invalidation: artifacts
     # present from here on match this config, so an interrupted run resumes
@@ -338,6 +478,7 @@ def main() -> None:
     ensure_clipped_pbf(data_dir, clipped_pbf, extract_urls, bbox)
     ensure_trails_sqlite(clipped_pbf, filtered_pbf, geojsonseq_path, db_path)
     ensure_vector_tiles(clipped_pbf, mbtiles_path, bbox)
+    ensure_terrain_tiles(bbox, terrain_mbtiles_path)
 
 
 if __name__ == "__main__":
