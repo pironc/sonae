@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/logo.svg" alt="Talos Logo" width="600">
+  <img src="../assets/logo.svg" alt="Talos Logo" width="216">
 </p>
 
 <h1 align="center">Talos</h1>
