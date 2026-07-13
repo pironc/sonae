@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="100%" height="100%">
+  <defs>
+    <!-- Feather: blurs only the edge of a solid fill, core stays fully opaque -->
+    <filter id="pillFeather" x="-10%" y="-35%" width="120%" height="170%">
+      <feGaussianBlur stdDeviation="6" />
+    </filter>
+
+    <!-- Dark Green Mountain Gradient -->
+    <linearGradient id="premiumBrandGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0a3622" />
+      <stop offset="60%" stop-color="#198754" />
+      <stop offset="100%" stop-color="#a3cfbb" />
+    </linearGradient>
+  </defs>
+
+  <!-- Solid black pill hugging the emblem + wordmark, feathered only at its edge -->
+  <rect x="55" y="10" width="620" height="215" rx="80" fill="#000000" filter="url(#pillFeather)"/>
+
+  <!-- ==================== LEFT: CLEAN EMBLEM ==================== -->
+  <g id="brand-emblem" transform="translate(20, 0)">
+    <!-- Background Minimal Peak -->
+    <polygon points="110,175 165,85 220,175" fill="#21262d"/>
+
+    <!-- Foreground Primary Peak (Now Green) -->
+    <polygon points="140,175 205,60 270,175" fill="url(#premiumBrandGradient)"/>
+
+    <!-- Clean Dynamic Negative Space Cut -->
+    <path d="M 90,145 Q 190,115 290,135" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <!-- ==================== RIGHT: UNIFORM MODERN TYPOGRAPHY ==================== -->
+  <text x="340"
+        y="152"
+        font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="76"
+        font-weight="700"
+        letter-spacing="9px"
+        fill="#f0f6fc">Talos</text>
+</svg>
