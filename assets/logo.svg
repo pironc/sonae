@@ -10,12 +10,14 @@
         font-style: normal;
         src: url(data:font/ttf;base64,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ACAAAwABBAkBBgAMABQAAwABBAkBCwAIAAwAAwABBAkBEwAMAAAATgBvAHIAbQBhAGwAMQA0AHAAdABNAGUAZABpAHUAbQBXAGkAZAB0AGgAVwBlAGkAZwBoAHQATwBwAHQAaQBjAGEAbAAgAHMAaQB6AGUAaAB0AHQAcABzADoALwAvAHMAYwByAGkAcAB0AHMALgBzAGkAbAAuAG8AcgBnAC8ATwBGAEwAQgByAGkAYwBvAGwAYQBnAGUARwByAG8AdABlAHMAcQB1AGUALQBNAGUAZABpAHUAbQBWAGUAcgBzAGkAbwBuACAAMQAuADAAMAAxADsAZwBmAHQAbwBvAGwAcwBbADAALgA5AC4AMwAzAC4AZABlAHYAOAArAGcAMAAyADkAZQAxADkAZgBdADEALgAwADAAMQA7AEEAVABMAFIAOwBCAHIAaQBjAG8AbABhAGcAZQBHAHIAbwB0AGUAcwBxAHUAZQAtAE0AZQBkAGkAdQBtAFIAZQBnAHUAbABhAHIAQgByAGkAYwBvAGwAYQBnAGUAIABHAHIAbwB0AGUAcwBxAHUAZQAgAE0AZQBkAGkAdQBtAEMAbwBwAHkAcgBpAGcAaAB0ACAAMgAwADIAMgAgAFQAaABlACAAQgByAGkAYwBvAGwAYQBnAGUAIABHAHIAbwB0AGUAcwBxAHUAZQAgAFAAcgBvAGoAZQBjAHQAIABBAHUAdABoAG8AcgBzACAAKABoAHQAdABwAHMAOgAvAC8AZwBpAHQAaAB1AGIALgBjAG8AbQAvAGEAdABlAGwAaQBlAHIAdAByAGkAYQB5AC8AYgByAGkAYwBvAGwAYQBnAGUAKQ==) format('truetype');
       }
-    </style>
 
-    <!-- Feather: blurs only the edge of a solid fill, core stays fully opaque -->
-    <filter id="pillFeather" x="-10%" y="-35%" width="120%" height="170%">
-      <feGaussianBlur stdDeviation="6" />
-    </filter>
+      /* Wordmark flips for legibility on either GitHub theme: dark ink on a
+         light page, white ink on a dark page */
+      .talos-wordmark { fill: #0d1117; }
+      @media (prefers-color-scheme: dark) {
+        .talos-wordmark { fill: #f0f6fc; }
+      }
+    </style>
 
     <!-- Dark Green Mountain Gradient -->
     <linearGradient id="premiumBrandGradient" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -23,23 +25,24 @@
       <stop offset="60%" stop-color="#198754" />
       <stop offset="100%" stop-color="#a3cfbb" />
     </linearGradient>
+
+    <!-- Punches a curved gap through the peaks, splitting them into a floating
+         top cap and bottom base instead of painting a bar over them -->
+    <mask id="mountainSplit" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="250">
+      <rect x="0" y="0" width="800" height="250" fill="#ffffff"/>
+      <path d="M 90,145 Q 190,115 290,135" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
+    </mask>
   </defs>
 
   <!-- Recenters the whole mark on the 800x250 canvas and renders it at half size -->
   <g transform="translate(217.5, 66.25) scale(0.5)">
-    <!-- Solid black pill hugging the emblem + wordmark, feathered only at its edge -->
-    <rect x="55" y="10" width="620" height="215" rx="80" fill="#000000" filter="url(#pillFeather)"/>
-
     <!-- ==================== LEFT: CLEAN EMBLEM ==================== -->
-    <g id="brand-emblem" transform="translate(20, 0)">
+    <g id="brand-emblem" transform="translate(20, 0)" mask="url(#mountainSplit)">
       <!-- Background Minimal Peak -->
       <polygon points="110,175 165,85 220,175" fill="#21262d"/>
 
       <!-- Foreground Primary Peak (Now Green) -->
       <polygon points="140,175 205,60 270,175" fill="url(#premiumBrandGradient)"/>
-
-      <!-- Clean Dynamic Negative Space Cut -->
-      <path d="M 90,145 Q 190,115 290,135" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
     </g>
 
     <!-- ==================== RIGHT: UNIFORM MODERN TYPOGRAPHY ==================== -->
@@ -49,6 +52,6 @@
           font-size="76"
           font-weight="500"
           letter-spacing="9px"
-          fill="#f0f6fc">Talos</text>
+          class="talos-wordmark">Talos</text>
   </g>
 </svg>
