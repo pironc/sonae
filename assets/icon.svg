@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="110 37.5 160 160" width="100%" height="100%">
+  <defs>
+    <!-- Dark Green Mountain Gradient -->
+    <linearGradient id="premiumBrandGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0a3622" />
+      <stop offset="60%" stop-color="#198754" />
+      <stop offset="100%" stop-color="#a3cfbb" />
+    </linearGradient>
+
+    <!-- Punches a curved gap through the peaks, splitting them into a floating
+         top cap and bottom base instead of painting a bar over them -->
+    <mask id="mountainSplit" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="300">
+      <rect x="0" y="0" width="400" height="300" fill="#ffffff"/>
+      <path d="M 90,145 Q 190,115 290,135" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#mountainSplit)">
+    <!-- Background Minimal Peak -->
+    <polygon points="110,175 165,85 220,175" fill="#21262d"/>
+
+    <!-- Foreground Primary Peak -->
+    <polygon points="140,175 205,60 270,175" fill="url(#premiumBrandGradient)"/>
+  </g>
+</svg>
