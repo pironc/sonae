@@ -30,19 +30,7 @@ export function initContourProtocols(): void {
   getDemSource();
 }
 
-function reduceLandcoverOpacity(map: maplibregl.Map): void {
-  for (const id of ["landcover", "landuse-park", "landuse"]) {
-    if (map.getLayer(id)) {
-      const current = map.getPaintProperty(id, "fill-opacity");
-      const base = typeof current === "number" ? current : 0.75;
-      map.setPaintProperty(id, "fill-opacity", Math.min(base * 0.45, 0.35));
-    }
-  }
-}
-
-export function setupContours(map: maplibregl.Map): void {
-  const dem = getDemSource();
-
+function setupTerrainShading(map: maplibregl.Map, dem: InstanceType<typeof mlcontour.DemSource>): void {
   map.addSource("terrain-dem", {
     type: "raster-dem",
     encoding: "terrarium",
@@ -51,34 +39,45 @@ export function setupContours(map: maplibregl.Map): void {
     tileSize: 256,
   });
 
-  const terrainBeforeId = map.getLayer("landcover") ? "landcover" : undefined;
+  const terrainBeforeId = map.getLayer("landcover-underlay") ? "landcover-underlay" : undefined;
 
+  // Peak-only elevation tint: flat open-land color below 1200 m (matches background),
+  // subtle gray lightening above 1500 m. OSM landcover carries valley/slope greens.
+  // Low zoom: faint tint only — avoids DEM seam noise while breaking up flat green.
   map.addLayer(
     {
       id: "terrain-color-relief",
       type: "color-relief",
       source: "terrain-dem",
+      minzoom: 11,
       paint: {
+        "color-relief-opacity": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          11,
+          0.12,
+          13,
+          0.16,
+          14,
+          0.2,
+        ],
         "color-relief-color": [
           "interpolate",
           ["linear"],
           ["elevation"],
           0,
-          "#5a9e4b",
-          300,
-          "#7cb86a",
-          700,
-          "#9cb878",
-          1100,
-          "#b8b07a",
+          "#D8E8B0",
+          1200,
+          "#D8E8B0",
           1500,
-          "#c4b89a",
+          "#d8d4cc",
           2000,
-          "#b8b0a0",
+          "#c8c4bc",
           2600,
-          "#9a9590",
+          "#b8b4ac",
           3200,
-          "#8a8580",
+          "#a8a49c",
         ],
       },
     },
@@ -90,18 +89,31 @@ export function setupContours(map: maplibregl.Map): void {
       id: "terrain-hillshade",
       type: "hillshade",
       source: "terrain-dem",
+      minzoom: 12,
       paint: {
-        "hillshade-exaggeration": 0.3,
-        "hillshade-shadow-color": "#3d4a35",
+        "hillshade-exaggeration": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          12,
+          0.08,
+          14,
+          0.18,
+        ],
+        "hillshade-shadow-color": "#4a4540",
         "hillshade-highlight-color": "#ffffff",
-        "hillshade-accent-color": "#5a6b4a",
+        "hillshade-accent-color": "#8a8580",
         "hillshade-illumination-direction": 315,
       },
     },
     terrainBeforeId,
   );
+}
 
-  reduceLandcoverOpacity(map);
+export function setupContours(map: maplibregl.Map): void {
+  const dem = getDemSource();
+
+  setupTerrainShading(map, dem);
 
   map.addSource("contour-source", {
     type: "vector",
@@ -112,10 +124,8 @@ export function setupContours(map: maplibregl.Map): void {
         thresholds: {
           // levels[0] drives isoline generation spacing — must be the finest interval
           // at each zoom; use layer filters to hide minors where needed.
-          11: [100, 100],
-          12: [20, 100],
-          13: [10, 50],
-          14: [10, 50],
+          // z14+: 20 m minors + 100 m majors; z15+: 10 m + 50 m.
+          14: [20, 100],
           15: [10, 50],
         },
         contourLayer: "contours",
@@ -123,7 +133,7 @@ export function setupContours(map: maplibregl.Map): void {
         levelKey: "level",
       }),
     ],
-    minzoom: 11,
+    minzoom: 14,
     maxzoom: 15,
   });
 
@@ -136,11 +146,11 @@ export function setupContours(map: maplibregl.Map): void {
       type: "line",
       source: "contour-source",
       "source-layer": "contours",
-      minzoom: 11,
+      minzoom: 14,
       filter: [">", ["get", "level"], 0],
       paint: {
         "line-color": "#8b7355",
-        "line-opacity": 0.5,
+        "line-opacity": 0.35,
         "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 12, 0.65, 14, 0.9, 16, 1.2],
       },
       layout: { "line-join": "round" },
@@ -154,11 +164,11 @@ export function setupContours(map: maplibregl.Map): void {
       type: "line",
       source: "contour-source",
       "source-layer": "contours",
-      minzoom: 12,
+      minzoom: 14,
       filter: ["==", ["get", "level"], 0],
       paint: {
         "line-color": "#8b7355",
-        "line-opacity": 0.25,
+        "line-opacity": 0.18,
         "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.7, 14, 0.8, 16, 1.0],
       },
       layout: { "line-join": "round" },
@@ -172,7 +182,7 @@ export function setupContours(map: maplibregl.Map): void {
       type: "symbol",
       source: "contour-source",
       "source-layer": "contours",
-      minzoom: 13,
+      minzoom: 15,
       filter: [">", ["get", "level"], 0],
       layout: {
         "symbol-placement": "line",
@@ -186,7 +196,7 @@ export function setupContours(map: maplibregl.Map): void {
       },
       paint: {
         "text-color": "#8a7d6b",
-        "text-halo-color": "#f4f1ea",
+        "text-halo-color": "#D8E8B0",
         "text-halo-width": 1,
       },
     },
