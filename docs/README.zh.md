@@ -128,28 +128,76 @@ flowchart TD
 
 # 快速开始
 
-## 前提条件
-- **macOS 或 Linux 环境**（针对 Apple Silicon 优化）
-- **Node.js v18+** 或 **Python 3.10+**
-- 用于空间数据预处理的 **osmium-tool**
+## 一键部署（推荐）
 
-## 安装
+整个技术栈（前端、后端、本地 LLM 和 OSM 数据处理流程）都打包在 Docker Compose
+中——无需在本地安装 Python/Node/osmium。
+
+**前提条件：** [Docker](https://docs.docker.com/get-docker/)（含 Compose v2，最新版
+Docker Desktop / Docker Engine 均已内置）。
+
+```Bash
+git clone https://github.com/pironc/talos.git
+cd talos
+./deploy.sh
+```
+
+首次运行会根据 `.env.example` 创建 `.env` 文件并暂停，以便你填写一个免费的
+[Mapbox 访问令牌](https://account.mapbox.com/access-tokens/)——其余配置均已提供可用的
+默认值。再次运行 `./deploy.sh` 即可启动整个技术栈。
+
+启动完成后打开 [http://localhost:8080](http://localhost:8080)。首次启动较慢——需要下载
+比利牛斯山脉的 OSM 数据提取文件，并将本地 LLM 模型（几 GB）拉取到具名 Docker
+卷中；后续运行会复用这些数据，几秒钟内即可启动。
+
+默认情况下，风险分析通过内置的 [Ollama](https://ollama.com) 容器在本地小模型上运行——
+数据不会离开你的机器，也无需任何 API 密钥。若要改用 Anthropic 或 OpenAI，或指向局域网中
+运行的更大模型，请编辑 `.env`（参见 `.env.example` 中的注释），然后重新运行
+`docker compose up --build`。
+
+等效的手动命令（`deploy.sh` 实际执行的内容）：
+
+```Bash
+docker compose up --build
+```
+
+## 手动 / 本地开发配置
+
+也支持原生运行各个组件（不使用 Docker），例如在开发后端或前端代码时使用热重载进行迭代。
+
+### 前提条件
+- **macOS 或 Linux 环境**（针对 Apple Silicon 优化）
+- 后端需要 **Python 3.11+**，前端需要 **Node.js v20+**
+- 用于空间数据预处理的 **osmium-tool**
+- 本地安装的 **[Ollama](https://ollama.com)**（或 Anthropic/OpenAI 的 API 密钥）
 
 ### 克隆仓库：
 
 ```Bash
-git clone [https://github.com/pironc/talos.git](https://github.com/pironc/talos.git)
+git clone https://github.com/pironc/talos.git
 cd talos
 ```
 
-### 初始化依赖：
+### 后端：
 
 ```Bash
-npm install
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp ../.env.example ../.env  # 按需修改
+uvicorn app.main:app --reload
 ```
 
-### 配置环境变量：
+### 前端：
 
 ```Bash
-cp .env.example .env
+cd frontend
+npm install
+VITE_MAPBOX_TOKEN=你的令牌 npm run dev
+```
+
+### OSM 步道数据：
+
+```Bash
+python3 scripts/fetch_osm_extract.py
 ```

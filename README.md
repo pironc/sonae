@@ -126,28 +126,78 @@ The model is constrained to return a predictable JSON schema that the frontend a
 
 # Getting Started
 
-## Prerequisites
-- **macOS or Linux environment** (Optimized for Apple Silicon)
-- **Node.js v18+** or **Python 3.10+**
-- **osmium-tool** for spatial data pre-processing
+## One-click deploy (recommended)
 
-## Installation
+The entire stack (frontend, backend, local LLM, and OSM data pipeline) is bundled into
+Docker Compose — no local Python/Node/osmium install required.
+
+**Prerequisites:** [Docker](https://docs.docker.com/get-docker/) with Compose v2 (bundled
+with recent Docker Desktop / Docker Engine).
+
+```Bash
+git clone https://github.com/pironc/talos.git
+cd talos
+./deploy.sh
+```
+
+The first run creates `.env` from `.env.example` and stops so you can fill in a
+[Mapbox access token](https://account.mapbox.com/access-tokens/) (free) — everything
+else has a working default. Run `./deploy.sh` again to start the stack.
+
+Open [http://localhost:8080](http://localhost:8080) once it's up. First start is slow —
+it downloads an OSM extract for the Pyrenees and pulls a local LLM model (a few GB) into
+named Docker volumes; subsequent runs reuse them and start in seconds.
+
+By default, hazard analysis runs on a small local model via a bundled
+[Ollama](https://ollama.com) container — nothing leaves your machine and no API key is
+needed. To use Anthropic or OpenAI instead, or point at a bigger model running
+elsewhere on your network, edit `.env` (see the comments in `.env.example`) and
+re-run `docker compose up --build`.
+
+Equivalent manual command (what `deploy.sh` runs):
+
+```Bash
+docker compose up --build
+```
+
+## Manual / local development setup
+
+Running the pieces natively (without Docker) is also supported, e.g. for iterating
+on backend or frontend code with hot reload.
+
+### Prerequisites
+- **macOS or Linux environment** (Optimized for Apple Silicon)
+- **Python 3.11+** for the backend, **Node.js v20+** for the frontend
+- **osmium-tool** for spatial data pre-processing
+- **[Ollama](https://ollama.com)** installed locally (or an Anthropic/OpenAI API key)
 
 ### Clone the repository:
 
 ```Bash
-git clone [https://github.com/pironc/talos.git](https://github.com/pironc/talos.git)
+git clone https://github.com/pironc/talos.git
 cd talos
 ```
 
-### Initialize dependencies:
+### Backend:
 
 ```Bash
-npm install
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp ../.env.example ../.env  # edit as needed
+uvicorn app.main:app --reload
 ```
 
-### Configure environment variables:
+### Frontend:
 
 ```Bash
-cp .env.example .env
+cd frontend
+npm install
+VITE_MAPBOX_TOKEN=your-token npm run dev
+```
+
+### OSM trail data:
+
+```Bash
+python3 scripts/fetch_osm_extract.py
 ```

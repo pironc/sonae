@@ -128,28 +128,80 @@ Le modèle est contraint de renvoyer un schéma JSON prévisible que l'applicati
 
 # Pour commencer
 
-## Prérequis
-- **Environnement macOS ou Linux** (optimisé pour Apple Silicon)
-- **Node.js v18+** ou **Python 3.10+**
-- **osmium-tool** pour le prétraitement des données spatiales
+## Déploiement en un clic (recommandé)
 
-## Installation
+L'ensemble de la pile (frontend, backend, LLM local et pipeline de données OSM) est
+intégré à Docker Compose — aucune installation locale de Python/Node/osmium n'est requise.
+
+**Prérequis :** [Docker](https://docs.docker.com/get-docker/) avec Compose v2 (inclus
+dans les versions récentes de Docker Desktop / Docker Engine).
+
+```Bash
+git clone https://github.com/pironc/talos.git
+cd talos
+./deploy.sh
+```
+
+La première exécution crée `.env` à partir de `.env.example` puis s'arrête afin que vous
+puissiez renseigner un [jeton d'accès Mapbox](https://account.mapbox.com/access-tokens/)
+(gratuit) — tout le reste dispose déjà d'une valeur par défaut fonctionnelle. Relancez
+`./deploy.sh` pour démarrer la pile.
+
+Ouvrez [http://localhost:8080](http://localhost:8080) une fois lancé. Le premier
+démarrage est lent : il télécharge un extrait OSM des Pyrénées et récupère un modèle LLM
+local (plusieurs Go) dans des volumes Docker nommés ; les exécutions suivantes les
+réutilisent et démarrent en quelques secondes.
+
+Par défaut, l'analyse des risques s'exécute sur un petit modèle local via un conteneur
+[Ollama](https://ollama.com) intégré — rien ne quitte votre machine et aucune clé d'API
+n'est nécessaire. Pour utiliser Anthropic ou OpenAI à la place, ou pointer vers un modèle
+plus volumineux hébergé ailleurs sur votre réseau, modifiez `.env` (voir les commentaires
+dans `.env.example`) puis relancez `docker compose up --build`.
+
+Commande manuelle équivalente (celle exécutée par `deploy.sh`) :
+
+```Bash
+docker compose up --build
+```
+
+## Configuration manuelle / développement local
+
+Il est également possible d'exécuter les composants nativement (sans Docker), par
+exemple pour itérer sur le code du backend ou du frontend avec rechargement à chaud.
+
+### Prérequis
+- **Environnement macOS ou Linux** (optimisé pour Apple Silicon)
+- **Python 3.11+** pour le backend, **Node.js v20+** pour le frontend
+- **osmium-tool** pour le prétraitement des données spatiales
+- **[Ollama](https://ollama.com)** installé localement (ou une clé d'API Anthropic/OpenAI)
 
 ### Cloner le dépôt :
 
 ```Bash
-git clone [https://github.com/pironc/talos.git](https://github.com/pironc/talos.git)
+git clone https://github.com/pironc/talos.git
 cd talos
 ```
 
-### Initialiser les dépendances :
+### Backend :
 
 ```Bash
-npm install
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp ../.env.example ../.env  # à modifier si nécessaire
+uvicorn app.main:app --reload
 ```
 
-### Configurer les variables d'environnement:
+### Frontend :
 
 ```Bash
-cp .env.example .env
+cd frontend
+npm install
+VITE_MAPBOX_TOKEN=votre-jeton npm run dev
+```
+
+### Données de sentiers OSM :
+
+```Bash
+python3 scripts/fetch_osm_extract.py
 ```
