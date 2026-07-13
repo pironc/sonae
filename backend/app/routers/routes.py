@@ -1,5 +1,6 @@
 import asyncio
 
+import httpx
 from fastapi import APIRouter, HTTPException
 
 from app.config import get_settings
@@ -9,9 +10,12 @@ from app.models.schemas import (
     RouteAnalyzeRequest,
     RouteContext,
     RouteMetadata,
+    RoutePlanRequest,
+    RoutePlanResponse,
     SafetyAssessment,
 )
 from app.services.meteorology import fetch_checkpoint_metrics, fetch_elevations
+from app.services.routing import compute_route
 from app.services.vectorization import build_path_checkpoints, downsample_to_checkpoints
 
 router = APIRouter()
@@ -23,6 +27,16 @@ INFERENCE_RETRY_BACKOFF_SECONDS = 1.5
 @router.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@router.post("/route/plan", response_model=RoutePlanResponse)
+async def plan_route(payload: RoutePlanRequest) -> RoutePlanResponse:
+    try:
+        return await compute_route(
+            get_settings().ors_base_url, payload.waypoints, payload.sport, payload.terrain
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"routing failed: {exc}") from exc
 
 
 @router.post("/route/analyze", response_model=SafetyAssessment)

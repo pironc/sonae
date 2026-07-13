@@ -7,6 +7,22 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": "http://localhost:8000",
+      // Mirrors nginx.conf's /tiles/ block for local (non-Docker) dev: Martin
+      // needs X-Rewrite-URL (the un-rewritten external path, so it knows
+      // tiles live under /tiles/*) and X-Forwarded-Host/-Proto (so its
+      // self-referential TileJSON URLs point back at :5173/tiles/*, not at
+      // itself on :3000) to embed correct absolute URLs in its TileJSON.
+      "/tiles": {
+        target: "http://localhost:3000",
+        rewrite: (path) => path.replace(/^\/tiles/, ""),
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq, req) => {
+            proxyReq.setHeader("X-Rewrite-URL", req.url ?? "");
+            proxyReq.setHeader("X-Forwarded-Host", req.headers.host ?? "");
+            proxyReq.setHeader("X-Forwarded-Proto", "http");
+          });
+        },
+      },
     },
   },
 });

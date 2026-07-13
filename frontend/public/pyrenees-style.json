@@ -1,0 +1,98 @@
+{
+  "version": 8,
+  "name": "Talos Pyrenees (self-hosted)",
+  "sources": {
+    "pyrenees": {
+      "type": "vector",
+      "url": "/tiles/pyrenees"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#f4f1ea" }
+    },
+    {
+      "id": "landcover",
+      "type": "fill",
+      "source": "pyrenees",
+      "source-layer": "landcover",
+      "paint": { "fill-color": "#e3ecd9", "fill-opacity": 0.7 }
+    },
+    {
+      "id": "landuse-park",
+      "type": "fill",
+      "source": "pyrenees",
+      "source-layer": "park",
+      "paint": { "fill-color": "#cfe3c0", "fill-opacity": 0.6 }
+    },
+    {
+      "id": "landuse",
+      "type": "fill",
+      "source": "pyrenees",
+      "source-layer": "landuse",
+      "paint": { "fill-color": "#e8e4d8", "fill-opacity": 0.5 }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "pyrenees",
+      "source-layer": "water",
+      "paint": { "fill-color": "#a8cbe0" }
+    },
+    {
+      "id": "waterway",
+      "type": "line",
+      "source": "pyrenees",
+      "source-layer": "waterway",
+      "paint": { "line-color": "#a8cbe0", "line-width": 1 }
+    },
+    {
+      "id": "boundary",
+      "type": "line",
+      "source": "pyrenees",
+      "source-layer": "boundary",
+      "paint": {
+        "line-color": "#a89f8d",
+        "line-width": 1,
+        "line-dasharray": [2, 2]
+      }
+    },
+    {
+      "id": "transportation-path",
+      "type": "line",
+      "source": "pyrenees",
+      "source-layer": "transportation",
+      "filter": ["==", ["get", "class"], "path"],
+      "paint": {
+        "line-color": "#a5673f",
+        "line-width": 1.5,
+        "line-dasharray": [1.5, 1.5]
+      }
+    },
+    {
+      "id": "transportation-minor",
+      "type": "line",
+      "source": "pyrenees",
+      "source-layer": "transportation",
+      "filter": ["in", ["get", "class"], ["literal", ["minor", "service", "track"]]],
+      "paint": { "line-color": "#d8d2c4", "line-width": 1 }
+    },
+    {
+      "id": "transportation-major",
+      "type": "line",
+      "source": "pyrenees",
+      "source-layer": "transportation",
+      "filter": ["!", ["in", ["get", "class"], ["literal", ["path", "minor", "service", "track"]]]],
+      "paint": { "line-color": "#c9bfa8", "line-width": 2 }
+    },
+    {
+      "id": "mountain-peak",
+      "type": "circle",
+      "source": "pyrenees",
+      "source-layer": "mountain_peak",
+      "paint": { "circle-radius": 2, "circle-color": "#6b6353" }
+    }
+  ]
+}

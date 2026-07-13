@@ -27,6 +27,8 @@ body,
   border-radius: 8px;
   padding: 14px 16px;
   max-width: 340px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
@@ -61,6 +63,56 @@ body,
 .panel button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.waypoints {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  font-size: 12px;
+}
+
+.waypoints li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.waypoint-label {
+  font-weight: 600;
+  min-width: 42px;
+}
+
+.waypoint-coords {
+  flex: 1;
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.waypoints button {
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.panel label {
+  display: block;
+  font-size: 12px;
+  margin-top: 8px;
+  opacity: 0.85;
+}
+
+.panel select {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #1f2937;
+  color: #f2f2f2;
+  font-size: 12px;
 }
 
 .status {

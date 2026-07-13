@@ -21,23 +21,96 @@ services:
     restart: "no"
 
   etl:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     entrypoint: ["python", "scripts/fetch_osm_extract.py"]
     environment:
       OSM_DATA_DIR: /data
-      OSM_EXTRACT_URL: ${OSM_EXTRACT_URL:-}
+      OSM_EXTRACT_URLS: ${OSM_EXTRACT_URLS:-}
       OSM_BBOX: ${OSM_BBOX:-}
     volumes:
       - osm_data:/data
     restart: "no"
 
+  tiles:
+    image: ghcr.io/maplibre/martin:1.12.0
+    # --font: serves glyph PBFs at /font/{fontstack}/{start}-{end} -- required
+    # for ANY text-field layer in the MapLibre style (labels hard-error
+    # without a glyphs endpoint). --sprite: serves the POI icon spritesheet at
+    # /sprite/sprites.{json,png} (sprite id = directory basename).
+    command: ["/data/pyrenees.mbtiles", "--font", "/fonts", "--sprite", "/sprites"]
+    volumes:
+      - osm_data:/data
+      - ./fonts:/fonts:ro
+      - ./sprites:/sprites:ro
+    depends_on:
+      etl:
+        condition: service_completed_successfully
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    # No healthcheck: the official image is a minimal static binary with no
+    # confirmed shell/curl/wget available for a CMD-based check. It's a Rust
+    # binary that starts near-instantly (no model/graph loading like
+    # ollama/ors), so frontend just depends on it starting, not being healthy.
+
+  # Configured entirely via `ors.*`-prefixed env vars, per openrouteservice's
+  # own recommended "configuration file-less container" pattern (see its
+  # published docker-compose.yml) -- avoids guessing at a mounted config
+  # file's expected path/precedence.
+  ors:
+    image: openrouteservice/openrouteservice:v9.9.0
+    volumes:
+      - osm_data:/home/ors/files
+      - ors_graphs:/home/ors/graphs
+      - ors_elevation_cache:/home/ors/elevation_cache
+    environment:
+      ors.engine.profile_default.build.source_file: /home/ors/files/clipped.osm.pbf
+      # Only the 4 profiles app/services/routing.py actually maps sports to.
+      # (cycling-regular deliberately absent -- enabling unused profiles
+      # multiplies graph-build memory/time.)
+      ors.engine.profiles.foot-hiking.enabled: true
+      ors.engine.profiles.foot-walking.enabled: true
+      ors.engine.profiles.cycling-mountain.enabled: true
+      ors.engine.profiles.cycling-road.enabled: true
+      # The image's bundled config enables driving-car by default; env vars
+      # only add to it, so it must be explicitly switched off or every graph
+      # rebuild wastes time/memory building an unused car profile.
+      ors.engine.profiles.driving-car.enabled: false
+      # MMAP keeps graphs memory-mapped on disk instead of on the Java heap --
+      # the border-wide extract (~1 GB of PBF) OOMed a 4g heap with the
+      # default RAM_STORE. Slightly slower queries, but fits a default
+      # Docker Desktop VM. NOTE: changing OSM_BBOX/OSM_EXTRACT_URLS later
+      # requires wiping the ors_graphs volume (docker compose down -v) --
+      # ORS keeps using existing graphs and ignores a changed source file.
+      ors.engine.graphs_data_access: MMAP
+      XMS: 2g
+      XMX: 6g
+    depends_on:
+      etl:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8082/ors/v2/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      # First graph build over the full border region takes a while; give it
+      # up to ~30 min before compose declares the service unhealthy.
+      retries: 120
+    restart: unless-stopped
+
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       etl:
         condition: service_completed_successfully
       ollama-init:
         condition: service_completed_successfully
+      ors:
+        condition: service_healthy
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
       OLLAMA_BASE_URL: http://ollama:11434
@@ -46,6 +119,7 @@ services:
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-4-8}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
+      ORS_BASE_URL: http://ors:8082
       CORS_ORIGINS: '["http://localhost:8080"]'
     volumes:
       - osm_data:/data
@@ -61,10 +135,9 @@ services:
   frontend:
     build:
       context: ./frontend
-      args:
-        VITE_MAPBOX_TOKEN: ${MAPBOX_ACCESS_TOKEN:-}
     depends_on:
       - backend
+      - tiles
     ports:
       - "8080:8080"
     restart: unless-stopped
@@ -72,3 +145,5 @@ services:
 volumes:
   osm_data:
   ollama_models:
+  ors_graphs:
+  ors_elevation_cache:

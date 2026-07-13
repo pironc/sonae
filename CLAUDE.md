@@ -36,11 +36,17 @@ npm run build    # tsc -b && vite build -- this is the only type-check step
 No test suite or separate lint script is configured yet.
 
 ### OSM trail data
-`python3 scripts/fetch_osm_extract.py` — downloads a Geofabrik extract, filters it with
-`osmium`, loads it into a local SQLite file. Idempotent: skips entirely if
-`<data_dir>/trails.sqlite` already exists (delete it to force a rebuild). Defaults to
-`./data` when run locally; the Dockerized `etl` service overrides `OSM_DATA_DIR=/data`
-(container-internal, unrelated to the host filesystem).
+`python3 scripts/fetch_osm_extract.py` — downloads the Geofabrik extracts covering the
+France-Spain border ±100 km (several French/Spanish regions + Andorra), clips each to
+`OSM_BBOX`, merges them, then derives three artifacts: `trails.sqlite` (osmium
+tag-filter → SQLite), `pyrenees.mbtiles` (Tilemaker vector tiles for the MapLibre
+basemap), and `clipped.osm.pbf` (kept — it is openrouteservice's routing-graph input).
+Each artifact is independently idempotent (delete one to rebuild just it); an
+`etl-config.json` stamp invalidates all of them when `OSM_BBOX`/`OSM_EXTRACT_URLS`
+change — but openrouteservice's graph volume is NOT auto-invalidated, so a region
+change needs `docker compose down -v`. Defaults to `./data` when run locally; the
+Dockerized `etl` service overrides `OSM_DATA_DIR=/data` (container-internal, unrelated
+to the host filesystem).
 
 ## Architecture
 

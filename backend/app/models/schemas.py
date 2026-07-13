@@ -1,3 +1,4 @@
+from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -47,3 +48,36 @@ class RouteAnalyzeRequest(BaseModel):
     path: list[tuple[float, float]] = Field(
         ..., min_length=2, description="User-drawn or uploaded route as [lat, lon] pairs."
     )
+
+
+class SportType(str, Enum):
+    hiking = "hiking"
+    trail_running = "trail_running"
+    cycling_road = "cycling_road"
+    cycling_mountain = "cycling_mountain"
+
+
+class TerrainPreference(str, Enum):
+    easy = "easy"
+    moderate = "moderate"
+    challenging = "challenging"
+
+
+class Waypoint(BaseModel):
+    lat: float
+    lon: float
+
+
+class RoutePlanRequest(BaseModel):
+    waypoints: list[Waypoint] = Field(..., min_length=2)
+    sport: SportType
+    terrain: TerrainPreference
+
+
+class RoutePlanResponse(BaseModel):
+    geometry: dict = Field(..., description="GeoJSON Feature<LineString>, ready to render as-is.")
+    path: list[tuple[float, float]] = Field(
+        ..., description="Same route as [lat, lon] pairs, ready for /route/analyze as-is."
+    )
+    distance_km: float
+    duration_hours: float

@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o"
 
-    mapbox_access_token: str = ""
+    ors_base_url: str = "http://ors:8082"
 
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
