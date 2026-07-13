@@ -14,15 +14,16 @@ Instead of relying on regional city-level weather reports, which average atmosph
 
 ## 2. Technical Stack
 
-* **Runtime Environment:** Node.js (v18+) with TypeScript or Python 3.10+ (FastAPI).
-* **Geospatial Processing Engine:** `osmium-tool` / `osmfilter` for Extract-Transform-Load (ETL) pipelines.
-* **Database Management System:** SQLite with the `SpatiaLite` extension for localized R-Tree spatial indexing.
+* **Runtime Environment:** Python 3.10+ (FastAPI).
+* **Geospatial Processing Engine:** `osmium-tool` for Extract-Transform-Load (ETL) pipelines.
+* **Database Management System:** SQLite using its built-in `RTREE` virtual table module for localized spatial indexing (a lighter-weight substitute for the `SpatiaLite` extension, chosen to avoid bundling `libspatialite`/GEOS/PROJ native bindings across container architectures).
 * **Mapping Interface:** React, TypeScript, and Mapbox GL JS (utilizing Digital Elevation Models for 3D terrain mesh rendering).
 * **Primary Data Sources:** OpenStreetMap (OSM) regional extracts (Geofabrik) and the Open-Meteo API.
+* **Inference Layer:** Provider-agnostic. A local model served via [Ollama](https://ollama.com) is the default (runs on the same machine, or on a separate box on the local network by pointing `OLLAMA_BASE_URL` at it). Anthropic Claude and OpenAI are supported as drop-in alternatives behind the same interface, selected via `LLM_PROVIDER`.
 
 ---
 
-## 3. Data Pipeline Pipeline Architecture
+## 3. Data Pipeline Architecture
 
 The application isolates execution into three independent, decoupled processing pipelines.
 
@@ -76,7 +77,7 @@ The application maps the downsampled checkpoints to high-resolution weather mode
 
 ---
 
-## 4. Core Core Algorithms & Mathematical Logic
+## 4. Core Algorithms & Mathematical Logic
 
 ### Path Compression (Douglas-Peucker Algorithm)
 
@@ -162,7 +163,7 @@ The model is strictly bounded via functional tool calling or Pydantic output sch
       },
       "required": ["peak_chill_c", "exposure_risk"]
     }
-  ,
+  },
   "required": ["safety_status", "hazard_zones", "thermal_assessment"]
 }
 
