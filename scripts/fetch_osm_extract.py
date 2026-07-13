@@ -106,7 +106,10 @@ def main() -> None:
     # docker-compose interpolation -- falls back to the default instead of "".
     extract_url = os.environ.get("OSM_EXTRACT_URL") or DEFAULT_EXTRACT_URL
     bbox = os.environ.get("OSM_BBOX") or DEFAULT_BBOX
-    data_dir = Path(os.environ.get("OSM_DATA_DIR", "/data"))
+    # "/data" is only meaningful inside the container (docker-compose.yml sets it
+    # explicitly there); outside Docker this defaults to ./data so a bare local
+    # invocation doesn't try to write to the filesystem root.
+    data_dir = Path(os.environ.get("OSM_DATA_DIR") or "data")
     db_path = Path(os.environ.get("OSM_DB_PATH", str(data_dir / "trails.sqlite")))
     data_dir.mkdir(parents=True, exist_ok=True)
 
