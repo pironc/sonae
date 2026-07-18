@@ -1,5 +1,8 @@
 FROM node:20-alpine AS build
 
+ARG VITE_MAPTILER_API_KEY=
+ENV VITE_MAPTILER_API_KEY=$VITE_MAPTILER_API_KEY
+
 WORKDIR /app
 COPY package.json ./
 RUN npm install

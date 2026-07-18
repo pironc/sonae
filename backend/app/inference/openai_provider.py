@@ -1,7 +1,11 @@
 from openai import AsyncOpenAI
 
-from app.inference.base import HAZARD_SYSTEM_PROMPT, InferenceProvider
-from app.models.schemas import RouteContext, SafetyAssessment
+from app.inference.base import (
+    TRIP_ASSISTANT_SYSTEM_PROMPT,
+    InferenceProvider,
+    build_message_history,
+)
+from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 
 
 class OpenAIProvider(InferenceProvider):
@@ -9,13 +13,28 @@ class OpenAIProvider(InferenceProvider):
         self._client = AsyncOpenAI(api_key=api_key) if api_key else AsyncOpenAI()
         self._model = model
 
-    async def analyze(self, context: RouteContext) -> SafetyAssessment:
+    async def respond(
+        self,
+        context: RouteContext,
+        messages: list[ChatMessage],
+        *,
+        intake_status: str | None = None,
+        weather_unavailable: bool = False,
+        access_note: str | None = None,
+        deliberate: bool = False,
+    ) -> ChatTurn:
         completion = await self._client.beta.chat.completions.parse(
             model=self._model,
             messages=[
-                {"role": "system", "content": HAZARD_SYSTEM_PROMPT},
-                {"role": "user", "content": context.model_dump_json()},
+                {"role": "system", "content": TRIP_ASSISTANT_SYSTEM_PROMPT},
+                *build_message_history(
+                    context,
+                    messages,
+                    intake_status=intake_status,
+                    weather_unavailable=weather_unavailable,
+                    access_note=access_note,
+                ),
             ],
-            response_format=SafetyAssessment,
+            response_format=ChatTurn,
         )
         return completion.choices[0].message.parsed

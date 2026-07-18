@@ -16,9 +16,9 @@ fi
 
 if [ ! -f .env ]; then
     cp .env.example .env
-    echo "Created .env from .env.example -- edit it to add a Mapbox token, then re-run this script."
+    echo "Created .env from .env.example -- add a MapTiler API key (free at https://cloud.maptiler.com/account/keys/) and an openrouteservice API key (free at https://openrouteservice.org/dev/#/signup), then re-run this script."
     exit 0
 fi
 
-echo "Starting Talos. First run downloads an OSM extract and a local LLM model -- this can take several minutes."
+echo "Starting Talos. First run pulls a local LLM model -- this can take several minutes."
 docker compose up --build

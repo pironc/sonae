@@ -1,15 +1,187 @@
+/* Design system: DESIGN-airtable (light, editorial). White canvas, dark-ink
+   type, hairline borders, near-black primary CTAs; blue reserved for links.
+   Inter Display substitutes for Haas Grotesk per the spec's font note. */
+:root {
+  --canvas: #ffffff;
+  --surface-soft: #f8fafc;
+  --surface-strong: #e0e2e6;
+  /* One step darker than strong — :active / pressed on soft controls. */
+  --surface-pressed: #d0d3d8;
+  --ink: #181d26;
+  --body: #333840;
+  --muted: #41454d;
+  --faint: #6b7280;
+  --hairline: #dddddd;
+  --border-strong: #9297a0;
+  --primary: #181d26;
+  --primary-active: #0d1218;
+  --on-primary: #ffffff;
+  --link: #1b61c9;
+  /* Keyboard focus ring — near-black (not browser/macOS blue). */
+  --focus-border: #181d26;
+  --success: #006400;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  /* Soft tints for chat info cards (route title, hazard, camps) */
+  --info-tint: #eef4fc;
+  --info-border: #b7cce8;
+  --info-ink: #1b61c9;
+  --success-tint: #e8f2e8;
+  --success-border: #a3c9a3;
+  --warning-tint: #fef3e7;
+  --warning-border: #e8c49a;
+  --danger-tint: #fceceb;
+  --danger-border: #e5a9a9;
+  --camp-tint: #f3f1eb;
+  --camp-border: #d4cfc4;
+  /* Approach drive-line colours (town → parking) — match backend APPROACH_PALETTE */
+  --approach-terracotta: #c2410c;
+  --approach-teal: #0f766e;
+  --approach-ochre: #a16207;
+  --approach-forest: #166534;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --pad-x: 24px;
+  /* Collapsed route stats bar height — chat/attribution sit just above this overlay. */
+  --route-footer-bar-h: 68px;
+  /* Terrain plot + panel chrome (padding + x-axis). Keep in sync with .terrain-svg-wrap. */
+  --terrain-plot-h: 180px;
+  --terrain-panel-h: calc(var(--terrain-plot-h) + 52px);
+  --map-bottom-chrome: var(--route-footer-bar-h);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Replace the OS/browser blue focus glow with our ink ring (TAB / a11y). */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 html,
 body,
 #root {
   height: 100%;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--body);
+  -webkit-font-smoothing: antialiased;
 }
 
 .app {
-  position: relative;
+  display: flex;
   height: 100%;
   width: 100%;
+  overflow: hidden;
+}
+
+/* --- Sidebar: a real 20% column, the only scrollable region --- */
+.sidebar {
+  flex: 0 0 20%;
+  min-width: 320px;
+  max-width: 440px;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--canvas);
+  color: var(--body);
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px var(--pad-x);
+  background: var(--canvas);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.sidebar-header .logo-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+.sidebar-header h1 {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0;
+}
+
+/* --- Map: fills the remaining 80%; route footer overlays the bottom --- */
+.map-area {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+}
+
+.map-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.map-area.terrain-open {
+  --map-bottom-chrome: calc(var(--route-footer-bar-h) + var(--terrain-panel-h));
+}
+
+/* Keep MapLibre's compact "i" above the overlapping footer (bottom-left). */
+.map-area .maplibregl-ctrl-bottom-left {
+  bottom: calc(var(--map-bottom-chrome) + 8px);
+  left: 10px;
+  transition: bottom 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.map-area .maplibregl-ctrl-bottom-right {
+  bottom: calc(var(--map-bottom-chrome) + 8px);
+  transition: bottom 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Kill MapLibre's default macOS-blue focus glow (#0096ff box-shadow).
+   Keyboard focus uses the same ink ring as the rest of the UI. */
+.map-area .maplibregl-ctrl-attrib-button:focus,
+.map-area .maplibregl-ctrl-group button:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.map-area .maplibregl-ctrl-attrib-button:focus-visible,
+.map-area .maplibregl-ctrl-group button:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
 }
 
 #map {
@@ -22,150 +194,1588 @@ body,
   top: 12px;
   right: 12px;
   z-index: 1;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: rgba(20, 20, 24, 0.72);
-  color: rgba(242, 242, 242, 0.9);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  pointer-events: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.panel {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 1;
-  background: rgba(20, 20, 24, 0.9);
-  color: #f2f2f2;
-  border-radius: 8px;
-  padding: 14px 16px;
-  max-width: 340px;
-  max-height: calc(100% - 24px);
-  overflow-y: auto;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-}
-
-.panel h1 {
-  font-size: 15px;
-  margin: 0 0 6px;
-}
-
-.panel p {
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  color: var(--body);
   font-size: 12px;
-  line-height: 1.4;
-  margin: 4px 0;
-  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(24, 29, 38, 0.12);
 }
 
-.panel button {
-  margin-top: 8px;
-  margin-right: 6px;
-  padding: 6px 12px;
+/* --- Sections --- */
+.panel-section {
+  padding: 20px var(--pad-x);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.panel-section h2 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  margin: 0 0 14px;
+}
+
+.hint {
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+
+.chat-section .hint {
+  margin: 14px 0 0;
+}
+
+.chat-section .ask-talos-btn {
+  margin-top: 14px;
+}
+
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body);
+  margin: 12px 0 5px;
+}
+
+.field-label:first-of-type {
+  margin-top: 0;
+}
+
+/* --- Segmented (2-choice) toggle --- */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
+.segmented button {
+  padding: 5px 14px;
   border: none;
   border-radius: 6px;
-  background: #3b82f6;
-  color: white;
-  font-size: 12px;
+  background: transparent;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
   cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
-.panel button.secondary {
-  background: #374151;
+.segmented button:hover:not(.active) {
+  color: var(--ink);
 }
 
-.panel button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.segmented button.active {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
+/* --- Dropdowns (routing preferences) --- */
+.pref-dropdowns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.dropdown-trigger-main,
+.dropdown-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dropdown-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.dropdown-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dropdown-item.active .dropdown-icon {
+  color: var(--on-primary);
+}
+
+.dropdown-trigger:hover {
+  background: var(--surface-soft);
+}
+
+.dropdown-trigger:active {
+  background: var(--surface-strong);
+}
+
+.dropdown.open .dropdown-trigger {
+  background: var(--surface-soft);
+}
+
+.dropdown.open .dropdown-trigger:hover {
+  background: var(--surface-strong);
+}
+
+.dropdown.open .dropdown-trigger:active {
+  background: var(--surface-pressed);
+}
+
+.dropdown-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.dropdown.open .dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 28px rgba(24, 29, 38, 0.16);
+}
+
+.dropdown-item {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.dropdown-item:hover {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.dropdown-item:active {
+  background: var(--surface-pressed);
+  color: var(--ink);
+}
+
+.dropdown-item:hover .dropdown-icon {
+  color: var(--ink);
+}
+
+.dropdown-item.active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.dropdown-item.active:hover {
+  background: var(--muted);
+  color: var(--on-primary);
+}
+
+.dropdown-item.active:active {
+  background: var(--primary-active);
+  color: var(--on-primary);
+}
+
+.dropdown-item.active:hover .dropdown-icon {
+  color: var(--on-primary);
+}
+
+.dropdown-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dropdown-item-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dropdown-item-tip {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.dropdown-item.active .info-tip {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.dropdown-item.active .info-tip:hover,
+.dropdown-item.active .info-tip:focus-visible {
+  color: #fff;
+}
+
+/* --- Action buttons --- */
 .panel-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
 }
 
-.panel-actions button {
-  margin-top: 0;
-  margin-right: 0;
+button.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Disabled route actions: solid muted ink instead of opacity fade, so they
+ * stay readable on white but clearly inactive next to enabled controls. */
+.panel-actions button:disabled {
+  opacity: 1;
+  color: var(--faint);
+  background: transparent;
+}
+
+.panel-actions button:disabled:hover {
+  background: transparent;
 }
 
 .error {
-  color: #f87171;
-  font-size: 12px;
-  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 12px 0 0;
+}
+
+/* --- Waypoint list --- */
+.waypoint-collapse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.waypoint-collapse:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.waypoint-collapse-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+/* Expanded list: chevron points up (click to collapse). */
+.waypoint-collapse:not(.collapsed) .waypoint-collapse-chevron {
+  transform: rotate(180deg);
 }
 
 .waypoints {
   list-style: none;
-  margin: 8px 0;
+  margin: 0 0 2px;
   padding: 0;
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .waypoints li {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 0;
+  padding: 2px 6px;
+  background: var(--surface-soft);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  min-height: 28px;
+}
+
+.waypoint-dot {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  image-rendering: auto;
 }
 
 .waypoint-label {
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--ink);
   flex: 1;
 }
 
-.waypoints button {
-  margin: 0;
-  padding: 2px 6px;
-  font-size: 11px;
+.waypoint-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
-.panel label {
+.waypoint-icon-btn:hover:not(:disabled) {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.waypoint-icon-btn.waypoint-remove:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.1);
+  color: var(--danger);
+}
+
+/* --- Undo / Redo icon buttons --- */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  line-height: 0;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.icon-btn svg {
   display: block;
-  font-size: 12px;
-  margin-top: 8px;
-  opacity: 0.85;
 }
 
-.panel select {
+.icon-btn:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+/* --- Info tooltip (per dropdown-option line) --- */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--faint);
+  cursor: help;
+}
+
+.info-tip:hover,
+.info-tip:focus-visible {
+  color: var(--link);
+}
+
+.info-tip-bubble {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: 0 8px 24px rgba(24, 29, 38, 0.28);
+}
+
+.info-tip:hover .info-tip-bubble,
+.info-tip:focus-visible .info-tip-bubble {
+  display: block;
+}
+
+/* --- Stats row --- */
+.stats-row {
+  display: flex;
+  gap: 28px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+/* --- Stats row --- */
+.stats-row {
+  display: flex;
+  gap: 28px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+}
+
+/* --- "Ask Talos" button (sidebar) --- */
+.ask-talos-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  /* Extra right padding — balances the leading chat icon on the sidebar CTA. */
+  padding: 9px 24px 9px 16px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.ask-talos-btn:hover {
+  background: var(--primary-active);
+}
+
+.ask-talos-btn:active {
+  background: var(--primary-active);
+}
+
+.ask-talos-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* --- Floating chat: one shell morphs bubble ↔ panel (150ms, same as terrain) --- */
+.chat-shell {
+  position: absolute;
+  right: 16px;
+  bottom: calc(var(--map-bottom-chrome) + 12px);
+  z-index: 5;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 6px 20px rgba(24, 29, 38, 0.28);
+  overflow: hidden;
+  transform-origin: bottom right;
+  transition:
+    bottom 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.12s ease;
+}
+
+.chat-shell.open {
+  width: min(380px, calc(100% - 32px));
+  height: min(500px, calc(100% - var(--map-bottom-chrome) - 24px));
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  border-color: var(--hairline);
+  box-shadow: 0 12px 40px rgba(24, 29, 38, 0.24);
+  transform: none;
+}
+
+.chat-shell-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.chat-shell.open .chat-shell-hit {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.chat-shell:not(.open):hover {
+  background: var(--primary-active);
+  transform: translateY(-2px);
+}
+
+.chat-shell-icon {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-primary);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 70ms ease;
+}
+
+.chat-shell.open .chat-shell-icon {
+  opacity: 0;
+}
+
+/* Full-size UI at open dimensions; clipped by the shell as it grows. */
+.chat-shell-ui {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  height: min(500px, calc(100vh - var(--map-bottom-chrome) - 24px));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 80ms ease;
+}
+
+.chat-shell.open .chat-shell-ui {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 110ms ease 40ms;
+}
+
+.chat-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--canvas);
+}
+
+.chat-panel-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.chat-panel-minimize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.chat-panel-minimize:hover {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.chat-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+}
+
+.chat-panel-composer {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border-top: 1px solid var(--hairline);
+  background: var(--canvas);
+}
+
+.chat-panel-composer textarea {
   display: block;
   width: 100%;
-  margin-top: 3px;
-  padding: 4px 6px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: #1f2937;
-  color: #f2f2f2;
-  font-size: 12px;
+  box-sizing: border-box;
+  resize: none;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+  line-height: 1.4;
 }
 
+.chat-panel-composer textarea:focus {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 3px rgba(24, 29, 38, 0.12);
+}
+
+.chat-panel-composer textarea:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+/* --- Chat turn stack (message + optional title / hazard cards) --- */
+.chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.chat-turn-user {
+  align-items: flex-end;
+}
+
+.chat-turn-assistant {
+  align-items: flex-start;
+}
+
+/* --- Chat bubbles --- */
+.chat-bubble {
+  width: fit-content;
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.chat-bubble.user {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-bottom-right-radius: 4px;
+}
+
+.chat-bubble.assistant {
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+}
+
+/* --- Thinking indicator: shimmering, cycling phrase --- */
+.chat-bubble.thinking {
+  padding: 9px 13px;
+}
+
+.thinking-text {
+  display: inline-block;
+  font-size: 13.5px;
+  font-weight: 500;
+  background: linear-gradient(
+    90deg,
+    var(--faint) 0%,
+    var(--faint) 35%,
+    var(--ink) 50%,
+    var(--faint) 65%,
+    var(--faint) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: thinking-sweep 1.6s linear infinite;
+}
+
+@keyframes thinking-sweep {
+  from {
+    background-position: 125% 0;
+  }
+  to {
+    background-position: -125% 0;
+  }
+}
+
+/* --- Chat error + retry --- */
+.chat-error {
+  align-self: stretch;
+  padding: 10px 12px;
+  border: 1px solid rgba(185, 28, 28, 0.3);
+  border-radius: var(--radius-md);
+  background: rgba(185, 28, 28, 0.06);
+}
+
+.chat-error p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+.chat-error button {
+  padding: 6px 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.chat-error button:hover {
+  background: rgba(185, 28, 28, 0.08);
+}
+
+/* --- Hazard card --- */
 .status {
   display: inline-block;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #fff;
 }
 
 .status.CLEAR {
-  background: #16a34a;
+  background: var(--success);
 }
 
 .status.WARNING {
-  background: #d97706;
+  background: var(--warning);
 }
 
 .status.CRITICAL {
-  background: #dc2626;
+  background: var(--danger);
 }
 
 .hazard {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  width: fit-content;
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.hazard-clear {
+  background: var(--success-tint);
+  border-color: var(--success-border);
+}
+
+.hazard-warning {
+  background: var(--warning-tint);
+  border-color: var(--warning-border);
+}
+
+.hazard-critical {
+  background: var(--danger-tint);
+  border-color: var(--danger-border);
+}
+
+.hazard p {
+  margin: 6px 0 0;
+  color: var(--body);
+}
+
+.hazard p:last-child {
+  margin-bottom: 0;
+}
+
+/* --- Date-range strip picker (notch-style calendar expand) --- */
+.date-picker {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  overflow: hidden;
+}
+
+.date-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px;
+}
+
+.date-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.date-cell:hover {
+  background: var(--surface-soft);
+}
+
+.date-dow {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+
+.date-num {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-cell.in {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.date-cell.start,
+.date-cell.end {
+  background: var(--primary);
+  color: #fff;
+}
+
+.date-cell.start .date-dow,
+.date-cell.end .date-dow {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.date-expand {
+  flex: 0 0 auto;
+  width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease, border-color 0.1s ease;
+}
+
+.date-expand:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.date-picker.expanded .date-expand {
+  border-color: var(--focus-border);
+  color: var(--ink);
+}
+
+.date-calendar {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  padding: 0 8px;
+  border-top: 1px solid transparent;
+  transition: max-height 0.28s ease, opacity 0.2s ease, padding 0.28s ease;
+}
+
+.date-picker.expanded .date-calendar {
+  max-height: 360px;
+  opacity: 1;
+  padding: 10px 8px 8px;
+  border-top-color: var(--hairline);
+}
+
+.date-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.date-cal-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.date-cal-nav {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--body);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.date-cal-nav:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+.date-cal-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.date-cal-dow-row,
+.date-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.date-cal-dow {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--faint);
+  padding: 2px 0;
+}
+
+.date-cal-grid {
+  margin-top: 2px;
+}
+
+.date-cal-cell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.date-cal-cell:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+.date-cal-cell:disabled {
+  color: var(--faint);
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.date-cal-cell.in {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.date-cal-cell.start,
+.date-cal-cell.end {
+  background: var(--primary);
+  color: #fff;
+}
+
+.date-summary {
+  padding: 8px 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* --- Route-title chip (distinct from chat bubbles) --- */
+.chat-title-bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 12px;
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  background: var(--info-tint);
+  color: var(--info-ink);
   font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* --- Suggested-camps card --- */
+.campsite-list {
+  align-self: stretch;
+  max-width: 92%;
+  padding: 10px 12px;
+  border: 1px solid var(--camp-border);
+  border-radius: var(--radius-md);
+  background: var(--camp-tint);
+}
+
+.campsite-list h3 {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.campsite-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.campsite-marker {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 3px;
+  border-radius: 3px;
+  background: var(--link);
+}
+
+.campsite-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.campsite-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.campsite-reason {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.campsite-eta {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--body);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Approach picker (town → parking) --- */
+.approach-list {
+  align-self: stretch;
+  max-width: 92%;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.approach-list h3 {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.approach-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 8px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.approach-item:hover,
+.approach-item:focus-visible {
+  background: var(--canvas);
+  border-color: var(--hairline);
+  outline: none;
+}
+
+.approach-item.is-active {
+  background: var(--canvas);
+  border-color: var(--border-strong);
+}
+
+.approach-swatch {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border-radius: 3px;
+}
+
+.approach-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.approach-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.approach-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* --- Strava-style route detail bar (overlays the map bottom) --- */
+.route-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  border-top: 1px solid var(--hairline);
+  box-shadow: 0 -6px 20px rgba(24, 29, 38, 0.08);
+}
+
+.route-detail-bar {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  min-height: var(--route-footer-bar-h);
+  padding: 14px 28px;
+  box-sizing: border-box;
+  overflow-x: auto;
+}
+
+.detail-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.detail-value {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.detail-activity .detail-value {
+  font-weight: 600;
+}
+
+.terrain-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+/* Mirror preference dropdown triggers: default → hover → press → selected. */
+.terrain-toggle:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.terrain-toggle:active {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.terrain-toggle.open {
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+
+.terrain-toggle.open:hover {
+  background: var(--surface-strong);
+}
+
+.terrain-toggle.open:active {
+  background: var(--surface-pressed);
+}
+
+.terrain-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 150ms ease;
+  transform: rotate(180deg);
+}
+
+.terrain-toggle.open .terrain-chevron {
+  transform: rotate(0deg);
+}
+
+/* Expand/collapse without resizing the map: grid 0fr→1fr + a short bump. */
+.terrain-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  border-top: 1px solid transparent;
+  transition:
+    grid-template-rows 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease;
+  pointer-events: none;
+}
+
+.terrain-panel.open {
+  grid-template-rows: 1fr;
+  border-top-color: var(--hairline);
+  pointer-events: auto;
+}
+
+.terrain-panel-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.terrain-panel-body {
+  padding: 8px 20px 16px;
+  transform: translateY(10px);
+  opacity: 0;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 120ms ease;
+}
+
+.terrain-panel.open .terrain-panel-body {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.terrain-chart {
+  position: relative;
+  width: 100%;
+}
+
+.terrain-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.terrain-y-axis {
+  position: relative;
+  flex: 0 0 52px;
+  height: var(--terrain-plot-h);
+}
+
+.terrain-y-label {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.terrain-plot-main {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.terrain-svg-wrap {
+  position: relative;
+  width: 100%;
+  height: var(--terrain-plot-h);
+  overflow: hidden;
+}
+
+/* Sized via width/height attributes + matching viewBox (1:1). Do not set
+   width/height: 100% here — that reintroduces anisotropic stretch. */
+.terrain-svg {
+  display: block;
+  max-width: 100%;
+  cursor: crosshair;
+  user-select: none;
+  overflow: visible;
+}
+
+.terrain-hover-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  margin-top: -5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--canvas);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.terrain-svg.selecting {
+  cursor: col-resize;
+}
+
+.terrain-x-axis {
+  position: relative;
+  height: 16px;
+  margin-top: 6px;
+}
+
+.terrain-x-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.terrain-x-label.is-start {
+  transform: translateX(0);
+}
+
+.terrain-x-label.is-end {
+  transform: translateX(-100%);
+}
+
+.terrain-fill {
+  fill: var(--surface-strong);
+  opacity: 0.45;
+}
+
+.terrain-line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: miter;
+  stroke-linecap: round;
+  shape-rendering: geometricPrecision;
+}
+
+/* Dirt / path / track — dotted. Street / road — solid. */
+.terrain-line-trail {
+  stroke-dasharray: 1.5 3.5;
+  stroke-linecap: round;
+}
+
+.terrain-line-road {
+  stroke-dasharray: none;
+  stroke-linecap: butt;
+}
+
+.terrain-surface-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 4px 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.terrain-surface-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terrain-surface-swatch {
+  width: 18px;
+  height: 0;
+  border-top: 1.5px solid var(--ink);
+}
+
+.terrain-surface-swatch.is-trail {
+  border-top-style: dotted;
+}
+
+.terrain-surface-swatch.is-road {
+  border-top-style: solid;
+}
+
+.terrain-selection {
+  fill: var(--link);
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.terrain-crosshair {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.terrain-grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.terrain-tooltip {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 4px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(24, 29, 38, 0.08);
+  z-index: 2;
+}
+
+.terrain-tooltip-selection {
+  pointer-events: auto;
+}
+
+.terrain-gain {
+  color: var(--success);
+}
+
+.terrain-loss {
+  color: var(--danger);
+}
+
+.terrain-tooltip-sep {
+  color: var(--faint);
+}
+
+.terrain-svg-wrap-empty {
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  box-sizing: border-box;
 }

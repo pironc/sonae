@@ -1,29 +1,502 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { analyzeRoute, planRoute } from "./api";
-import { initContourProtocols, setupContours } from "./contours";
-import type { SafetyAssessment, SportType, TerrainPreference } from "./types";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { planRoute, sendChatMessage } from "./api";
+import DateRangePicker from "./DateRangePicker";
+import { mapStyleUrl } from "./mapConfig";
+import TerrainProfile from "./TerrainProfile";
+import type {
+  ApproachOption,
+  ChatMessage,
+  DistanceUnit,
+  ElevationPreference,
+  ElevationSample,
+  PathPreference,
+  ResolvedCampsite,
+  SafetyAssessment,
+  SportType,
+  SurfacePreference,
+} from "./types";
+import { formatDistance, formatDuration, formatElevation } from "./units";
 
 const ROUTE_SOURCE_ID = "talos-route";
 const WAYPOINTS_SOURCE_ID = "talos-waypoints";
 const WAYPOINTS_DOTS_LAYER = "talos-waypoints-dots";
+const WAYPOINT_VIA_LAYER = "talos-waypoint-via";
+const WAYPOINT_VIA_ICON_ID = "talos-waypoint-via-target";
 const WAYPOINT_END_LAYER = "talos-waypoint-end";
+const WAYPOINT_END_ICON_ID = "talos-waypoint-end-checkered";
+const PENDING_SEGMENT_SOURCE_ID = "talos-pending-segment";
+const SNAP_PREVIEW_SOURCE_ID = "talos-snap-preview";
+const SNAP_PREVIEW_LAYER = "talos-snap-preview-layer";
+const TERRAIN_HOVER_SOURCE_ID = "talos-terrain-hover";
+const TERRAIN_HOVER_LAYER = "talos-terrain-hover-layer";
+const TERRAIN_SELECTION_SOURCE_ID = "talos-terrain-selection";
+const TERRAIN_SELECTION_HALO_LAYER = "talos-terrain-selection-halo";
+const TERRAIN_SELECTION_DASH_LAYER = "talos-terrain-selection-dash";
+const CAMPSITES_SOURCE_ID = "talos-campsites";
+const CAMPSITES_LAYER = "talos-campsites-layer";
+const CAMPSITE_ICON_ID = "talos-campsite-tent";
+const APPROACH_SOURCE_ID = "talos-approaches";
+const APPROACH_LINE_LAYER = "talos-approaches-line";
+const APPROACH_LINE_DIM_LAYER = "talos-approaches-line-dim";
+const APPROACH_POINTS_SOURCE_ID = "talos-approach-points";
+const APPROACH_POINTS_LAYER = "talos-approach-points-layer";
+const WAYPOINT_HIT_LAYERS = [WAYPOINTS_DOTS_LAYER, WAYPOINT_VIA_LAYER, WAYPOINT_END_LAYER];
 const DEFAULT_CENTER: [number, number] = [2.1047, 42.3147]; // Planoles
 const DEFAULT_ZOOM = 14;
+// Collapses rapid Undo/Redo key-repeat (~20-30ms) and post-drag release into
+// a single /route/plan once the burst settles, without adding perceptible lag
+// to a normal click.
+const ROUTE_PLAN_DEBOUNCE_MS = 60;
+// Screen-space radius for "near the drawn path" snap-to-insert previews.
+const PATH_SNAP_PX = 22;
+// Ignore path-snap candidates that land this close to an existing waypoint so
+// we don't stack a via on top of start/end.
+const PATH_SNAP_WAYPOINT_CLEAR_PX = 28;
+// Mouse must move at least this far before a waypoint mousedown counts as a drag
+// (below that, release is a click -- on the start marker that places an end).
+const WAYPOINT_DRAG_THRESHOLD_PX = 4;
+// Or hold this long without moving: also starts a drag (click-and-hold to move
+// the start without needing an initial nudge).
+const WAYPOINT_DRAG_HOLD_MS = 200;
 
-const SPORTS: { value: SportType; label: string }[] = [
-  { value: "hiking", label: "Hiking" },
-  { value: "trail_running", label: "Trail running" },
-  { value: "cycling_road", label: "Road cycling" },
-  { value: "cycling_mountain", label: "Mountain biking" },
+// Hiking is the only supported activity for now, so there's no activity picker
+// -- but the backend contract still takes a `sport`, so we send this fixed value.
+const SPORT: SportType = "hiking";
+// Path preference is fixed to trail-biased routing (no UI control). The backend
+// still requires the field; Valhalla maps `most_popular` to higher track/hiking
+// willingness rather than literal crowd popularity.
+const PATH_PREFERENCE: PathPreference = "most_popular";
+
+// Surface / elevation preferences. Valhalla only approximates these (no real
+// pedestrian surface-tag costing, no literal min/max elevation) — the UI keeps
+// the labels short without best-effort caveats on each option.
+type PrefOption<T extends string> = {
+  value: T;
+  label: string;
+  icon: ReactNode;
+  caveat?: string;
+};
+
+function IconSurfaceAny() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M2 11.5c1.2-1.4 2.4-1.4 3.6 0s2.4 1.4 3.6 0 2.4-1.4 3.6 0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M2 8c1.2-1.4 2.4-1.4 3.6 0s2.4 1.4 3.6 0 2.4-1.4 3.6 0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.55"
+      />
+    </svg>
+  );
+}
+
+function IconSurfaceDirt() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M2.5 10.5c1.5-2 3-2.5 5-1s3.5.8 5.5-1.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <circle cx="4.5" cy="12.5" r="0.9" fill="currentColor" />
+      <circle cx="8" cy="13" r="0.7" fill="currentColor" />
+      <circle cx="11.5" cy="12.2" r="0.85" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IconSurfacePaved() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 2.5v11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M12 2.5v11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M8 3.5v2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M8 7.5v2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M8 11.5v2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconElevationAny() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M1.5 11.5 5 6.5l3 3 3.5-6 3 8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconElevationMaximize() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M1.5 13 5.5 6l2.5 3L11 3.5 14.5 13"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconElevationMinimize() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M1.5 9.5c2-1.5 3.5-1.5 5 0s3.5 1.5 5 0 2.5-1.2 3.5-.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const SURFACE_PREFERENCES: PrefOption<SurfacePreference>[] = [
+  { value: "any", label: "Any surface", icon: <IconSurfaceAny /> },
+  { value: "dirt", label: "Prefer dirt", icon: <IconSurfaceDirt /> },
+  { value: "paved", label: "Prefer paved", icon: <IconSurfacePaved /> },
 ];
 
-const TERRAINS: { value: TerrainPreference; label: string }[] = [
-  { value: "easy", label: "Easy" },
-  { value: "moderate", label: "Moderate" },
-  { value: "challenging", label: "Challenging" },
+const ELEVATION_PREFERENCES: PrefOption<ElevationPreference>[] = [
+  { value: "any", label: "Any elevation", icon: <IconElevationAny /> },
+  { value: "maximize", label: "More elevation", icon: <IconElevationMaximize /> },
+  { value: "minimize", label: "Less elevation", icon: <IconElevationMinimize /> },
 ];
+
+const UNIT_OPTIONS: { value: DistanceUnit; label: string }[] = [
+  { value: "metric", label: "Metric" },
+  { value: "imperial", label: "Imperial" },
+];
+
+/** A compact 2-choice toggle -- clearer than a dropdown when there are only
+ * a couple of mutually-exclusive options (sport, units). */
+function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string; caveat?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="segmented" role="group">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={option.value === value ? "active" : ""}
+          aria-pressed={option.value === value}
+          title={option.caveat}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Custom dropdown (not a native <select>, so it's styleable and consistent
+ * across platforms). Shows the current selection with a leading icon + chevron;
+ * opens a menu of the same. Closes on select, Escape, or an outside click. */
+function Dropdown<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: PrefOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const current = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDocMouseDown(event: MouseEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onDocMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className={`dropdown ${open ? "open" : ""}`} ref={ref}>
+      <button
+        type="button"
+        className="dropdown-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((previous) => !previous)}
+      >
+        <span className="dropdown-trigger-main">
+          {current?.icon && <span className="dropdown-icon">{current.icon}</span>}
+          <span>{current?.label}</span>
+        </span>
+        <svg className="dropdown-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="dropdown-menu" role="listbox">
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              className={`dropdown-item ${option.value === value ? "active" : ""}`}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              <span className="dropdown-item-row">
+                <span className="dropdown-item-main">
+                  <span className="dropdown-icon">{option.icon}</span>
+                  <span className="dropdown-item-label">{option.label}</span>
+                </span>
+                {option.caveat && (
+                  <span
+                    className="dropdown-item-tip"
+                    onClick={(event) => event.stopPropagation()}
+                    onMouseDown={(event) => event.stopPropagation()}
+                  >
+                    <InfoTip text={option.caveat} />
+                  </span>
+                )}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A small "i" icon whose tooltip (on hover or keyboard focus) explains a
+ * per-option caveat -- keeps dropdown rows compact while the honest notes stay
+ * one hover away. */
+function InfoTip({ text }: { text: string }) {
+  return (
+    <span className="info-tip" tabIndex={0} role="img" aria-label={text}>
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        <circle cx="8" cy="4.6" r="0.95" fill="currentColor" />
+        <path d="M8 7v4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+      <span className="info-tip-bubble" role="tooltip">
+        {text}
+      </span>
+    </span>
+  );
+}
+
+function IconMoveUp() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function IconMoveDown() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 3v9.5M4 9l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function IconRemove() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconUndo() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      {/* Optically centered — previous paths sat low in the box. */}
+      <path
+        d="M6.5 3.75 3 7.25 6.5 10.75"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M3 7.25h7.25a3.75 3.75 0 0 1 0 7.5H8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconRedo() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path
+        d="M11.5 3.75 15 7.25 11.5 10.75"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M15 7.25H7.75a3.75 3.75 0 0 0 0 7.5H10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconChat() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 3.5c-4.97 0-9 3.36-9 7.5 0 1.83.79 3.51 2.1 4.81-.15 1.2-.66 2.36-1.55 3.29a.4.4 0 0 0 .3.68c1.87-.03 3.42-.66 4.55-1.42 1.1.4 2.32.64 3.6.64 4.97 0 9-3.36 9-7.5s-4.03-8-9-8z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function IconMinimize() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// ~8ms per word: a 50-word reply plays out in ~400ms -- fast enough to never
+// feel like waiting, slow enough to read as "the model is talking".
+const STREAM_MS_PER_WORD = 8;
+
+/** Reveals `text` word by word (LLM-chatbot style) instead of pasting it all
+ * at once. Calls `onProgress` on every reveal step (the parent auto-scrolls
+ * the transcript there) and `onDone` once the full text is visible. */
+function StreamingText({
+  text,
+  onProgress,
+  onDone,
+}: {
+  text: string;
+  onProgress?: () => void;
+  onDone?: () => void;
+}) {
+  const words = useMemo(() => text.match(/\S+\s*/g) ?? [text], [text]);
+  const [visibleCount, setVisibleCount] = useState(0);
+  // Keep the callbacks in refs so a re-created closure doesn't restart the
+  // animation mid-stream.
+  const onProgressRef = useRef(onProgress);
+  const onDoneRef = useRef(onDone);
+  onProgressRef.current = onProgress;
+  onDoneRef.current = onDone;
+
+  useEffect(() => {
+    // setInterval (not requestAnimationFrame): rAF stops entirely in hidden/
+    // backgrounded tabs, which would freeze the reveal mid-message; an
+    // elapsed-time interval keeps going and always catches up in one tick.
+    const start = performance.now();
+    const timer = setInterval(() => {
+      const target = Math.min(
+        words.length,
+        Math.floor((performance.now() - start) / STREAM_MS_PER_WORD) + 1,
+      );
+      setVisibleCount(target);
+      onProgressRef.current?.();
+      if (target >= words.length) {
+        clearInterval(timer);
+        onDoneRef.current?.();
+      }
+    }, 16);
+    return () => clearInterval(timer);
+  }, [words]);
+
+  return <>{words.slice(0, visibleCount).join("")}</>;
+}
+
+const THINKING_PHRASES = [
+  "Thinking",
+  "Reading the route",
+  "Checking the forecast",
+  "Weighing the hazards",
+];
+
+/** Waiting indicator: a shimmering phrase (Claude/Cursor-style horizontal
+ * highlight sweep) that cycles "Thinking." → "Thinking.." → "Thinking..."
+ * then rotates to the next trip-relevant verb while the API call is in flight. */
+function ThinkingIndicator() {
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [dotCount, setDotCount] = useState(1);
+  useEffect(() => {
+    const dotsTimer = setInterval(() => {
+      setDotCount((previous) => {
+        if (previous >= 3) {
+          setPhraseIndex((i) => (i + 1) % THINKING_PHRASES.length);
+          return 1;
+        }
+        return previous + 1;
+      });
+    }, 500);
+    return () => clearInterval(dotsTimer);
+  }, []);
+  return (
+    <div className="chat-bubble assistant thinking" role="status">
+      <span className="thinking-text">
+        {THINKING_PHRASES[phraseIndex]}
+        {".".repeat(dotCount)}
+      </span>
+    </div>
+  );
+}
 
 interface MapWaypoint {
   id: string;
@@ -33,61 +506,475 @@ interface MapWaypoint {
 
 type WaypointUpdater = (previous: MapWaypoint[]) => MapWaypoint[];
 
+// Per-waypoint snapped position from the routing engine: [lat, lon], keyed by
+// MapWaypoint.id so a point's snap survives edits elsewhere in the list.
+type SnappedById = Record<string, [number, number]>;
+
 function waypointLabel(index: number, total: number): string {
   if (index === 0) return "Start";
   if (index === total - 1) return "End";
   return `Waypoint ${index}`;
 }
 
-function routeTerminus(
-  routeGeometry: GeoJSON.Feature<GeoJSON.LineString> | null,
-): [number, number] | null {
-  const coords = routeGeometry?.geometry.coordinates;
-  if (!coords?.length) return null;
-  const last = coords[coords.length - 1];
-  return [last[0], last[1]];
+const EARTH_RADIUS_KM = 6371.0088;
+
+function haversineKm(a: [number, number], b: [number, number]): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLon = toRad(b[1] - a[1]);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
-function waypointsToGeoJSON(
-  waypoints: MapWaypoint[],
-  routeGeometry: GeoJSON.Feature<GeoJSON.LineString> | null,
-  planning: boolean,
-): GeoJSON.Feature<GeoJSON.Point>[] {
-  const terminus = routeTerminus(routeGeometry);
-  const routeReady = !planning && terminus !== null && waypoints.length >= 2;
-  const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
+function pathDistanceKm(path: [number, number][]): number {
+  let total = 0;
+  for (let i = 1; i < path.length; i++) {
+    total += haversineKm(path[i - 1], path[i]);
+  }
+  return total;
+}
 
-  waypoints.forEach((wp, index) => {
-    const isEnd = index === waypoints.length - 1;
-    const isStart = index === 0;
-    const role = isStart ? "start" : isEnd ? "end" : "via";
-
-    if (isEnd) {
-      if (routeReady) return;
-      features.push({
-        type: "Feature",
-        properties: { role: "end-pending", label: waypointLabel(index, waypoints.length) },
-        geometry: { type: "Point", coordinates: [wp.lng, wp.lat] },
-      });
-      return;
+/** Point on `path` ([lat, lon][]) at cumulative distance `distanceKm`. */
+function pointAtDistanceKm(
+  path: [number, number][],
+  distanceKm: number,
+): [number, number] | null {
+  if (path.length === 0) return null;
+  if (path.length === 1 || distanceKm <= 0) return path[0];
+  let remaining = distanceKm;
+  for (let i = 1; i < path.length; i++) {
+    const seg = haversineKm(path[i - 1], path[i]);
+    if (seg <= 0) continue;
+    if (remaining <= seg) {
+      const t = remaining / seg;
+      const [lat0, lon0] = path[i - 1];
+      const [lat1, lon1] = path[i];
+      return [lat0 + t * (lat1 - lat0), lon0 + t * (lon1 - lon0)];
     }
+    remaining -= seg;
+  }
+  return path[path.length - 1];
+}
 
-    features.push({
-      type: "Feature",
-      properties: { role, label: waypointLabel(index, waypoints.length) },
-      geometry: { type: "Point", coordinates: [wp.lng, wp.lat] },
-    });
-  });
+/** Sub-polyline of `path` between two cumulative distances (inclusive). */
+function pathSliceBetweenKm(
+  path: [number, number][],
+  startKm: number,
+  endKm: number,
+): [number, number][] {
+  if (path.length < 2) return [];
+  const a = Math.min(startKm, endKm);
+  const b = Math.max(startKm, endKm);
+  const start = pointAtDistanceKm(path, a);
+  const end = pointAtDistanceKm(path, b);
+  if (!start || !end) return [];
 
-  if (routeReady && terminus) {
-    features.push({
-      type: "Feature",
-      properties: { role: "end", label: "End" },
-      geometry: { type: "Point", coordinates: terminus },
-    });
+  const coords: [number, number][] = [start];
+  let cumulative = 0;
+  for (let i = 1; i < path.length; i++) {
+    cumulative += haversineKm(path[i - 1], path[i]);
+    if (cumulative > a && cumulative < b) {
+      coords.push(path[i]);
+    }
+    if (cumulative >= b) break;
+  }
+  coords.push(end);
+
+  // Drop near-duplicate consecutive vertices from float interpolation.
+  const cleaned: [number, number][] = [coords[0]];
+  for (let i = 1; i < coords.length; i++) {
+    const prev = cleaned[cleaned.length - 1];
+    if (haversineKm(prev, coords[i]) > 1e-5) cleaned.push(coords[i]);
+  }
+  return cleaned.length >= 2 ? cleaned : coords;
+}
+
+/** Closest point on segment AB to P, in screen/pixel space. */
+function closestPointOnSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): { x: number; y: number; t: number } {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return { x: ax, y: ay, t: 0 };
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+  return { x: ax + t * dx, y: ay + t * dy, t };
+}
+
+interface PathSnapCandidate {
+  lng: number;
+  lat: number;
+  /** Index of the path vertex at the start of the nearest segment. */
+  pathIndex: number;
+  /** Splice index into the waypoints array (always a via slot, never past end). */
+  insertAt: number;
+}
+
+/** Nearest point on the route polyline within `maxPx` of the cursor.
+ * `path` is `[lat, lon][]`. Optional index bounds keep a dragged waypoint
+ * between its neighbours so list order stays consistent without a replan. */
+function findNearestOnPath(
+  mapInstance: maplibregl.Map,
+  path: [number, number][],
+  point: { x: number; y: number },
+  maxPx: number,
+  pathIndexMin = 0,
+  pathIndexMax = Number.POSITIVE_INFINITY,
+): { lng: number; lat: number; pathIndex: number } | null {
+  if (path.length < 2) return null;
+  const lo = Math.max(0, pathIndexMin);
+  const hi = Math.min(path.length - 2, pathIndexMax);
+
+  let best: { lng: number; lat: number; pathIndex: number; dist: number } | null = null;
+  for (let i = lo; i <= hi; i++) {
+    const a = mapInstance.project([path[i][1], path[i][0]]);
+    const b = mapInstance.project([path[i + 1][1], path[i + 1][0]]);
+    const nearest = closestPointOnSegment(point.x, point.y, a.x, a.y, b.x, b.y);
+    const dist = Math.hypot(nearest.x - point.x, nearest.y - point.y);
+    if (dist > maxPx) continue;
+    if (best && dist >= best.dist) continue;
+    const lngLat = mapInstance.unproject([nearest.x, nearest.y]);
+    best = { lng: lngLat.lng, lat: lngLat.lat, pathIndex: i, dist };
+  }
+  return best ? { lng: best.lng, lat: best.lat, pathIndex: best.pathIndex } : null;
+}
+
+/** Find the nearest point on the route for inserting a new via. Returns null
+ * when nothing is close enough, or when the nearest spot sits on top of an
+ * existing waypoint marker. */
+function findPathSnap(
+  mapInstance: maplibregl.Map,
+  path: [number, number][],
+  point: { x: number; y: number },
+  waypoints: MapWaypoint[],
+  snappedById: SnappedById,
+  pathIndexById: Record<string, number>,
+  maxPx: number,
+): PathSnapCandidate | null {
+  if (path.length < 2 || waypoints.length < 2) return null;
+
+  const best = findNearestOnPath(mapInstance, path, point, maxPx);
+  if (!best) return null;
+
+  // Don't offer a snap that would land on (or under) an existing marker.
+  for (const wp of waypoints) {
+    const [lng, lat] = displayPosition(wp, snappedById);
+    const screen = mapInstance.project([lng, lat]);
+    if (Math.hypot(screen.x - point.x, screen.y - point.y) < PATH_SNAP_WAYPOINT_CLEAR_PX) {
+      return null;
+    }
   }
 
-  return features;
+  // Insert after the last waypoint whose path index is still at/before the
+  // snap, clamped so we always create a via (never replace start/end).
+  let insertAt = 1;
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const idx = pathIndexById[waypoints[i].id];
+    if (idx !== undefined && idx <= best.pathIndex) insertAt = i + 1;
+  }
+  insertAt = Math.max(1, Math.min(insertAt, waypoints.length - 1));
+
+  return { lng: best.lng, lat: best.lat, pathIndex: best.pathIndex, insertAt };
+}
+
+/** Draws a round, black-and-white checkered (finish-flag style) icon for the
+ * end waypoint marker, with a white stroke matching the start/via dots. */
+function buildCheckeredCircleIcon(): { width: number; height: number; data: Uint8Array } {
+  const size = 40; // paired with pixelRatio 2 below -> 20px logical marker (vs. the dots' 14px)
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const center = size / 2;
+  const strokeWidth = 3;
+  const radius = size / 2 - strokeWidth;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, size, size);
+  // Checker pattern smaller than the full circle -- leaves a white margin
+  // between the grid and the ring, instead of the squares running edge to
+  // edge, so the round marker itself stays the same size.
+  const squares = 3;
+  const gridSize = radius * 1.54; // ~10% larger grid -> the 3x3 reads more "zoomed in"
+  const step = gridSize / squares;
+  const gridOffset = center - gridSize / 2;
+  for (let row = 0; row < squares; row++) {
+    for (let col = 0; col < squares; col++) {
+      if ((row + col) % 2 !== 0) {
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(gridOffset + col * step, gridOffset + row * step, step, step);
+      }
+    }
+  }
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, Math.PI * 2);
+  ctx.lineWidth = strokeWidth;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+
+  const imageData = ctx.getImageData(0, 0, size, size);
+  return { width: size, height: size, data: new Uint8Array(imageData.data.buffer) };
+}
+
+/** Draws a round "target" icon for via-waypoint markers: white border, a
+ * black ring, and a white center -- three concentric filled discs, largest
+ * (and lightest) drawn first so each smaller one shows only as a ring around
+ * the next. */
+function buildTargetCircleIcon(): { width: number; height: number; data: Uint8Array } {
+  const size = 36; // paired with pixelRatio 2 below -> 18px logical marker
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const center = size / 2;
+  // Border / ring / center bands, weighted toward a thicker black ring so
+  // it reads clearly at the marker's small on-screen size, rather than thin
+  // accents that anti-alias away against the terrain.
+  const outerRadius = size / 2 - 1;
+  const ringOuterRadius = outerRadius * 0.7;
+  const innerRadius = outerRadius * 0.45;
+
+  const disc = (radius: number, color: string) => {
+    ctx.beginPath();
+    ctx.arc(center, center, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+
+  disc(outerRadius, "#ffffff");
+  disc(ringOuterRadius, "#000000");
+  disc(innerRadius, "#ffffff");
+
+  const imageData = ctx.getImageData(0, 0, size, size);
+  return { width: size, height: size, data: new Uint8Array(imageData.data.buffer) };
+}
+
+/** Solid green start dot (matches the map's start circle: green fill, white
+ * stroke) -- only used for the sidebar waypoint-list dots, since the map draws
+ * the start via a circle layer rather than an icon. */
+function buildStartDotIcon(): { width: number; height: number; data: Uint8Array } {
+  const size = 32;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const center = size / 2;
+  const radius = size / 2 - 2;
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#16a34a";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  const imageData = ctx.getImageData(0, 0, size, size);
+  return { width: size, height: size, data: new Uint8Array(imageData.data.buffer) };
+}
+
+/** PNG data URLs for the three waypoint marker styles, built once from the same
+ * canvas icons the map uses -- so the sidebar list dots are pixel-identical to
+ * the on-map markers (a thinner via ring or bigger checker shows up in both). */
+let waypointDotCache: Record<"start" | "via" | "end", string> | null = null;
+function waypointDotUrls(): Record<"start" | "via" | "end", string> {
+  if (waypointDotCache) return waypointDotCache;
+  const toUrl = (icon: { width: number; height: number; data: Uint8Array }) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = icon.width;
+    canvas.height = icon.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.putImageData(
+      new ImageData(new Uint8ClampedArray(icon.data), icon.width, icon.height),
+      0,
+      0,
+    );
+    return canvas.toDataURL();
+  };
+  waypointDotCache = {
+    start: toUrl(buildStartDotIcon()),
+    via: toUrl(buildTargetCircleIcon()),
+    end: toUrl(buildCheckeredCircleIcon()),
+  };
+  return waypointDotCache;
+}
+
+/** Draws a rounded pin with a white triangular "tent" glyph for AI-suggested
+ * campsite markers, on the blue accent so it reads as an app-placed suggestion
+ * distinct from the user's own green/white/checkered waypoints. */
+function buildCampsiteIcon(): { width: number; height: number; data: Uint8Array } {
+  const size = 44; // pixelRatio 2 -> 22px logical marker
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const center = size / 2;
+  const radius = size / 2 - 3;
+
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#2563eb";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+
+  // Tent: a triangle with a centre pole notch.
+  const w = radius * 1.05;
+  const h = radius * 0.82;
+  const baseY = center + h / 2;
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(center, center - h / 2); // apex
+  ctx.lineTo(center - w / 2, baseY); // bottom-left
+  ctx.lineTo(center - w * 0.08, baseY); // notch left
+  ctx.lineTo(center, center - h * 0.1); // inner peak
+  ctx.lineTo(center + w * 0.08, baseY); // notch right
+  ctx.lineTo(center + w / 2, baseY); // bottom-right
+  ctx.closePath();
+  ctx.fill();
+
+  const imageData = ctx.getImageData(0, 0, size, size);
+  return { width: size, height: size, data: new Uint8Array(imageData.data.buffer) };
+}
+
+/** Short human ETA for a campsite marker: a local wall-clock label when the
+ * trip has a planned start ("Sat 15:42"), otherwise elapsed hours in ("≈4h in"). */
+function formatCampsiteEta(campsite: ResolvedCampsite): string {
+  if (campsite.arrival_iso) {
+    const d = new Date(campsite.arrival_iso);
+    return d.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  const h = campsite.arrival_hours;
+  return h < 1 ? `≈${Math.round(h * 60)}min in` : `≈${h.toFixed(1)}h in`;
+}
+
+/** A single waypoint's display position: its routing-engine-snapped location
+ * if we've ever successfully computed one for it, otherwise its raw click
+ * location. snappedById only ever gains an entry for a waypoint once it was
+ * actually part of a resolved 2+-point route, so a *freshly* placed lone
+ * point (never yet part of one) naturally has no entry and shows raw -- but
+ * a lone point left over after undoing back down to it keeps showing at its
+ * last snapped spot instead of jumping back to the original raw click. */
+function displayPosition(wp: MapWaypoint, snappedById: SnappedById): [number, number] {
+  const snapped = snappedById[wp.id];
+  // snappedById stores [lat, lon] (matching the API contract); GeoJSON Point
+  // coordinates are [lng, lat].
+  return snapped ? [snapped[1], snapped[0]] : [wp.lng, wp.lat];
+}
+
+/** Places each waypoint marker at its routing-engine-snapped position (once
+ * known for that specific point) instead of the raw click location, so
+ * markers sit on the trail the route line is actually drawn along. A newly
+ * placed end (not yet snapped) still uses the checkered end icon -- it's
+ * always going to be the finish, so previewing it as a white via was wrong. */
+function waypointsToGeoJSON(
+  waypoints: MapWaypoint[],
+  snappedById: SnappedById,
+): GeoJSON.Feature<GeoJSON.Point>[] {
+  return waypoints.map((wp, index) => {
+    const isEnd = index === waypoints.length - 1;
+    const isStart = index === 0;
+    // Lone point (start and end) keeps start styling until a second exists.
+    const role = isStart ? "start" : isEnd ? "end" : "via";
+    const [lng, lat] = displayPosition(wp, snappedById);
+
+    return {
+      type: "Feature",
+      properties: {
+        id: wp.id,
+        role,
+        label: waypointLabel(index, waypoints.length),
+      },
+      geometry: { type: "Point", coordinates: [lng, lat] },
+    };
+  });
+}
+
+/** Merge live snaps with any prefix snaps from `lastResolved` so a brief
+ * snappedById lag after undo can't flash the black pending segment over a
+ * route we already know how to draw. */
+function snapsForPendingPreview(
+  waypoints: MapWaypoint[],
+  snappedById: SnappedById,
+  lastResolved: ResolvedRoute | null,
+): SnappedById {
+  if (
+    !lastResolved ||
+    waypoints.length === 0 ||
+    waypoints.length > lastResolved.waypointIds.length
+  ) {
+    return snappedById;
+  }
+  for (let i = 0; i < waypoints.length; i++) {
+    if (waypoints[i].id !== lastResolved.waypointIds[i]) return snappedById;
+  }
+  const merged: SnappedById = { ...snappedById };
+  for (const wp of waypoints) {
+    if (!merged[wp.id] && lastResolved.snappedPointById[wp.id]) {
+      merged[wp.id] = lastResolved.snappedPointById[wp.id];
+    }
+  }
+  return merged;
+}
+
+/** Ephemeral straight-line preview while `/route/plan` is in flight for
+ * *newly added* trailing waypoints. Not part of history. Never redraws
+ * segments that are already covered by `lastResolved` (so undo to a prefix
+ * of a compounded route can't resurrect the black wait line). */
+function pendingPreviewLine(
+  waypoints: MapWaypoint[],
+  snappedById: SnappedById,
+  planning: boolean,
+  lastResolved: ResolvedRoute | null = null,
+): GeoJSON.Feature<GeoJSON.LineString> | null {
+  if (!planning || waypoints.length < 2) return null;
+
+  // How much of the current list is already a prefix of the last solid route?
+  let covered = 0;
+  if (lastResolved) {
+    while (
+      covered < waypoints.length &&
+      covered < lastResolved.waypointIds.length &&
+      waypoints[covered].id === lastResolved.waypointIds[covered]
+    ) {
+      covered++;
+    }
+  }
+  // Undo/restore to a known prefix — nothing is waiting on the API.
+  if (covered >= waypoints.length) return null;
+
+  const snaps = snapsForPendingPreview(waypoints, snappedById, lastResolved);
+  const newPoints = waypoints.slice(covered);
+  if (newPoints.every((wp) => snaps[wp.id])) return null;
+
+  // Anchor on the last covered point (or the first new point) so the preview
+  // only spans the still-unresolved tail.
+  const anchoredStart = Math.max(0, covered - 1);
+  const segment = waypoints.slice(anchoredStart);
+  if (segment.length < 2) return null;
+
+  return {
+    type: "Feature",
+    properties: {},
+    geometry: {
+      type: "LineString",
+      coordinates: segment.map((wp) => {
+        const [lng, lat] = displayPosition(wp, snaps);
+        return [lng, lat];
+      }),
+    },
+  };
 }
 
 const EMPTY_ROUTE: GeoJSON.Feature<GeoJSON.LineString> = {
@@ -96,65 +983,710 @@ const EMPTY_ROUTE: GeoJSON.Feature<GeoJSON.LineString> = {
   geometry: { type: "LineString", coordinates: [] },
 };
 
+/** Snapshot of the last successfully-resolved route, kept alongside the
+ * waypoint ids/preferences it was computed for -- lets a later removal of
+ * only the *trailing* waypoint(s) reuse this instead of recomputing (see
+ * truncateFromPrefix). `pathIndexById`/`snappedPointById` are keyed by
+ * MapWaypoint.id, restricted to ids still present at each truncation step.
+ * `approximate` is true when distance/duration were derived client-side
+ * (truncation) rather than returned fresh by the backend. */
+interface ResolvedRoute {
+  waypointIds: string[];
+  sport: SportType;
+  pathPreference: PathPreference;
+  surfacePreference: SurfacePreference;
+  elevationPreference: ElevationPreference;
+  path: [number, number][];
+  geometry: GeoJSON.Feature<GeoJSON.LineString>;
+  pathIndexById: Record<string, number>;
+  snappedPointById: Record<string, [number, number]>;
+  distanceKm: number;
+  durationHours: number;
+  elevationGainM: number | null;
+  elevationLossM: number | null;
+  elevationProfile: ElevationSample[];
+  approximate: boolean;
+}
+
+/** Identifies a waypoint list + sport/preferences combination exactly (order
+ * and coordinates matter). Used to cache resolved routes so revisiting an
+ * exact past state -- most notably Redo -- can restore instantly instead of
+ * recomputing. Coordinates are required: the same ids at new lat/lng must
+ * miss the cache and re-hit `/route/plan`. */
+function routeSignature(
+  waypoints: MapWaypoint[],
+  sport: SportType,
+  pathPreference: PathPreference,
+  surfacePreference: SurfacePreference,
+  elevationPreference: ElevationPreference,
+): string {
+  return `${sport}|${pathPreference}|${surfacePreference}|${elevationPreference}|${waypoints
+    .map((wp) => `${wp.id}@${wp.lat.toFixed(5)},${wp.lng.toFixed(5)}`)
+    .join(";")}`;
+}
+
+/** Nearest vertex index on `path` ([lat, lon][]) to `point`. */
+function nearestPathIndex(path: [number, number][], point: [number, number]): number {
+  let best = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < path.length; i++) {
+    const d = haversineKm(path[i], point);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** If `waypoints` is exactly the leading run of `resolved` (same ids, same
+ * order, just fewer trailing ones) under the same preferences, the route
+ * for `waypoints` is already known: routing engines compute each leg
+ * independently, so dropping the tail can't change the legs that remain.
+ * Returns the truncated route (path/geometry cut exactly at the new last
+ * waypoint's snapped position, distance/duration approximated client-side),
+ * or null if a fresh computation is needed. */
+function truncateFromPrefix(
+  waypoints: MapWaypoint[],
+  sport: SportType,
+  pathPreference: PathPreference,
+  surfacePreference: SurfacePreference,
+  elevationPreference: ElevationPreference,
+  resolved: ResolvedRoute | null,
+): ResolvedRoute | null {
+  if (!resolved) return null;
+  if (
+    resolved.sport !== sport ||
+    resolved.pathPreference !== pathPreference ||
+    resolved.surfacePreference !== surfacePreference ||
+    resolved.elevationPreference !== elevationPreference
+  ) {
+    return null;
+  }
+  if (waypoints.length < 2 || waypoints.length >= resolved.waypointIds.length) return null;
+  for (let i = 0; i < waypoints.length; i++) {
+    if (waypoints[i].id !== resolved.waypointIds[i]) return null;
+  }
+
+  const lastId = waypoints[waypoints.length - 1].id;
+  const snapped = resolved.snappedPointById[lastId];
+  if (!snapped) return null;
+  // Prefer the engine-provided index; fall back to nearest path vertex so a
+  // missing/stale index can't force undo into the black pending segment.
+  const cutIndex =
+    resolved.pathIndexById[lastId] !== undefined
+      ? resolved.pathIndexById[lastId]
+      : nearestPathIndex(resolved.path, snapped);
+
+  const path: [number, number][] = [...resolved.path.slice(0, cutIndex + 1), snapped];
+  const geometry: GeoJSON.Feature<GeoJSON.LineString> = {
+    type: "Feature",
+    properties: {},
+    geometry: {
+      type: "LineString",
+      coordinates: [
+        ...resolved.geometry.geometry.coordinates.slice(0, cutIndex + 1),
+        [snapped[1], snapped[0]],
+      ],
+    },
+  };
+
+  const waypointIds = waypoints.map((wp) => wp.id);
+  const pathIndexById: Record<string, number> = {};
+  const snappedPointById: Record<string, [number, number]> = {};
+  for (const id of waypointIds) {
+    const point = resolved.snappedPointById[id];
+    if (!point) continue;
+    snappedPointById[id] = point;
+    pathIndexById[id] =
+      resolved.pathIndexById[id] !== undefined
+        ? resolved.pathIndexById[id]
+        : nearestPathIndex(path, point);
+  }
+  if (!snappedPointById[lastId]) return null;
+
+  const distanceKm = pathDistanceKm(path);
+  const ratio = resolved.distanceKm > 0 ? distanceKm / resolved.distanceKm : 0;
+  const durationHours = resolved.durationHours * ratio;
+  // Elevation of a truncated prefix isn't exactly recomputable client-side (no
+  // per-vertex elevations here), so scale by the distance ratio -- rough, hence
+  // flagged `approximate`; the next real plan replaces it with exact figures.
+  const scale = (value: number | null) => (value == null ? null : Math.round(value * ratio));
+  // Keep profile samples that still fall within the truncated distance.
+  const elevationProfile = resolved.elevationProfile.filter((s) => s.distance_km <= distanceKm + 1e-6);
+
+  return {
+    waypointIds,
+    sport,
+    pathPreference,
+    surfacePreference,
+    elevationPreference,
+    path,
+    geometry,
+    pathIndexById,
+    snappedPointById,
+    distanceKm,
+    durationHours,
+    elevationGainM: scale(resolved.elevationGainM),
+    elevationLossM: scale(resolved.elevationLossM),
+    elevationProfile,
+    approximate: true,
+  };
+}
+
+/** Prefer an exact cache hit; then an exact match on `lastResolved` (undo of a
+ * still-pending trailing add); otherwise truncate a longer resolved route that
+ * shares this waypoint id prefix. */
+function resolveLocalRoute(
+  waypoints: MapWaypoint[],
+  sport: SportType,
+  pathPreference: PathPreference,
+  surfacePreference: SurfacePreference,
+  elevationPreference: ElevationPreference,
+  cache: Map<string, ResolvedRoute>,
+  lastResolved: ResolvedRoute | null,
+): ResolvedRoute | null {
+  const signature = routeSignature(
+    waypoints,
+    sport,
+    pathPreference,
+    surfacePreference,
+    elevationPreference,
+  );
+  const cached = cache.get(signature);
+  if (cached) return cached;
+
+  // Undo while the new point is still waiting on /route/plan: lastResolved is
+  // already exactly this shorter list — return it even if the cache key missed.
+  // Single-point lists are not routes (truncating to one pin yielded 0 km stats).
+  if (
+    lastResolved &&
+    waypoints.length >= 2 &&
+    lastResolved.sport === sport &&
+    lastResolved.pathPreference === pathPreference &&
+    lastResolved.surfacePreference === surfacePreference &&
+    lastResolved.elevationPreference === elevationPreference &&
+    lastResolved.waypointIds.length === waypoints.length &&
+    waypoints.every((wp, i) => wp.id === lastResolved.waypointIds[i])
+  ) {
+    return lastResolved;
+  }
+
+  const fromLast = truncateFromPrefix(
+    waypoints,
+    sport,
+    pathPreference,
+    surfacePreference,
+    elevationPreference,
+    lastResolved,
+  );
+  if (fromLast) return fromLast;
+
+  for (const candidate of cache.values()) {
+    const truncated = truncateFromPrefix(
+      waypoints,
+      sport,
+      pathPreference,
+      surfacePreference,
+      elevationPreference,
+      candidate,
+    );
+    if (truncated) return truncated;
+  }
+  return null;
+}
+
+/** When a route resolves, cache it and every leading prefix (2..n-1 points).
+ * Rapid clicks often share one /route/plan call, so intermediate history
+ * steps never got their own response — without these prefixes, undo falls
+ * through to the black pending preview. */
+function cacheResolvedWithPrefixes(
+  resolved: ResolvedRoute,
+  waypoints: MapWaypoint[],
+  cache: Map<string, ResolvedRoute>,
+) {
+  if (
+    waypoints.length !== resolved.waypointIds.length ||
+    !waypoints.every((wp, i) => wp.id === resolved.waypointIds[i])
+  ) {
+    return;
+  }
+
+  const put = (route: ResolvedRoute, wps: MapWaypoint[]) => {
+    const sig = routeSignature(
+      wps,
+      route.sport,
+      route.pathPreference,
+      route.surfacePreference,
+      route.elevationPreference,
+    );
+    const existing = cache.get(sig);
+    if (existing && !existing.approximate && route.approximate) return;
+    cache.set(sig, route);
+  };
+
+  put(resolved, waypoints);
+  for (let len = waypoints.length - 1; len >= 2; len--) {
+    const prefix = waypoints.slice(0, len);
+    const truncated = truncateFromPrefix(
+      prefix,
+      resolved.sport,
+      resolved.pathPreference,
+      resolved.surfacePreference,
+      resolved.elevationPreference,
+      resolved,
+    );
+    if (truncated) put(truncated, prefix);
+  }
+}
+
 export default function App() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const commitWaypointsRef = useRef<(updater: WaypointUpdater) => void>(() => {});
+  // Last successfully-resolved route, for instant local truncation when only
+  // trailing waypoints are removed (see truncateFromPrefix) -- doesn't need to
+  // be React state since it's read/written only inside the planning effect.
+  const lastResolvedRef = useRef<ResolvedRoute | null>(null);
+  // Every resolved route ever seen this session, keyed by routeSignature --
+  // lets Redo (and revisiting any other exact past waypoint state) restore
+  // instantly instead of recomputing, the same way Undo's truncation does.
+  const resolvedCacheRef = useRef<Map<string, ResolvedRoute>>(new Map());
+  // Latest values for map event handlers (registered once on load).
+  const waypointsRef = useRef<MapWaypoint[]>([]);
+  const snappedByIdRef = useRef<SnappedById>({});
+  const routePathRef = useRef<[number, number][] | null>(null);
+  const pathSnapRef = useRef<PathSnapCandidate | null>(null);
+  const draggingRef = useRef<{
+    id: string;
+    /** True when this drag started on the route's start waypoint. */
+    isStart: boolean;
+    startX: number;
+    startY: number;
+    /** True once the pointer moved past the threshold or the hold timer fired. */
+    moved: boolean;
+    holdTimer: ReturnType<typeof setTimeout> | null;
+  } | null>(null);
+  // While true, the planning effect skips network calls -- waypoint drags
+  // update the marker live; any drag that actually moved replans on mouseup.
+  const suppressPlanRef = useRef(false);
+  // Monotonic id so a stale /route/plan response can't wipe a newer route
+  // (or collapse the terrain profile) after the user has already added points.
+  const planRequestIdRef = useRef(0);
+  // Set on drag-release so the synthetic click that follows mouseup doesn't
+  // also append a new end point at the drop location.
+  const ignoreNextClickRef = useRef(false);
 
   const [waypoints, setWaypoints] = useState<MapWaypoint[]>([]);
+  const [waypointsCollapsed, setWaypointsCollapsed] = useState(false);
   const [history, setHistory] = useState<MapWaypoint[][]>([[]]);
   const [historyIndex, setHistoryIndex] = useState(0);
+  // Refs mirror history so rapid clicks can't lose intermediate undo steps to
+  // batched/nested setState races (each click must be its own Cmd+Z).
+  const historyRef = useRef<MapWaypoint[][]>([[]]);
+  const historyIndexRef = useRef(0);
+  // Filled once syncRouteForWaypoints is defined; commitWaypoints calls it in
+  // the same click/undo event so the solid route updates before paint.
+  const syncRouteForWaypointsRef = useRef<
+    (next: MapWaypoint[], mode: "undo" | "edit") => void
+  >(() => {});
   const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM);
-  const [sport, setSport] = useState<SportType>("hiking");
-  const [terrain, setTerrain] = useState<TerrainPreference>("moderate");
+  const sport = SPORT;
+  const pathPreference = PATH_PREFERENCE;
+  const [surfacePreference, setSurfacePreference] = useState<SurfacePreference>("any");
+  const [elevationPreference, setElevationPreference] = useState<ElevationPreference>("any");
+  const [unitPreference, setUnitPreference] = useState<DistanceUnit>("metric");
   const [routeGeometry, setRouteGeometry] = useState<GeoJSON.Feature<GeoJSON.LineString> | null>(null);
   const [routePath, setRoutePath] = useState<[number, number][] | null>(null);
+  const [routeStats, setRouteStats] = useState<{
+    distanceKm: number;
+    durationHours: number;
+    elevationGainM: number | null;
+    elevationLossM: number | null;
+    approximate: boolean;
+  } | null>(null);
+  const [elevationProfile, setElevationProfile] = useState<ElevationSample[]>([]);
+  const [terrainOpen, setTerrainOpen] = useState(false);
+  /** Distance along the route currently hovered on the terrain graph, or null. */
+  const [terrainHoverKm, setTerrainHoverKm] = useState<number | null>(null);
+  /** Graph selection range in profile-km, mirrored onto the trail. */
+  const [terrainSelectionKm, setTerrainSelectionKm] = useState<{
+    startKm: number;
+    endKm: number;
+  } | null>(null);
+  // Per-waypoint (by id, not array index) snapped position -- see
+  // waypointsToGeoJSON/pendingPreviewLine for why keying by id matters.
+  const [snappedById, setSnappedById] = useState<SnappedById>({});
   const [planning, setPlanning] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+
+  const [rangeStart, setRangeStart] = useState<string | null>(null);
+  const [rangeEnd, setRangeEnd] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [assessment, setAssessment] = useState<SafetyAssessment | null>(null);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  const [routeTitle, setRouteTitle] = useState<string | null>(null);
+  const [campsites, setCampsites] = useState<ResolvedCampsite[]>([]);
+  const [approachOptions, setApproachOptions] = useState<ApproachOption[]>([]);
+  const [selectedApproachId, setSelectedApproachId] = useState<string | null>(null);
+  const [hoveredApproachId, setHoveredApproachId] = useState<string | null>(null);
+  const [chatInput, setChatInput] = useState("");
+  const [chatSending, setChatSending] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  // Index of the assistant message currently being revealed word-by-word;
+  // null when nothing is streaming.
+  const [streamingIndex, setStreamingIndex] = useState<number | null>(null);
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLTextAreaElement>(null);
+
+  const scrollTranscriptToBottom = useCallback(() => {
+    const el = transcriptRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, []);
+
+  // Keep the newest content in view whenever the transcript grows or the
+  // thinking indicator appears (streaming progress scrolls via onProgress).
+  // streamingIndex/campsites matter too: the hazard card and campsite list
+  // are held back until the stream finishes, so they add height below the
+  // last streamed line and need one more scroll when they pop in.
+  useEffect(() => {
+    scrollTranscriptToBottom();
+  }, [messages, chatSending, chatError, chatOpen, streamingIndex, campsites, approachOptions, scrollTranscriptToBottom]);
+
+  // Focus the composer whenever the panel opens.
+  useEffect(() => {
+    if (chatOpen) chatInputRef.current?.focus();
+  }, [chatOpen]);
 
   const commitWaypoints = useCallback((updater: WaypointUpdater) => {
-    setWaypoints((previous) => {
-      const next = updater(previous);
-      setHistoryIndex((index) => {
-        setHistory((entries) => [...entries.slice(0, index + 1), next]);
-        return index + 1;
-      });
-      return next;
-    });
+    // Apply the updater against the ref (not inside setState) so history is
+    // pushed exactly once per user action. Mutating historyRef inside a
+    // setState updater is unsafe: React Strict Mode double-invokes updaters
+    // in dev, which recorded phantom waypoint entries — undo then stepped
+    // through those ghosts and showed the black pending line.
+    const previous = waypointsRef.current;
+    const next = updater(previous);
+    if (next === previous) return;
+    const snapshot = next.map((wp) => ({ ...wp }));
+
+    const tip = historyRef.current[historyIndexRef.current];
+    const sameAsTip =
+      tip != null &&
+      tip.length === snapshot.length &&
+      tip.every(
+        (wp, i) =>
+          wp.id === snapshot[i].id &&
+          wp.lat === snapshot[i].lat &&
+          wp.lng === snapshot[i].lng,
+      );
+    if (!sameAsTip) {
+      const newIndex = historyIndexRef.current + 1;
+      const newHistory = [
+        ...historyRef.current.slice(0, historyIndexRef.current + 1),
+        snapshot,
+      ];
+      historyRef.current = newHistory;
+      historyIndexRef.current = newIndex;
+      setHistory(newHistory);
+      setHistoryIndex(newIndex);
+    }
+
+    waypointsRef.current = snapshot;
+    setWaypoints(snapshot);
+    syncRouteForWaypointsRef.current(snapshot, "edit");
+  }, []);
+
+  /** Apply an AI-proposed route as a new undo baseline. Cmd+Z must not peel
+   * the route back to empty / pre-AI pins — further chat updates call this
+   * again; manual pin edits after that remain undoable down to this baseline. */
+  const commitAiWaypoints = useCallback((next: MapWaypoint[]) => {
+    const snapshot = next.map((wp) => ({ ...wp }));
+    historyRef.current = [snapshot];
+    historyIndexRef.current = 0;
+    setHistory([snapshot]);
+    setHistoryIndex(0);
+    waypointsRef.current = snapshot;
+    setWaypoints(snapshot);
+    syncRouteForWaypointsRef.current(snapshot, "edit");
   }, []);
 
   useEffect(() => {
     commitWaypointsRef.current = commitWaypoints;
   }, [commitWaypoints]);
 
+  useEffect(() => {
+    waypointsRef.current = waypoints;
+  }, [waypoints]);
+
+  // Drop the collapsed flag once the list is short again so re-growing
+  // starts expanded.
+  useEffect(() => {
+    if (waypoints.length < 7) setWaypointsCollapsed(false);
+  }, [waypoints.length]);
+
+  useEffect(() => {
+    snappedByIdRef.current = snappedById;
+  }, [snappedById]);
+
+  useEffect(() => {
+    routePathRef.current = routePath;
+  }, [routePath]);
+
+  /** Keep snapped positions only for waypoints that still exist. */
+  const pruneSnapsTo = useCallback((nextWaypoints: MapWaypoint[]) => {
+    const keep = new Set(nextWaypoints.map((wp) => wp.id));
+    setSnappedById((previous) => {
+      let changed = false;
+      const next: SnappedById = {};
+      for (const [id, value] of Object.entries(previous)) {
+        if (keep.has(id)) next[id] = value;
+        else changed = true;
+      }
+      return changed ? next : previous;
+    });
+  }, []);
+
+  /** Apply a locally-known route and its snaps so undo never falls back to the
+   * black pending segment when the truncated/cached geometry is already available. */
+  const applyLocalResolved = useCallback((resolved: ResolvedRoute) => {
+    setRouteGeometry(resolved.geometry);
+    setRoutePath(resolved.path);
+    setRouteStats({
+      distanceKm: resolved.distanceKm,
+      durationHours: resolved.durationHours,
+      elevationGainM: resolved.elevationGainM,
+      elevationLossM: resolved.elevationLossM,
+      approximate: resolved.approximate,
+    });
+    setElevationProfile(resolved.elevationProfile);
+    setSnappedById({ ...resolved.snappedPointById });
+    setPlanError(null);
+    setPlanning(false);
+    lastResolvedRef.current = resolved;
+  }, []);
+
+  /**
+   * Instantly align geometry/snaps with `next` when a cached/truncated route
+   * exists. `mode`:
+   * - `undo` — shortened history step: drop a stale longer solid route if we
+   *   can't truncate, so undo can't flash the removed leg as black pending.
+   * - `edit` — add/remove/reorder: keep the previous solid route while a new
+   *   trailing point is still pending (black preview); only drop geometry when
+   *   the list got shorter and we have no local replacement.
+   */
+  const syncRouteForWaypoints = useCallback(
+    (next: MapWaypoint[], mode: "undo" | "edit") => {
+      const local = resolveLocalRoute(
+        next,
+        sport,
+        pathPreference,
+        surfacePreference,
+        elevationPreference,
+        resolvedCacheRef.current,
+        lastResolvedRef.current,
+      );
+      if (local) {
+        const signature = routeSignature(
+          next,
+          sport,
+          pathPreference,
+          surfacePreference,
+          elevationPreference,
+        );
+        // Prefer a non-approximate cache hit over a freshly truncated prefix
+        // (exact backend stats beat distance-scaled ones).
+        const existing = resolvedCacheRef.current.get(signature);
+        if (existing && !existing.approximate && local.approximate) {
+          applyLocalResolved(existing);
+          return;
+        }
+        resolvedCacheRef.current.set(signature, local);
+        applyLocalResolved(local);
+        return;
+      }
+
+      pruneSnapsTo(next);
+      // Pending preview is gated on `planning` — clear it on undo/shorten so we
+      // never "revert into" the black wait line; the planning effect will turn
+      // it back on only if a real network replan is required.
+      setPlanning(false);
+      const last = lastResolvedRef.current;
+      const shortened = last != null && next.length < last.waypointIds.length;
+      if (mode === "undo" || shortened) {
+        setRouteGeometry(null);
+        setRoutePath(null);
+        setRouteStats(null);
+        setElevationProfile([]);
+      }
+    },
+    [
+      applyLocalResolved,
+      elevationPreference,
+      pathPreference,
+      pruneSnapsTo,
+      sport,
+      surfacePreference,
+    ],
+  );
+
+  useEffect(() => {
+    syncRouteForWaypointsRef.current = syncRouteForWaypoints;
+  }, [syncRouteForWaypoints]);
+
+  const restoreWaypoints = useCallback(
+    (restored: MapWaypoint[]) => {
+      setWaypoints(restored);
+      waypointsRef.current = restored;
+      syncRouteForWaypoints(restored, "undo");
+    },
+    [syncRouteForWaypoints],
+  );
+
+  // Sync the terrain-graph cursor onto the drawn trail. Profile distances come
+  // from elevation samples (≤80 points); scale into the full route length so
+  // the graph's 0→end maps onto path start→end.
+  useEffect(() => {
+    const source = map.current?.getSource(TERRAIN_HOVER_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (!source) return;
+    if (terrainHoverKm == null || !routePath || routePath.length < 2) {
+      source.setData({ type: "FeatureCollection", features: [] });
+      return;
+    }
+    const profileEnd = elevationProfile[elevationProfile.length - 1]?.distance_km ?? 0;
+    const pathLen = pathDistanceKm(routePath);
+    const mappedKm =
+      profileEnd > 0 ? (terrainHoverKm / profileEnd) * pathLen : terrainHoverKm;
+    const point = pointAtDistanceKm(routePath, mappedKm);
+    if (!point) {
+      source.setData({ type: "FeatureCollection", features: [] });
+      return;
+    }
+    const [lat, lon] = point;
+    source.setData({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          properties: {},
+          geometry: { type: "Point", coordinates: [lon, lat] },
+        },
+      ],
+    });
+  }, [terrainHoverKm, routePath, elevationProfile]);
+
+  // Highlight the graph-selected segment on the drawn trail (blue dashes on white).
+  useEffect(() => {
+    const source = map.current?.getSource(TERRAIN_SELECTION_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (!source) return;
+    if (!terrainSelectionKm || !routePath || routePath.length < 2) {
+      source.setData(EMPTY_ROUTE);
+      return;
+    }
+    const profileEnd = elevationProfile[elevationProfile.length - 1]?.distance_km ?? 0;
+    const pathLen = pathDistanceKm(routePath);
+    const scale = profileEnd > 0 ? pathLen / profileEnd : 1;
+    const slice = pathSliceBetweenKm(
+      routePath,
+      terrainSelectionKm.startKm * scale,
+      terrainSelectionKm.endKm * scale,
+    );
+    if (slice.length < 2) {
+      source.setData(EMPTY_ROUTE);
+      return;
+    }
+    source.setData({
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "LineString",
+        coordinates: slice.map(([lat, lon]) => [lon, lat]),
+      },
+    });
+  }, [terrainSelectionKm, routePath, elevationProfile]);
+
+  // Clear the trail cursor when the terrain panel closes.
+  useEffect(() => {
+    if (!terrainOpen) {
+      setTerrainHoverKm(null);
+      setTerrainSelectionKm(null);
+    }
+  }, [terrainOpen]);
+
   const undo = useCallback(() => {
-    if (historyIndex === 0) return;
-    const nextIndex = historyIndex - 1;
+    if (historyIndexRef.current === 0) return;
+    const nextIndex = historyIndexRef.current - 1;
+    const restored = historyRef.current[nextIndex].map((wp) => ({ ...wp }));
+    historyIndexRef.current = nextIndex;
     setHistoryIndex(nextIndex);
-    setWaypoints(history[nextIndex]);
-  }, [history, historyIndex]);
+    // Invalidate in-flight plans and drop the wait visual before restoring —
+    // black pending is not a history state.
+    planRequestIdRef.current += 1;
+    setPlanning(false);
+    const pendingSource = map.current?.getSource(PENDING_SEGMENT_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    pendingSource?.setData(EMPTY_ROUTE);
+    restoreWaypoints(restored);
+  }, [restoreWaypoints]);
 
   const redo = useCallback(() => {
-    if (historyIndex >= history.length - 1) return;
-    const nextIndex = historyIndex + 1;
+    if (historyIndexRef.current >= historyRef.current.length - 1) return;
+    const nextIndex = historyIndexRef.current + 1;
+    const restored = historyRef.current[nextIndex].map((wp) => ({ ...wp }));
+    historyIndexRef.current = nextIndex;
     setHistoryIndex(nextIndex);
-    setWaypoints(history[nextIndex]);
-  }, [history, historyIndex]);
+    planRequestIdRef.current += 1;
+    setPlanning(false);
+    const pendingSource = map.current?.getSource(PENDING_SEGMENT_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    pendingSource?.setData(EMPTY_ROUTE);
+    restoreWaypoints(restored);
+  }, [restoreWaypoints]);
 
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
-    initContourProtocols();
-
     const instance = new maplibregl.Map({
       container: mapContainer.current,
-      style: "/pyrenees-style.json",
+      style: mapStyleUrl(),
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
+      // We'll add a compact "i" ourselves so we can pin it bottom-left
+      // (above the overlapping route footer).
+      attributionControl: false,
     });
+    instance.addControl(
+      new maplibregl.AttributionControl({ compact: true }),
+      "bottom-left",
+    );
+
+    // MapLibre starts compact mode with the attribution panel open
+    // (`maplibregl-compact-show`). Keep forcing it closed until the user
+    // clicks the "i" — style/source updates would otherwise re-expand it.
+    let attributionExpandedByUser = false;
+    const collapseAttribution = () => {
+      if (attributionExpandedByUser) return;
+      const attrib = instance.getContainer().querySelector(".maplibregl-ctrl-attrib");
+      if (!attrib) return;
+      attrib.classList.remove("maplibregl-compact-show");
+      attrib.removeAttribute("open");
+    };
+    const onAttribClick = (event: Event) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.(".maplibregl-ctrl-attrib-button")) {
+        attributionExpandedByUser = true;
+      }
+    };
+    instance.getContainer().addEventListener("click", onAttribClick, true);
+    collapseAttribution();
+    instance.on("load", collapseAttribution);
+    instance.on("sourcedata", collapseAttribution);
+    instance.on("styledata", collapseAttribution);
 
     requestAnimationFrame(() => instance.resize());
 
@@ -163,7 +1695,6 @@ export default function App() {
     };
 
     instance.on("load", () => {
-      setupContours(instance);
       syncZoom();
 
       instance.addSource(ROUTE_SOURCE_ID, { type: "geojson", data: EMPTY_ROUTE });
@@ -179,6 +1710,19 @@ export default function App() {
         },
       });
 
+      instance.addSource(PENDING_SEGMENT_SOURCE_ID, { type: "geojson", data: EMPTY_ROUTE });
+      instance.addLayer({
+        id: PENDING_SEGMENT_SOURCE_ID,
+        type: "line",
+        source: PENDING_SEGMENT_SOURCE_ID,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#000000",
+          "line-width": 3,
+          "line-opacity": 0.5,
+        },
+      });
+
       instance.addSource(WAYPOINTS_SOURCE_ID, {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -187,23 +1731,166 @@ export default function App() {
         id: WAYPOINTS_DOTS_LAYER,
         type: "circle",
         source: WAYPOINTS_SOURCE_ID,
-        filter: ["in", ["get", "role"], ["literal", ["start", "via", "end-pending"]]],
+        filter: ["==", ["get", "role"], "start"],
         paint: {
           "circle-radius": 7,
-          "circle-color": "#ffffff",
+          "circle-color": "#16a34a",
           "circle-stroke-width": 2,
-          "circle-stroke-color": "#000000",
+          "circle-stroke-color": "#ffffff",
         },
       });
+
+      if (!instance.hasImage(WAYPOINT_VIA_ICON_ID)) {
+        instance.addImage(WAYPOINT_VIA_ICON_ID, buildTargetCircleIcon(), { pixelRatio: 2 });
+      }
+      instance.addLayer({
+        id: WAYPOINT_VIA_LAYER,
+        type: "symbol",
+        source: WAYPOINTS_SOURCE_ID,
+        filter: ["==", ["get", "role"], "via"],
+        layout: {
+          "icon-image": WAYPOINT_VIA_ICON_ID,
+          "icon-allow-overlap": true,
+        },
+      });
+
+      if (!instance.hasImage(WAYPOINT_END_ICON_ID)) {
+        instance.addImage(WAYPOINT_END_ICON_ID, buildCheckeredCircleIcon(), { pixelRatio: 2 });
+      }
       instance.addLayer({
         id: WAYPOINT_END_LAYER,
         type: "symbol",
         source: WAYPOINTS_SOURCE_ID,
         filter: ["==", ["get", "role"], "end"],
         layout: {
-          "icon-image": "finish",
-          "icon-size": 1.1,
+          "icon-image": WAYPOINT_END_ICON_ID,
           "icon-allow-overlap": true,
+        },
+      });
+
+      // Hover preview when the cursor is near the drawn route -- same via icon,
+      // slightly transparent so it reads as "about to insert".
+      instance.addSource(SNAP_PREVIEW_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      instance.addLayer({
+        id: SNAP_PREVIEW_LAYER,
+        type: "symbol",
+        source: SNAP_PREVIEW_SOURCE_ID,
+        layout: {
+          "icon-image": WAYPOINT_VIA_ICON_ID,
+          "icon-allow-overlap": true,
+        },
+        paint: { "icon-opacity": 0.7 },
+      });
+
+      // Terrain-graph selection: white underlay + blue dashes on the route
+      // (under the hover dot so the cursor stays visible).
+      instance.addSource(TERRAIN_SELECTION_SOURCE_ID, {
+        type: "geojson",
+        data: EMPTY_ROUTE,
+      });
+      instance.addLayer({
+        id: TERRAIN_SELECTION_HALO_LAYER,
+        type: "line",
+        source: TERRAIN_SELECTION_SOURCE_ID,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": 8,
+          "line-opacity": 0.95,
+        },
+      });
+      instance.addLayer({
+        id: TERRAIN_SELECTION_DASH_LAYER,
+        type: "line",
+        source: TERRAIN_SELECTION_SOURCE_ID,
+        layout: { "line-cap": "butt", "line-join": "round" },
+        paint: {
+          "line-color": "#1b61c9",
+          "line-width": 5,
+          "line-dasharray": [1.25, 1.25],
+        },
+      });
+
+      // Terrain-graph hover: white fill + black ring, snapped onto the route.
+      instance.addSource(TERRAIN_HOVER_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      instance.addLayer({
+        id: TERRAIN_HOVER_LAYER,
+        type: "circle",
+        source: TERRAIN_HOVER_SOURCE_ID,
+        paint: {
+          "circle-radius": 6,
+          "circle-color": "#ffffff",
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#181d26",
+        },
+      });
+
+      instance.addSource(CAMPSITES_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      if (!instance.hasImage(CAMPSITE_ICON_ID)) {
+        instance.addImage(CAMPSITE_ICON_ID, buildCampsiteIcon(), { pixelRatio: 2 });
+      }
+      // Icon only -- labels + ETAs live in the sidebar campsite list, so the map
+      // layer stays independent of whatever glyph fonts the basemap style ships.
+      instance.addLayer({
+        id: CAMPSITES_LAYER,
+        type: "symbol",
+        source: CAMPSITES_SOURCE_ID,
+        layout: {
+          "icon-image": CAMPSITE_ICON_ID,
+          "icon-allow-overlap": true,
+          "icon-anchor": "bottom",
+        },
+      });
+
+      // Coloured town→parking approach previews (before the hiking route).
+      instance.addSource(APPROACH_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      instance.addLayer({
+        id: APPROACH_LINE_DIM_LAYER,
+        type: "line",
+        source: APPROACH_SOURCE_ID,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": ["get", "color_hex"],
+          "line-width": 3,
+          "line-opacity": 0.35,
+        },
+      });
+      instance.addLayer({
+        id: APPROACH_LINE_LAYER,
+        type: "line",
+        source: APPROACH_SOURCE_ID,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": ["get", "color_hex"],
+          "line-width": 5,
+          "line-opacity": 0.95,
+        },
+      });
+      instance.addSource(APPROACH_POINTS_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      instance.addLayer({
+        id: APPROACH_POINTS_LAYER,
+        type: "circle",
+        source: APPROACH_POINTS_SOURCE_ID,
+        paint: {
+          "circle-radius": 7,
+          "circle-color": ["get", "color_hex"],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
         },
       });
     });
@@ -211,15 +1898,201 @@ export default function App() {
     instance.on("zoom", syncZoom);
     instance.on("moveend", syncZoom);
 
+    const setSnapPreview = (snap: PathSnapCandidate | null) => {
+      pathSnapRef.current = snap;
+      const source = instance.getSource(SNAP_PREVIEW_SOURCE_ID) as
+        | maplibregl.GeoJSONSource
+        | undefined;
+      if (!source) return;
+      source.setData({
+        type: "FeatureCollection",
+        features: snap
+          ? [
+              {
+                type: "Feature",
+                properties: {},
+                geometry: { type: "Point", coordinates: [snap.lng, snap.lat] },
+              },
+            ]
+          : [],
+      });
+    };
+
+    const clearSnapPreview = () => setSnapPreview(null);
+
+    const activateDrag = (drag: NonNullable<typeof draggingRef.current>) => {
+      if (drag.moved) return;
+      drag.moved = true;
+      if (drag.holdTimer != null) {
+        clearTimeout(drag.holdTimer);
+        drag.holdTimer = null;
+      }
+      suppressPlanRef.current = true;
+      instance.dragPan.disable();
+      instance.getCanvas().style.cursor = "grabbing";
+      clearSnapPreview();
+    };
+
+    const beginWaypointPress = (event: maplibregl.MapLayerMouseEvent) => {
+      const feature = event.features?.[0];
+      const id = feature?.properties?.id as string | undefined;
+      if (!id) return;
+      const role = feature?.properties?.role as string | undefined;
+      const isStart = role === "start";
+      // Don't steal the map's click yet -- a short press on the start marker
+      // should place an end. Drag only starts after move or hold.
+      event.preventDefault();
+      clearSnapPreview();
+      const press = {
+        id,
+        isStart,
+        startX: event.point.x,
+        startY: event.point.y,
+        moved: false,
+        holdTimer: null as ReturnType<typeof setTimeout> | null,
+      };
+      draggingRef.current = press;
+      press.holdTimer = setTimeout(() => {
+        if (draggingRef.current === press && !press.moved) activateDrag(press);
+      }, WAYPOINT_DRAG_HOLD_MS);
+    };
+
+    for (const layerId of WAYPOINT_HIT_LAYERS) {
+      instance.on("mousedown", layerId, beginWaypointPress);
+    }
+
+    instance.on("mousemove", (event) => {
+      const drag = draggingRef.current;
+      if (drag) {
+        const dx = event.point.x - drag.startX;
+        const dy = event.point.y - drag.startY;
+        if (!drag.moved) {
+          if (Math.hypot(dx, dy) < WAYPOINT_DRAG_THRESHOLD_PX) return;
+          activateDrag(drag);
+        }
+
+        const { lng, lat } = event.lngLat;
+        const dragged = waypointsRef.current.map((wp) =>
+          wp.id === drag.id ? { ...wp, lng, lat } : wp,
+        );
+        waypointsRef.current = dragged;
+        setWaypoints(dragged);
+        // Clear the old on-trail snap so the marker follows the cursor until
+        // /route/plan returns a fresh snap for the new position.
+        setSnappedById((previous) => {
+          if (!(drag.id in previous)) return previous;
+          const next = { ...previous };
+          delete next[drag.id];
+          return next;
+        });
+        return;
+      }
+
+      const path = routePathRef.current;
+      const resolved = lastResolvedRef.current;
+      if (!path || !resolved || waypointsRef.current.length < 2) {
+        clearSnapPreview();
+        instance.getCanvas().style.cursor = "";
+        return;
+      }
+      // Prefer grabbing an existing waypoint over inserting a new via on top.
+      const hits = instance.queryRenderedFeatures(event.point, { layers: WAYPOINT_HIT_LAYERS });
+      if (hits.length > 0) {
+        clearSnapPreview();
+        instance.getCanvas().style.cursor = "grab";
+        return;
+      }
+      const snap = findPathSnap(
+        instance,
+        path,
+        event.point,
+        waypointsRef.current,
+        snappedByIdRef.current,
+        resolved.pathIndexById,
+        PATH_SNAP_PX,
+      );
+      setSnapPreview(snap);
+      instance.getCanvas().style.cursor = snap ? "copy" : "";
+    });
+
+    instance.on("mouseleave", () => {
+      if (!draggingRef.current?.moved) {
+        clearSnapPreview();
+        instance.getCanvas().style.cursor = "";
+      }
+    });
+
+    const endWaypointPress = () => {
+      const drag = draggingRef.current;
+      if (!drag) return;
+      draggingRef.current = null;
+      if (drag.holdTimer != null) clearTimeout(drag.holdTimer);
+      instance.dragPan.enable();
+      instance.getCanvas().style.cursor = "";
+
+      if (!drag.moved) {
+        // Short click on start: let the following map `click` place an end.
+        // Short click on via/end: swallow the synthetic click so we don't
+        // stack a new point on the marker.
+        suppressPlanRef.current = false;
+        if (!drag.isStart) ignoreNextClickRef.current = true;
+        return;
+      }
+
+      ignoreNextClickRef.current = true;
+      suppressPlanRef.current = false;
+      // Commit into history and nudge waypoints so the planning effect runs
+      // against the drop position (signature includes coordinates).
+      commitWaypointsRef.current((previous) => previous.map((wp) => ({ ...wp })));
+    };
+
+    window.addEventListener("mouseup", endWaypointPress);
+
     instance.on("click", (event) => {
+      if (ignoreNextClickRef.current) {
+        ignoreNextClickRef.current = false;
+        return;
+      }
+      const hits = instance.queryRenderedFeatures(event.point, { layers: WAYPOINT_HIT_LAYERS });
+      // Via/end markers absorb clicks. A click on (or near) the start marker
+      // places a new end at the click location instead of being swallowed.
+      if (hits.length > 0) {
+        const onlyStart = hits.every((f) => f.properties?.role === "start");
+        if (!onlyStart) return;
+      }
+
+      const snap = pathSnapRef.current;
+      if (snap) {
+        // Id is fixed outside the updater so a Strict Mode double-invoke
+        // can't invent two different via points for one click.
+        const viaId = crypto.randomUUID();
+        const { lng, lat, insertAt } = snap;
+        commitWaypointsRef.current((previous) => {
+          if (previous.length < 2) return previous;
+          const next = [...previous];
+          next.splice(insertAt, 0, { id: viaId, lng, lat });
+          return next;
+        });
+        clearSnapPreview();
+        return;
+      }
+
+      const endId = crypto.randomUUID();
+      const { lng, lat } = event.lngLat;
       commitWaypointsRef.current((previous) => [
         ...previous,
-        { id: crypto.randomUUID(), lng: event.lngLat.lng, lat: event.lngLat.lat },
+        { id: endId, lng, lat },
       ]);
     });
 
     map.current = instance;
+
     return () => {
+      window.removeEventListener("mouseup", endWaypointPress);
+      instance.off("load", collapseAttribution);
+      instance.off("sourcedata", collapseAttribution);
+      instance.off("styledata", collapseAttribution);
+      instance.getContainer().removeEventListener("click", onAttribClick, true);
       instance.remove();
       map.current = null;
     };
@@ -229,6 +2102,17 @@ export default function App() {
     function onKeyDown(event: KeyboardEvent) {
       const mod = event.metaKey || event.ctrlKey;
       if (!mod || event.key.toLowerCase() !== "z") return;
+      // Let the browser handle undo inside the chat composer / other fields.
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      ) {
+        return;
+      }
       event.preventDefault();
       if (event.shiftKey) {
         redo();
@@ -245,9 +2129,9 @@ export default function App() {
     const source = map.current?.getSource(WAYPOINTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     source?.setData({
       type: "FeatureCollection",
-      features: waypointsToGeoJSON(waypoints, routeGeometry, planning),
+      features: waypointsToGeoJSON(waypoints, snappedById),
     });
-  }, [waypoints, routeGeometry, planning]);
+  }, [waypoints, snappedById]);
 
   useEffect(() => {
     const source = map.current?.getSource(ROUTE_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -255,59 +2139,393 @@ export default function App() {
   }, [routeGeometry]);
 
   useEffect(() => {
+    const source = map.current?.getSource(PENDING_SEGMENT_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    source?.setData(
+      pendingPreviewLine(waypoints, snappedById, planning, lastResolvedRef.current) ??
+        EMPTY_ROUTE,
+    );
+  }, [waypoints, snappedById, planning]);
+
+  // Push AI-suggested campsites onto the map and smoothly fly the camera to
+  // frame them (the "unzoom / pan / zoom" the response promises the hiker).
+  useEffect(() => {
+    const instance = map.current;
+    const source = instance?.getSource(CAMPSITES_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (!instance || !source) return;
+
+    source.setData({
+      type: "FeatureCollection",
+      features: campsites.map((camp) => ({
+        type: "Feature",
+        properties: { label: camp.label },
+        geometry: { type: "Point", coordinates: [camp.lon, camp.lat] },
+      })),
+    });
+
+    if (campsites.length === 0) return;
+
+    const bounds = new maplibregl.LngLatBounds();
+    campsites.forEach((camp) => bounds.extend([camp.lon, camp.lat]));
+    // Include the route start for context so a single campsite doesn't zoom in
+    // to a featureless close-up.
+    if (routePath && routePath.length > 0) {
+      bounds.extend([routePath[0][1], routePath[0][0]]);
+    }
+    instance.fitBounds(bounds, {
+      padding: { top: 90, bottom: 90, left: 90, right: 90 },
+      maxZoom: 15,
+      duration: 1300,
+    });
+  }, [campsites, routePath]);
+
+  // Coloured car approaches (town → parking) before a hike is committed.
+  useEffect(() => {
+    const instance = map.current;
+    const lineSource = instance?.getSource(APPROACH_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    const pointSource = instance?.getSource(APPROACH_POINTS_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (!lineSource || !pointSource) return;
+
+    const activeId = hoveredApproachId ?? selectedApproachId;
+    lineSource.setData({
+      type: "FeatureCollection",
+      features: approachOptions.map((opt) => ({
+        ...opt.geometry,
+        properties: {
+          ...(opt.geometry.properties ?? {}),
+          id: opt.id,
+          color_hex: opt.color_hex,
+          label: opt.label,
+        },
+      })),
+    });
+    pointSource.setData({
+      type: "FeatureCollection",
+      features: approachOptions.map((opt) => ({
+        type: "Feature" as const,
+        properties: {
+          id: opt.id,
+          color_hex: opt.color_hex,
+          label: opt.label,
+        },
+        geometry: {
+          type: "Point" as const,
+          coordinates: [opt.lon, opt.lat],
+        },
+      })),
+    });
+
+    if (instance?.getLayer(APPROACH_LINE_LAYER)) {
+      if (activeId) {
+        instance.setFilter(APPROACH_LINE_LAYER, ["==", ["get", "id"], activeId]);
+        instance.setFilter(APPROACH_LINE_DIM_LAYER, ["!=", ["get", "id"], activeId]);
+      } else {
+        instance.setFilter(APPROACH_LINE_LAYER, null);
+        instance.setFilter(APPROACH_LINE_DIM_LAYER, ["literal", false]);
+      }
+    }
+
+    if (instance && approachOptions.length > 0) {
+      const bounds = new maplibregl.LngLatBounds();
+      approachOptions.forEach((opt) => {
+        bounds.extend([opt.lon, opt.lat]);
+        const coords = opt.geometry.geometry?.coordinates;
+        if (Array.isArray(coords)) {
+          for (const c of coords) {
+            if (Array.isArray(c) && c.length >= 2) {
+              bounds.extend([Number(c[0]), Number(c[1])]);
+            }
+          }
+        }
+      });
+      if (!bounds.isEmpty()) {
+        instance.fitBounds(bounds, {
+          padding: { top: 90, bottom: 90, left: 90, right: 90 },
+          maxZoom: 13,
+          duration: 1000,
+        });
+      }
+    }
+  }, [approachOptions, hoveredApproachId, selectedApproachId]);
+
+  useEffect(() => {
+    // Live drag updates the marker only; mouseup clears suppress and replans.
+    if (suppressPlanRef.current) return;
+
+    // Invalidate in-flight /route/plan calls from a previous waypoint list
+    // (rapid clicks, Cmd+Z, etc.) so a late response can't revive a removed leg
+    // or leave the black pending segment stuck on the map.
+    const requestId = ++planRequestIdRef.current;
+
     if (waypoints.length < 2) {
       setRouteGeometry(null);
       setRoutePath(null);
+      setRouteStats(null);
+      setElevationProfile([]);
+      // Do not close the terrain panel here — the user may be editing the
+      // route (undo / remove / re-add). Only Clear collapses it.
       setPlanError(null);
+      setMessages([]);
       setAssessment(null);
-      setAnalyzeError(null);
+      setRouteTitle(null);
+      setCampsites([]);
+      setApproachOptions([]);
+      setSelectedApproachId(null);
+      setHoveredApproachId(null);
+      setChatError(null);
+      setStreamingIndex(null);
+      // Keep lastResolved so redo/undo back to a 2+ point prefix can restore
+      // distance/elevation instantly from memory instead of flashing empty/0.
       return;
     }
 
-    let cancelled = false;
+    const signature = routeSignature(
+      waypoints,
+      sport,
+      pathPreference,
+      surfacePreference,
+      elevationPreference,
+    );
+
+    const local = resolveLocalRoute(
+      waypoints,
+      sport,
+      pathPreference,
+      surfacePreference,
+      elevationPreference,
+      resolvedCacheRef.current,
+      lastResolvedRef.current,
+    );
+    if (local) {
+      const existing = resolvedCacheRef.current.get(signature);
+      if (existing && !existing.approximate && local.approximate) {
+        applyLocalResolved(existing);
+        return;
+      }
+      resolvedCacheRef.current.set(signature, local);
+      applyLocalResolved(local);
+      return;
+    }
+
     setPlanning(true);
     setPlanError(null);
-    setAssessment(null);
-    setAnalyzeError(null);
 
-    planRoute(
-      waypoints.map((wp) => ({ lat: wp.lat, lon: wp.lng })),
-      sport,
-      terrain,
-    )
-      .then((result) => {
-        if (cancelled) return;
-        setRouteGeometry(result.geometry);
-        setRoutePath(result.path);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setPlanError(err instanceof Error ? err.message : String(err));
-        setRouteGeometry(null);
-        setRoutePath(null);
-      })
-      .finally(() => {
-        if (!cancelled) setPlanning(false);
-      });
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      planRoute(
+        waypoints.map((wp) => ({ lat: wp.lat, lon: wp.lng })),
+        sport,
+        pathPreference,
+        surfacePreference,
+        elevationPreference,
+        controller.signal,
+      )
+        .then((result) => {
+          if (requestId !== planRequestIdRef.current) return;
+          // Stale responses must not apply snaps/geometry for an older waypoint
+          // list — that left the black pending segment dangling to a new point.
+          const live = waypointsRef.current;
+          if (
+            live.length !== waypoints.length ||
+            !live.every((wp, index) => wp.id === waypoints[index].id)
+          ) {
+            return;
+          }
+          setRouteGeometry(result.geometry);
+          setRoutePath(result.path);
+          setRouteStats({
+            distanceKm: result.distance_km,
+            durationHours: result.duration_hours,
+            elevationGainM: result.elevation_gain_m,
+            elevationLossM: result.elevation_loss_m,
+            approximate: false,
+          });
+          setElevationProfile(result.elevation_profile ?? []);
+          setSnappedById(() => {
+            const next: SnappedById = {};
+            live.forEach((wp, index) => {
+              next[wp.id] = result.waypoints[index];
+            });
+            return next;
+          });
+
+          const pathIndexById: Record<string, number> = {};
+          const snappedPointById: Record<string, [number, number]> = {};
+          live.forEach((wp, index) => {
+            pathIndexById[wp.id] = result.waypoint_path_indices[index];
+            snappedPointById[wp.id] = result.waypoints[index];
+          });
+          const resolved: ResolvedRoute = {
+            waypointIds: live.map((wp) => wp.id),
+            sport,
+            pathPreference,
+            surfacePreference,
+            elevationPreference,
+            path: result.path,
+            geometry: result.geometry,
+            pathIndexById,
+            snappedPointById,
+            distanceKm: result.distance_km,
+            durationHours: result.duration_hours,
+            elevationGainM: result.elevation_gain_m,
+            elevationLossM: result.elevation_loss_m,
+            elevationProfile: result.elevation_profile ?? [],
+            approximate: false,
+          };
+          lastResolvedRef.current = resolved;
+          cacheResolvedWithPrefixes(resolved, live, resolvedCacheRef.current);
+        })
+        .catch((err) => {
+          if (requestId !== planRequestIdRef.current) return;
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          const raw = err instanceof Error ? err.message : String(err);
+          console.error("route plan failed:", err);
+          setPlanError(
+            raw.includes("400") || raw.toLowerCase().includes("valhalla")
+              ? "Couldn't connect those points on the trail network — try moving a pin or picking closer places."
+              : raw,
+          );
+          setRouteGeometry(null);
+          setRoutePath(null);
+          setRouteStats(null);
+          setElevationProfile([]);
+        })
+        .finally(() => {
+          if (requestId === planRequestIdRef.current) setPlanning(false);
+        });
+    }, ROUTE_PLAN_DEBOUNCE_MS);
 
     return () => {
-      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [waypoints, sport, terrain]);
+  }, [
+    applyLocalResolved,
+    waypoints,
+    sport,
+    pathPreference,
+    surfacePreference,
+    elevationPreference,
+  ]);
 
-  async function handleAnalyze() {
-    if (!routePath) return;
-    setAnalyzing(true);
-    setAnalyzeError(null);
-    setAssessment(null);
-    try {
-      const result = await analyzeRoute(routePath);
-      setAssessment(result);
-    } catch (err) {
-      setAnalyzeError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setAnalyzing(false);
+  /** Human error copy instead of raw backend/fetch text -- the real error goes
+   * to the console for debugging. Only genuinely actionable causes get their
+   * own message; everything else is a generic "try again". */
+  function friendlyChatError(err: unknown): string {
+    const raw = err instanceof Error ? err.message : String(err);
+    if (raw.includes("too far out")) {
+      return "Your start date is beyond the 16-day weather forecast window. Pick a closer date and try again.";
     }
+    if (raw.includes("Too many requests")) {
+      return "Talos is getting too many requests right now. Wait a few seconds, then retry.";
+    }
+    if (raw.includes("weather lookup failed")) {
+      return "Talos couldn't fetch the weather for your route. Wait a moment, then retry.";
+    }
+    return "Talos couldn't answer just now. Check your connection and retry.";
+  }
+
+  /** Sends `nextMessages` (already ending with the user's message) to the
+   * backend. Kept separate from handleSendChat so Retry can re-deliver the
+   * same conversation without appending a duplicate user message. */
+  async function deliverChat(
+    nextMessages: ChatMessage[],
+    approachId: string | null = selectedApproachId,
+  ) {
+    setChatSending(true);
+    setChatError(null);
+
+    // The picker gives day-granularity local dates (YYYY-MM-DD). Anchor the
+    // start to a sensible morning departure (08:00 local) so the weather window
+    // lines up with a real hiking day, and convert to ISO (with the browser's
+    // offset) so the backend anchors the forecast correctly.
+    const plannedStartIso = rangeStart ? new Date(`${rangeStart}T08:00:00`).toISOString() : null;
+    const plannedEndIso = rangeEnd ? new Date(`${rangeEnd}T08:00:00`).toISOString() : null;
+
+    try {
+      const result = await sendChatMessage(
+        routePath && routePath.length >= 2 ? routePath : null,
+        sport,
+        plannedStartIso,
+        plannedEndIso,
+        nextMessages,
+        approachId,
+      );
+      setMessages([...nextMessages, result.message]);
+      setStreamingIndex(nextMessages.length); // reveal the new reply word-by-word
+      if (result.route_title) setRouteTitle(result.route_title);
+      if (result.assessment) setAssessment(result.assessment);
+      // Keep existing markers when a turn returns none (a non-camping
+      // follow-up); replace them only when the AI suggests a fresh set.
+      if (result.campsites.length > 0) setCampsites(result.campsites);
+
+      const approaches = result.approach_options ?? [];
+      if (approaches.length > 0) {
+        setApproachOptions(approaches);
+        setSelectedApproachId(null);
+      }
+
+      const suggested = result.suggested_waypoints ?? [];
+      if (suggested.length >= 2) {
+        setApproachOptions([]);
+        setSelectedApproachId(approachId);
+        commitAiWaypoints(
+          suggested.map((wp) => ({
+            id: crypto.randomUUID(),
+            lat: wp.lat,
+            lng: wp.lon,
+          })),
+        );
+        const instance = map.current;
+        if (instance) {
+          const bounds = new maplibregl.LngLatBounds();
+          suggested.forEach((wp) => bounds.extend([wp.lon, wp.lat]));
+          instance.fitBounds(bounds, {
+            padding: { top: 90, bottom: 90, left: 90, right: 90 },
+            maxZoom: 13,
+            duration: 1200,
+          });
+        }
+      }
+    } catch (err) {
+      console.error("route chat failed:", err);
+      setChatError(friendlyChatError(err));
+    } finally {
+      setChatSending(false);
+    }
+  }
+
+  function handleSendChat() {
+    const text = chatInput.trim();
+    if (!text || chatSending) return;
+    const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];
+    setMessages(nextMessages);
+    setChatInput("");
+    void deliverChat(nextMessages);
+  }
+
+  function handleSelectApproach(option: ApproachOption) {
+    if (chatSending) return;
+    setSelectedApproachId(option.id);
+    setHoveredApproachId(option.id);
+    const text = `Start from ${option.label} (${option.color_label} route).`;
+    const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];
+    setMessages(nextMessages);
+    void deliverChat(nextMessages, option.id);
+  }
+
+  /** The failed conversation still ends with the user's message (it stays in
+   * the transcript on error), so retrying is just re-delivering it as-is. */
+  function handleRetryChat() {
+    if (chatSending || messages.length === 0) return;
+    void deliverChat(messages);
   }
 
   function handleRemoveWaypoint(id: string) {
@@ -325,109 +2543,453 @@ export default function App() {
   }
 
   function handleClear() {
+    historyRef.current = [[]];
+    historyIndexRef.current = 0;
     setHistory([[]]);
     setHistoryIndex(0);
     setWaypoints([]);
+    waypointsRef.current = [];
+    setSnappedById({});
+    setTerrainOpen(false);
+    lastResolvedRef.current = null;
+    resolvedCacheRef.current.clear();
+    planRequestIdRef.current += 1;
+    setPlanning(false);
+    setRouteGeometry(null);
+    setRoutePath(null);
+    setRouteStats(null);
+    setElevationProfile([]);
   }
 
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < history.length - 1;
+  // Start + end + 5 vias = 7 total. Collapse only once the list gets long.
+  const viaCount = Math.max(0, waypoints.length - 2);
+  const canCollapseWaypoints = viaCount >= 5;
+  const showWaypointList = waypoints.length > 0 && !(canCollapseWaypoints && waypointsCollapsed);
 
   return (
     <div className="app">
-      <div id="map" ref={mapContainer} />
-      <div className="zoom-badge" aria-live="polite">
-        z{zoomLevel.toFixed(1)}
-      </div>
-      <div className="panel">
-        <h1>Talos</h1>
-        <p>
-          Click the map to add a waypoint ({waypoints.length}). Route builds automatically.
-          {planning && " Building route…"}
-        </p>
+      <aside className="sidebar">
+        <header className="sidebar-header">
+          <span className="logo-dot" />
+          <h1>Talos</h1>
+        </header>
 
-        {waypoints.length > 0 && (
-          <ul className="waypoints">
-            {waypoints.map((wp, index) => (
-              <li key={wp.id}>
-                <span className="waypoint-label">{waypointLabel(index, waypoints.length)}</span>
-                <button onClick={() => handleMoveWaypoint(index, -1)} disabled={index === 0} title="Move up">
-                  &uarr;
-                </button>
-                <button
-                  onClick={() => handleMoveWaypoint(index, 1)}
-                  disabled={index === waypoints.length - 1}
-                  title="Move down"
-                >
-                  &darr;
-                </button>
-                <button onClick={() => handleRemoveWaypoint(wp.id)} title="Remove">
-                  &times;
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <section className="panel-section">
+          <h2>Route</h2>
+          <p className="hint">
+            Click the map to add a waypoint.
+            {planning && " Building route…"}
+          </p>
 
-        <label>
-          Sport
-          <select value={sport} onChange={(event) => setSport(event.target.value as SportType)}>
-            {SPORTS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Terrain
-          <select value={terrain} onChange={(event) => setTerrain(event.target.value as TerrainPreference)}>
-            {TERRAINS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="panel-actions">
-          <button className="secondary" onClick={undo} disabled={!canUndo} title="Undo (⌘Z / Ctrl+Z)">
-            Undo
-          </button>
-          <button className="secondary" onClick={redo} disabled={!canRedo} title="Redo (⌘⇧Z / Ctrl+Shift+Z)">
-            Redo
-          </button>
-          <button className="secondary" onClick={handleClear}>
-            Clear
-          </button>
-        </div>
-        {planError && <p className="error">{planError}</p>}
-
-        {routeGeometry && (
-          <>
-            <button onClick={handleAnalyze} disabled={analyzing || planning}>
-              {analyzing ? "Analyzing..." : "Analyze Route"}
+          {canCollapseWaypoints && (
+            <button
+              type="button"
+              className={`waypoint-collapse ${waypointsCollapsed ? "collapsed" : ""}`}
+              aria-expanded={!waypointsCollapsed}
+              onClick={() => setWaypointsCollapsed((c) => !c)}
+            >
+              <svg
+                className="waypoint-collapse-chevron"
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2.5 4.5L6 8l3.5-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {waypointsCollapsed ? "Expand" : "Collapse"}
             </button>
-            {analyzeError && <p className="error">{analyzeError}</p>}
-          </>
-        )}
+          )}
 
-        {assessment && (
-          <div className="hazard">
-            <span className={`status ${assessment.safety_status}`}>{assessment.safety_status}</span>
-            <p>
-              Peak chill: {assessment.thermal_assessment.peak_chill_c}&deg;C (
-              {assessment.thermal_assessment.exposure_risk})
-            </p>
-            {assessment.hazard_zones.map((zone, index) => (
-              <p key={index}>
-                <strong>#{zone.checkpoint_index}</strong> {zone.risk_factor} &mdash; {zone.description}
-              </p>
-            ))}
-            {assessment.hazard_zones.length === 0 && <p>No hazards detected.</p>}
+          {showWaypointList && (
+            <ul className="waypoints">
+              {waypoints.map((wp, index) => (
+                <li key={wp.id}>
+                  <img
+                    className="waypoint-dot"
+                    src={
+                      waypointDotUrls()[
+                        index === 0 ? "start" : index === waypoints.length - 1 ? "end" : "via"
+                      ]
+                    }
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <span className="waypoint-label">{waypointLabel(index, waypoints.length)}</span>
+                  <button
+                    className="waypoint-icon-btn"
+                    onClick={() => handleMoveWaypoint(index, -1)}
+                    disabled={index === 0}
+                    title="Move up"
+                    aria-label="Move up"
+                  >
+                    <IconMoveUp />
+                  </button>
+                  <button
+                    className="waypoint-icon-btn"
+                    onClick={() => handleMoveWaypoint(index, 1)}
+                    disabled={index === waypoints.length - 1}
+                    title="Move down"
+                    aria-label="Move down"
+                  >
+                    <IconMoveDown />
+                  </button>
+                  <button
+                    className="waypoint-icon-btn waypoint-remove"
+                    onClick={() => handleRemoveWaypoint(wp.id)}
+                    title="Remove"
+                    aria-label="Remove"
+                  >
+                    <IconRemove />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="panel-actions">
+            <button
+              className="icon-btn"
+              onClick={undo}
+              disabled={!canUndo}
+              title="Undo (⌘Z / Ctrl+Z)"
+              aria-label="Undo"
+            >
+              <IconUndo />
+            </button>
+            <button
+              className="icon-btn"
+              onClick={redo}
+              disabled={!canRedo}
+              title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
+              aria-label="Redo"
+            >
+              <IconRedo />
+            </button>
+            <button
+              className="secondary"
+              onClick={handleClear}
+              disabled={waypoints.length === 0}
+            >
+              Clear
+            </button>
           </div>
-        )}
+          {planError && <p className="error">{planError}</p>}
+        </section>
+
+        <section className="panel-section">
+          <h2>Preferences</h2>
+          <div className="pref-dropdowns">
+            <Dropdown
+              options={SURFACE_PREFERENCES}
+              value={surfacePreference}
+              onChange={setSurfacePreference}
+            />
+            <Dropdown
+              options={ELEVATION_PREFERENCES}
+              value={elevationPreference}
+              onChange={setElevationPreference}
+            />
+          </div>
+        </section>
+
+        <section className="panel-section">
+          <h2>Map display</h2>
+          <label className="field-label">Units</label>
+          <SegmentedControl options={UNIT_OPTIONS} value={unitPreference} onChange={setUnitPreference} />
+        </section>
+
+        <section className="panel-section chat-section">
+          <h2>Ask Talos</h2>
+          <label className="field-label">Trip dates</label>
+          <DateRangePicker
+            start={rangeStart}
+            end={rangeEnd}
+            onChange={(start, end) => {
+              setRangeStart(start);
+              setRangeEnd(end);
+            }}
+          />
+          <button
+            type="button"
+            className="ask-talos-btn"
+            onClick={() => setChatOpen(true)}
+          >
+            <IconChat />
+            Ask Talos
+          </button>
+        </section>
+      </aside>
+
+      <div className={`map-area${terrainOpen ? " terrain-open" : ""}`}>
+        <div className="map-canvas-wrap">
+          <div id="map" ref={mapContainer} />
+          <div className="zoom-badge" aria-live="polite">
+            z{zoomLevel.toFixed(1)}
+          </div>
+        </div>
+
+        {/* Single morphing shell: bubble → panel (sibling of footer for z-index). */}
+        <div
+          className={`chat-shell${chatOpen ? " open" : ""}`}
+          role={chatOpen ? "dialog" : undefined}
+          aria-label={chatOpen ? "Talos assistant" : undefined}
+          aria-hidden={false}
+        >
+          <button
+            type="button"
+            className="chat-shell-hit"
+            onClick={() => setChatOpen(true)}
+            title="Ask Talos"
+            aria-label="Open Talos chat"
+            tabIndex={chatOpen ? -1 : 0}
+            aria-hidden={chatOpen}
+          />
+
+          <span className="chat-shell-icon" aria-hidden="true">
+            <IconChat />
+          </span>
+
+          <div className="chat-shell-ui" aria-hidden={!chatOpen}>
+            <header className="chat-panel-header">
+              <span className="logo-dot" />
+              <span className="chat-panel-title">Talos</span>
+              <button
+                type="button"
+                className="chat-panel-minimize"
+                onClick={() => setChatOpen(false)}
+                title="Minimize"
+                aria-label="Minimize chat"
+                tabIndex={chatOpen ? 0 : -1}
+              >
+                <IconMinimize />
+              </button>
+            </header>
+
+            <div className="chat-panel-body" ref={transcriptRef}>
+              {messages.length === 0 && !chatSending ? (
+                <p className="hint">
+                  Ask Talos to plan a hike — it will ask how long you have, how you get
+                  there, where you sleep (tent, shelter, refuge), and whether you need a
+                  loop or can finish elsewhere. Or draw a route on the map and ask about
+                  weather and gear.
+                </p>
+              ) : null}
+
+              {messages.map((message, index) => (
+                <div key={index} className={`chat-turn chat-turn-${message.role}`}>
+                  {index === 1 && routeTitle && (
+                    <div className="chat-title-bubble">{routeTitle}</div>
+                  )}
+                  <div className={`chat-bubble ${message.role}`}>
+                    {index === streamingIndex ? (
+                      <StreamingText
+                        text={message.content}
+                        onProgress={scrollTranscriptToBottom}
+                        onDone={() => setStreamingIndex(null)}
+                      />
+                    ) : (
+                      message.content
+                    )}
+                  </div>
+                  {index === 1 && assessment && streamingIndex !== 1 && (
+                    <div className={`hazard hazard-${assessment.safety_status.toLowerCase()}`}>
+                      <span className={`status ${assessment.safety_status}`}>
+                        {assessment.safety_status}
+                      </span>
+                      <p>
+                        Peak chill: {assessment.thermal_assessment.peak_chill_c}&deg;C (
+                        {assessment.thermal_assessment.exposure_risk})
+                      </p>
+                      {assessment.hazard_zones.map((zone, zoneIndex) => (
+                        <p key={zoneIndex}>
+                          <strong>#{zone.checkpoint_index}</strong> {zone.risk_factor} &mdash;{" "}
+                          {zone.description}
+                        </p>
+                      ))}
+                      {assessment.hazard_zones.length === 0 && <p>No hazards detected.</p>}
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {campsites.length > 0 && streamingIndex === null && !chatSending && (
+                <div className="campsite-list">
+                  <h3>Suggested camps</h3>
+                  {campsites.map((camp, index) => (
+                    <div key={index} className="campsite-item">
+                      <span className="campsite-marker" aria-hidden="true" />
+                      <span className="campsite-text">
+                        <span className="campsite-label">{camp.label}</span>
+                        <span className="campsite-reason">{camp.reason}</span>
+                      </span>
+                      <span className="campsite-eta">{formatCampsiteEta(camp)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {approachOptions.length > 0 && streamingIndex === null && !chatSending && (
+                <div className="approach-list">
+                  <h3>Start from</h3>
+                  {approachOptions.map((opt) => {
+                    const active =
+                      hoveredApproachId === opt.id || selectedApproachId === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`approach-item${active ? " is-active" : ""}`}
+                        onMouseEnter={() => setHoveredApproachId(opt.id)}
+                        onMouseLeave={() => setHoveredApproachId(null)}
+                        onFocus={() => setHoveredApproachId(opt.id)}
+                        onBlur={() => setHoveredApproachId(null)}
+                        onClick={() => handleSelectApproach(opt)}
+                        tabIndex={chatOpen ? 0 : -1}
+                      >
+                        <span
+                          className="approach-swatch"
+                          style={{ background: `var(--approach-${opt.color_key}, ${opt.color_hex})` }}
+                          aria-hidden="true"
+                        />
+                        <span className="approach-text">
+                          <span className="approach-label">{opt.label}</span>
+                          <span className="approach-meta">
+                            {opt.color_label}
+                            {opt.drive_min != null ? ` · ${Math.round(opt.drive_min)} min` : ""}
+                            {` · ${Math.round(opt.elevation_m)} m`}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {chatSending && <ThinkingIndicator />}
+
+              {chatError && !chatSending && (
+                <div className="chat-error">
+                  <p>{chatError}</p>
+                  <button type="button" onClick={handleRetryChat} tabIndex={chatOpen ? 0 : -1}>
+                    Retry
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="chat-panel-composer">
+              <label className="sr-only" htmlFor="chat-input">
+                {messages.length === 0 ? "Ask about your trip" : "Ask a follow-up"}
+              </label>
+              <textarea
+                id="chat-input"
+                ref={chatInputRef}
+                value={chatInput}
+                onChange={(event) => setChatInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    handleSendChat();
+                  }
+                }}
+                placeholder={
+                  messages.length === 0 ? "Ask about your trip…" : "Ask a follow-up…"
+                }
+                disabled={chatSending}
+                tabIndex={chatOpen ? 0 : -1}
+                rows={2}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="route-footer">
+          <div className="route-detail-bar">
+            <div className="detail-stat">
+              <span className="detail-value">
+                {routeStats
+                  ? formatDistance(routeStats.distanceKm, unitPreference, routeStats.approximate)
+                  : "—"}
+              </span>
+              <span className="detail-label">Distance</span>
+            </div>
+            <div className="detail-stat">
+              <span className="detail-value">
+                {routeStats?.elevationGainM != null
+                  ? `${routeStats.approximate ? "~" : ""}${formatElevation(routeStats.elevationGainM, unitPreference)}`
+                  : "—"}
+              </span>
+              <span className="detail-label">Elevation gain</span>
+            </div>
+            <div className="detail-stat">
+              <span className="detail-value">
+                {routeStats?.elevationLossM != null
+                  ? `${routeStats.approximate ? "~" : ""}${formatElevation(routeStats.elevationLossM, unitPreference)}`
+                  : "—"}
+              </span>
+              <span className="detail-label">Elevation loss</span>
+            </div>
+            <div className="detail-stat">
+              <span className="detail-value">
+                {routeStats
+                  ? formatDuration(routeStats.durationHours, routeStats.approximate)
+                  : "—"}
+              </span>
+              <span className="detail-label">Est. moving time</span>
+            </div>
+            <button
+              type="button"
+              className={`terrain-toggle ${terrainOpen ? "open" : ""}`}
+              onClick={() => setTerrainOpen((open) => !open)}
+              aria-expanded={terrainOpen}
+              aria-controls="terrain-panel"
+            >
+              Show terrain
+              <svg
+                className="terrain-chevron"
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2.5 4.5L6 8l3.5-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+          <div
+            className={`terrain-panel ${terrainOpen ? "open" : ""}`}
+            id="terrain-panel"
+            aria-hidden={!terrainOpen}
+          >
+            <div className="terrain-panel-clip">
+              <div className="terrain-panel-body">
+                <TerrainProfile
+                  profile={elevationProfile}
+                  unit={unitPreference}
+                  onHoverDistance={setTerrainHoverKm}
+                  onSelectionChange={setTerrainSelectionKm}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

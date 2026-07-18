@@ -1,7 +1,11 @@
 import httpx
 
-from app.inference.base import HAZARD_SYSTEM_PROMPT, InferenceProvider
-from app.models.schemas import RouteContext, SafetyAssessment
+from app.inference.base import (
+    TRIP_ASSISTANT_SYSTEM_PROMPT,
+    InferenceProvider,
+    build_message_history,
+)
+from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 
 
 class OllamaProvider(InferenceProvider):
@@ -13,14 +17,29 @@ class OllamaProvider(InferenceProvider):
         self._base_url = base_url.rstrip("/")
         self._model = model
 
-    async def analyze(self, context: RouteContext) -> SafetyAssessment:
+    async def respond(
+        self,
+        context: RouteContext,
+        messages: list[ChatMessage],
+        *,
+        intake_status: str | None = None,
+        weather_unavailable: bool = False,
+        access_note: str | None = None,
+        deliberate: bool = False,
+    ) -> ChatTurn:
         payload = {
             "model": self._model,
             "messages": [
-                {"role": "system", "content": HAZARD_SYSTEM_PROMPT},
-                {"role": "user", "content": context.model_dump_json()},
+                {"role": "system", "content": TRIP_ASSISTANT_SYSTEM_PROMPT},
+                *build_message_history(
+                    context,
+                    messages,
+                    intake_status=intake_status,
+                    weather_unavailable=weather_unavailable,
+                    access_note=access_note,
+                ),
             ],
-            "format": SafetyAssessment.model_json_schema(),
+            "format": ChatTurn.model_json_schema(),
             "stream": False,
             "options": {"temperature": 0.2},
         }
@@ -28,4 +47,4 @@ class OllamaProvider(InferenceProvider):
             response = await client.post(f"{self._base_url}/api/chat", json=payload)
             response.raise_for_status()
         content = response.json()["message"]["content"]
-        return SafetyAssessment.model_validate_json(content)
+        return ChatTurn.model_validate_json(content)

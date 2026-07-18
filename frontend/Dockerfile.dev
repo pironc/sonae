@@ -1,0 +1,14 @@
+# Dev image: Vite with HMR instead of a static nginx build.
+FROM node:20-alpine
+
+ARG VITE_MAPTILER_API_KEY=
+ENV VITE_MAPTILER_API_KEY=$VITE_MAPTILER_API_KEY
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm install
+
+COPY . .
+
+EXPOSE 8080
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "8080"]

@@ -17,4 +17,13 @@ def get_inference_provider(settings: Settings) -> InferenceProvider:
 
         return OpenAIProvider(settings.openai_api_key, settings.openai_model)
 
+    if settings.llm_provider == "gemini":
+        from app.inference.gemini_provider import GeminiProvider
+
+        return GeminiProvider(
+            settings.gemini_api_key,
+            settings.gemini_model,
+            thinking_budget=settings.gemini_thinking_budget,
+        )
+
     raise ValueError(f"Unknown LLM_PROVIDER: {settings.llm_provider!r}")

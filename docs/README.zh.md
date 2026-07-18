@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pironc/talos/blob/main/LICENSE"><img src="https://img.shields.io/github/license/pironc/talos?style=flat-square&color=blue" alt="License"></a>
+  <a href="https://github.com/pironc/talos/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
   <a href="https://github.com/pironc/talos/stargazers"><img src="https://img.shields.io/github/stars/pironc/talos?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/pironc/talos/issues"><img src="https://img.shields.io/github/issues/pironc/talos?style=flat-square&color=orange" alt="Issues"></a>
 </p>
@@ -201,3 +201,9 @@ VITE_MAPBOX_TOKEN=你的令牌 npm run dev
 ```Bash
 python3 scripts/fetch_osm_extract.py
 ```
+
+## 许可证
+
+Talos 采用 [PolyForm Noncommercial License 1.0.0](../LICENSE)。
+允许出于个人及其他非商业目的使用、修改与部署。
+商业用途（包括出售本软件，或将其作为付费产品/服务提供）不受本许可证允许。

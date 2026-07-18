@@ -1,0 +1,44 @@
+# Hot-reload overlay for local iteration.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#   ./dev.sh
+#
+# Mounts source into the containers and runs uvicorn/Vite with reload.
+# Production `./deploy.sh` / plain `docker compose up --build` is unchanged
+# (baked images, no live mounts).
+
+services:
+  backend:
+    volumes:
+      - ./backend/app:/app/app
+    environment:
+      # Docker Desktop bind mounts don't always propagate FS events.
+      WATCHFILES_FORCE_POLLING: "true"
+    command:
+      [
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--reload",
+      ]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+      args:
+        VITE_MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+      - ./frontend/tsconfig.json:/app/tsconfig.json
+    environment:
+      VITE_MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
+      VITE_API_PROXY: http://backend:8000
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "8080:8080"

@@ -15,65 +15,87 @@ Instead of relying on regional city-level weather reports, which average atmosph
 ## 2. Technical Stack
 
 * **Runtime Environment:** Python 3.10+ (FastAPI).
-* **Geospatial Processing Engine:** `osmium-tool` for Extract-Transform-Load (ETL) pipelines.
-* **Database Management System:** SQLite using its built-in `RTREE` virtual table module for localized spatial indexing (a lighter-weight substitute for the `SpatiaLite` extension, chosen to avoid bundling `libspatialite`/GEOS/PROJ native bindings across container architectures).
-* **Mapping Interface:** React, TypeScript, and Mapbox GL JS (utilizing Digital Elevation Models for 3D terrain mesh rendering).
-* **Primary Data Sources:** OpenStreetMap (OSM) regional extracts (Geofabrik) and the Open-Meteo API.
-* **Inference Layer:** Provider-agnostic. A local model served via [Ollama](https://ollama.com) is the default (runs on the same machine, or on a separate box on the local network by pointing `OLLAMA_BASE_URL` at it). Anthropic Claude and OpenAI are supported as drop-in alternatives behind the same interface, selected via `LLM_PROVIDER`.
+* **Routing Engine:** Pluggable `RoutingProvider` (`backend/app/routing/`) — [Valhalla](https://valhalla.github.io/valhalla/) by default via FOSSGIS's free public instance (foot/bicycle costing with sac_scale-based hiking-difficulty awareness, no signup, a fair-use rate limit far more generous than commercial free tiers), with [openrouteservice](https://openrouteservice.org/) available as an alternative. Both are global coverage, no local OSM data or routing-graph build. Self-hosting the equivalent for the whole planet needs a 64-128GB+ RAM server just for the one-time graph build, which is why this project uses hosted routing instead.
+* **Mapping Interface:** React, TypeScript, and MapLibre GL JS with a [MapTiler Cloud Outdoor v2](https://www.maptiler.com/) basemap (`frontend/src/mapConfig.ts`). No self-hosted vector tiles, Martin, or local terrain-tile pipeline.
+* **Primary Data Sources:** The configured routing provider (built from OpenStreetMap data on their end), Open-Meteo for elevation/weather, MapTiler Cloud for map rendering, plus Overpass + Nominatim for chat-time OSM access discovery and place geocoding (no curated trail gazetteer).
+* **Inference Layer:** Provider-agnostic. A local model served via [Ollama](https://ollama.com) is the default (runs on the same machine, or on a separate box on the local network by pointing `OLLAMA_BASE_URL` at it). Anthropic Claude, OpenAI, and Gemini are supported as drop-in alternatives behind the same interface, selected via `LLM_PROVIDER`.
 
 ---
 
 ## 3. Data Pipeline Architecture
 
-The application isolates execution into three independent, decoupled processing pipelines.
+The application isolates execution into three independent, decoupled processing pipelines. Routing and the map basemap are both hosted third-party services — there is no local OSM data pipeline.
 
 ```text
 +---------------------------------------------------------------------------------+
-| 1. SPATIAL ETL ENGINE                                                           |
-| Raw OSM Extract (.pbf) -> Osmium Filter Tool -> SQLite/SpatiaLite Spatial Index |
+| 1. ROUTE PLANNING (optional)                                                    |
+| Map Waypoints + Sport/Routing Preferences -> POST /api/route/plan               |
+| -> Routing Provider -> Snapped Route Path                                       |
 +---------------------------------------------------------------------------------+
                                        |
                                        v
 +---------------------------------------------------------------------------------+
 | 2. SPATIO-TEMPORAL VECTORIZATION ENGINE                                         |
-| User Drawn Path (GeoJSON) -> Douglas-Peucker Downsampler -> Checkpoint Timeline  |
+| Route Path [lat, lon] -> Douglas-Peucker Downsampler -> Checkpoint Timeline      |
 +---------------------------------------------------------------------------------+
                                        |
                                        v
 +---------------------------------------------------------------------------------+
-| 3. METEOROLOGICAL INTEGRATION & INFERENCE                                       |
-| Checkpoint List + Elevation Params -> Open-Meteo API -> LLM Structured Output  |
+| 3. METEOROLOGICAL INTEGRATION & CONVERSATIONAL INFERENCE                        |
+| Checkpoint List + Planned Start + Chat Messages -> Open-Meteo API -> LLM        |
 +---------------------------------------------------------------------------------+
 
 ```
 
-### Phase 1: Spatial ETL Engine
+### Phase 1: Route Planning
 
-To respect OpenStreetMap's Acceptable Use Policy and eliminate runtime external network bottlenecks, the application relies on a pre-computed local spatial database.
+When the user places waypoints on the map, the frontend calls `POST /api/route/plan` with a sport type (`hiking` or `trail_running` — both foot-based; there is no cycling support) and three routing preferences: path (`most_direct`/`most_popular`), surface (`any`/`dirt`/`paved`), and elevation (`any`/`maximize`/`minimize`). These replace what used to be a single "terrain difficulty" selector. The backend proxies to whichever routing provider is configured (Valhalla by default) and returns:
 
-* **Source Boundaries:** The initial Minimum Viable Product (MVP) operates on a bounding box covering the Pyrenees mountain range, yielding a raw track layer under 600MB.
-* **Filtering Specification:** The ETL script strips out buildings, land boundaries, and high-tier transit networks, retaining only trails and local transit connections:
-* Include Backcountry Tracks: `highway=path`, `highway=track`, `highway=footway`, `route=hiking`.
-* Include Connecting Infrastructure: `highway=residential`, `highway=tertiary`, `highway=unclassified`.
-* Exclude: `highway=motorway`, `highway=trunk`, `highway=primary`.
+* A GeoJSON `LineString` feature for map rendering.
+* A `[lat, lon]` path array ready to pass unchanged to `/api/route/chat`.
 
+Note that Valhalla can't literally guarantee "most popular" / trail preference (no
+crowd-sourced usage data exists in OSM/Valhalla; `highway=path` isn't preferentially
+weighted either), pedestrian surface preference (no such costing option for foot
+profiles), or true min/max elevation optimization (`use_hills` only biases hilliness
+aversion) — these are best-effort proxies. Both path preferences use Valhalla's
+*distance* mode: its time/cost mode penalizes `sac_scale` trails so heavily that
+valley roads beat mountain trails. `most_popular` raises the hiking-difficulty ceiling and
+track willingness instead. See `backend/app/routing/valhalla_provider.py` for the
+exact mapping.
 
-* **Resulting Index:** The filtered spatial geometry must fit within an 80MB SQLite database file running locally.
+### Phase 1b: Chat-proposed routes (no path on the map yet)
+
+`POST /api/route/chat` with an empty / short path runs **planning dialogue**. Intake
+collects constraints; when ready, the model emits `proposed_waypoints` (names only).
+The backend discovers OSM access geometrically (`backend/app/services/access.py`) —
+never a hard-coded trail gazetteer:
+
+| Access | Discovery | Ctx keys |
+|--------|-----------|----------|
+| Car | Named parkings + drive time from town; coloured approach picker | `trailheads=` |
+| Taxi / flexible end | Trailheads, path∩road junctions, `route=hiking` relations | `hiking_routes=`, `route_pairs=`, `dropoffs=` |
+
+Measured drafts are critiqued for distance/gain budgets and **trail vs road share**
+(Valhalla `trace_attributes`). Low trail share or absurd length → quiet revise or
+soft-fail. See `CLAUDE.md` (“Chat planning from place names”) for the working notes.
 
 ### Phase 2: Spatio-Temporal Vectorization Engine
 
-When the frontend interface registers a user-drawn trajectory or an uploaded `.gpx` track, the backend translates the static coordinates into a moving timeline matrix.
+When the frontend registers a route path (from auto-routing or manual drawing), the backend translates the static coordinates into a moving timeline matrix.
 
-* **Velocity Function:** The backend computes travel times along the elevation profile using distance and vertical accumulation.
+* **Velocity Function:** The backend computes travel times along the elevation profile using distance and vertical accumulation (Tobler's hiking function).
 * **Downsampling Pipeline:** Raw paths often contain thousands of coordinates, which triggers rate limiting when queried against external APIs. The backend must implement a path compression routine to select 10 to 15 critical topographic checkpoints while preserving elevation accuracy.
 
-### Phase 3: Meteorological Integration & Inference
+### Phase 3: Meteorological Integration & Conversational Inference
 
-The application maps the downsampled checkpoints to high-resolution weather models.
+The application maps the downsampled checkpoints to high-resolution weather models, then hands the result to a chat-style inference layer rather than a single fire-and-forget report.
 
-* **Elevation Mapping:** For every checkpoint coordinate, the backend passes the exact localized terrain height directly into the API request using the `&elevation=` parameter. This overrides the default regional grid averaging.
+* **Elevation Mapping:** For every checkpoint coordinate, the backend fetches elevation from Open-Meteo's elevation API and applies an explicit lapse-rate correction to forecast temperature. It deliberately does **not** pass `elevation=` to the forecast endpoint — doing so would make Open-Meteo downscale temperature internally and double-adjust.
+* **Planned-Start Anchoring:** If the hiker gives a `planned_start` (an actual future date/time, not just "now"), every checkpoint's weather lookup is anchored to that real calendar moment via an hours-offset into Open-Meteo's hourly forecast array (capped at its 16-day free-tier horizon), instead of assuming the hike starts the instant the request is made.
 * **Inversion Layer Analysis:** The code isolates the `cloud_cover_low` metric (tracking clouds from sea level up to 3,000 meters) and evaluates it against the checkpoint's height node to calculate fog exposure.
-* **Context Serialization:** The compiled matrix is converted into a strict JSON context payload and evaluated by the inference layer.
+* **Context Serialization:** The compiled matrix is converted into a strict JSON context payload.
+* **Conversational Turn-Taking:** Every message is answered by the single `InferenceProvider.respond()` call with the same schema-constrained `ChatTurn` shape (a conversational `narrative` plus optional `route_title`, `assessment`, and `campsites`). The model decides from the message history what to fill: the first turn gets the route title and structured hazard assessment; overnight turns get campsite suggestions; ordinary follow-ups (gear suitability, alternate days, timing) just get a narrative — all grounded in the same route/weather context.
 
 ---
 
@@ -95,15 +117,122 @@ Where $T$ is the temperature in degrees Celsius and $H$ is the absolute height e
 
 ## 5. Strict Data Structures
 
+### Route Plan Request (`POST /api/route/plan`)
+
+```json
+{
+  "waypoints": [
+    { "lat": 42.69, "lon": -0.11 },
+    { "lat": 42.82, "lon": 0.12 }
+  ],
+  "sport": "hiking",
+  "path_preference": "most_popular",
+  "surface_preference": "any",
+  "elevation_preference": "any"
+}
+```
+
+`sport` is one of `hiking`, `trail_running` (the current UI has no activity picker
+and always sends `hiking`; `trail_running` remains valid at the API level).
+`path_preference` is one of `most_direct`, `most_popular`.
+`surface_preference` is one of `any`, `dirt`, `paved`.
+`elevation_preference` is one of `any`, `maximize`, `minimize`.
+
+### Route Plan Response
+
+```json
+{
+  "geometry": {
+    "type": "Feature",
+    "geometry": { "type": "LineString", "coordinates": [[-0.11, 42.69], [0.12, 42.82]] },
+    "properties": {}
+  },
+  "path": [[42.69, -0.11], [42.82, 0.12]],
+  "distance_km": 14.2,
+  "duration_hours": 3.5,
+  "elevation_gain_m": 743.0,
+  "elevation_loss_m": 733.0,
+  "waypoints": [[42.69, -0.11], [42.82, 0.12]],
+  "waypoint_path_indices": [0, 155]
+}
+```
+
+`geometry` uses GeoJSON `[lon, lat]` coordinates; `path` uses the app's `[lat, lon]`
+convention for `/api/route/chat`. `elevation_gain_m`/`elevation_loss_m` are a
+best-effort Open-Meteo elevation sampling of the route (≤250 evenly-spaced points, one
+batched call) and come back `null` if that lookup fails — elevation never fails the
+routing itself. `waypoints` are the input waypoints snapped onto the returned path
+(for marker placement), and `waypoint_path_indices` give each snapped waypoint's
+segment index into `path` so the client can truncate the route locally when trailing
+waypoints are removed (undo) without a recompute.
+
+### Route Chat Request (`POST /api/route/chat`)
+
+```json
+{
+  "path": [[42.69, -0.11], [42.82, 0.12]],
+  "sport": "hiking",
+  "planned_start": "2026-07-18T08:00:00Z",
+  "planned_end": "2026-07-19T08:00:00Z",
+  "messages": [
+    { "role": "user", "content": "Leaving Saturday morning, staying overnight at a refuge. Any concerns?" }
+  ]
+}
+```
+
+Minimum two `[lat, lon]` pairs in `path`. `planned_start` is optional (an ISO 8601
+datetime; if omitted, weather is fetched as if the hike starts right now) and, if
+given, must be in the future and no more than 16 days out (Open-Meteo's free-tier
+forecast horizon). `planned_end` is the optional last day of a multi-day trip (from the
+frontend date-range picker). `messages` needs at least one entry — a single `user`
+message opens the analysis; more messages (including the assistant's own prior replies)
+continue the conversation. Every turn is answered with the same structured shape.
+
+### Route Chat Response
+
+```json
+{
+  "message": { "role": "assistant", "content": "..." },
+  "route_title": "Planoles -> Puigmal -> Vall de Nuria -> Ribes de Freser",
+  "assessment": {
+    "safety_status": "CLEAR",
+    "hazard_zones": [],
+    "thermal_assessment": { "peak_chill_c": 2.1, "exposure_risk": "MODERATE" }
+  },
+  "campsites": [
+    {
+      "lat": 42.30, "lon": 2.16,
+      "label": "Collet de les Barraques",
+      "reason": "Sheltered grassy col that breaks up the climb before the exposed ridge.",
+      "arrival_hours": 3.2,
+      "arrival_iso": "2026-07-18T11:12:00Z"
+    }
+  ]
+}
+```
+
+`message.content` is the assistant's narrative (the main chat bubble). `route_title`
+(the arrow-joined "title" bubble) and `assessment` are populated on the first turn and
+`null` afterward. `campsites` appear on any turn the model recommends an overnight camp:
+the model returns a `checkpoint_index` into the timeline (never raw coordinates — LLMs
+get those wrong), which the backend clamps and resolves to the real on-route `lat`/`lon`
+plus `arrival_hours` (continuous-pace ETA) and `arrival_iso` (wall-clock when
+`planned_start` was given).
+
 ### Input Context Schema to LLM
 
-The backend wraps all spatial, temporal, and atmospheric vectors into a rigid, non-nested matrix block to populate the system context:
+The backend wraps all spatial, temporal, and atmospheric vectors into a rigid,
+non-nested matrix block, plus the optional planned start time, to populate the
+internal `RouteContext` shape (built in `routes.py`). For the LLM this is
+serialized by `compact_route_context()` into a dense pipe table, not this JSON —
+see `backend/app/inference/base.py`. The logical fields are:
 
 ```json
 {
   "route_metadata": {
     "total_distance_km": 14.2,
-    "elevation_gain_m": 1150
+    "elevation_gain_m": 1150,
+    "elevation_loss_m": 420
   },
   "timeline_checkpoints": [
     {
@@ -112,8 +241,10 @@ The backend wraps all spatial, temporal, and atmospheric vectors into a rigid, n
       "elevation_m": 1200,
       "metrics": {
         "temperature_c": 14.5,
+        "feels_like_c": 14.5,
         "wind_speed_kmh": 12,
-        "low_cloud_fraction_pct": 10
+        "low_cloud_fraction_pct": 10,
+        "precipitation_probability_pct": 5
       }
     },
     {
@@ -122,49 +253,83 @@ The backend wraps all spatial, temporal, and atmospheric vectors into a rigid, n
       "elevation_m": 2850,
       "metrics": {
         "temperature_c": 2.1,
+        "feels_like_c": -4.8,
         "wind_speed_kmh": 45,
-        "low_cloud_fraction_pct": 95
+        "low_cloud_fraction_pct": 95,
+        "precipitation_probability_pct": 40
       }
     }
-  ]
+  ],
+  "planned_start": "2026-07-18T08:00:00Z",
+  "planned_end": "2026-07-19T08:00:00Z"
 }
 
 ```
 
-### JSON Schema Output Enforcement
+### JSON Schema Output Enforcement (`ChatTurn`, every turn)
 
-The model is strictly bounded via functional tool calling or Pydantic output schemas to return a predictable response framework, eliminating the need for unvalidated regular expressions or string splitting:
+The model is strictly bounded via Pydantic output schemas (`ChatTurn`) on **every** turn,
+eliminating unvalidated regex/string-splitting. `narrative` is the only always-present
+field; `route_title`, `assessment`, `proposed_waypoints`, and `campsites` are optional and
+populated by the model as the conversation warrants (see `backend/app/models/schemas.py`).
+Campsites are emitted as `checkpoint_index` references — the backend resolves them to real
+coordinates (`ResolvedCampsite`) before returning; the model never emits lat/lon.
+Proposed waypoints are place names only; the backend geocodes and may snap to OSM access
+points discovered for the trip.
 
 ```json
 {
   "type": "object",
   "properties": {
-    "safety_status": {
+    "narrative": {
       "type": "string",
-      "enum": ["CLEAR", "WARNING", "CRITICAL"]
+      "description": "The assistant's conversational reply -- the main chat bubble."
     },
-    "hazard_zones": {
+    "route_title": {
+      "type": ["string", "null"],
+      "description": "Arrow-joined route summary for the 'title' bubble (first turn)."
+    },
+    "campsites": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "checkpoint_index": { "type": "integer" },
-          "risk_factor": { "type": "string" },
-          "description": { "type": "string" }
+          "label": { "type": "string" },
+          "reason": { "type": "string" }
         },
-        "required": ["checkpoint_index", "risk_factor", "description"]
+        "required": ["checkpoint_index", "label", "reason"]
       }
     },
-    "thermal_assessment": {
-      "type": "object",
+    "assessment": {
+      "type": ["object", "null"],
       "properties": {
-        "peak_chill_c": { "type": "number" },
-        "exposure_risk": { "type": "string" }
+        "safety_status": { "type": "string", "enum": ["CLEAR", "WARNING", "CRITICAL"] },
+        "hazard_zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "checkpoint_index": { "type": "integer" },
+              "risk_factor": { "type": "string" },
+              "description": { "type": "string" }
+            },
+            "required": ["checkpoint_index", "risk_factor", "description"]
+          }
+        },
+        "thermal_assessment": {
+          "type": "object",
+          "properties": {
+            "peak_chill_c": { "type": "number" },
+            "exposure_risk": { "type": "string" }
+          },
+          "required": ["peak_chill_c", "exposure_risk"]
+        }
       },
-      "required": ["peak_chill_c", "exposure_risk"]
+      "required": ["safety_status", "hazard_zones", "thermal_assessment"]
     }
   },
-  "required": ["safety_status", "hazard_zones", "thermal_assessment"]
+  "required": ["narrative"]
 }
 
 ```
@@ -175,6 +340,6 @@ The model is strictly bounded via functional tool calling or Pydantic output sch
 
 When constructing the repository layers:
 
-1. **Prioritize Spatial Filtering Execution:** Write the initial shell or Python automation script using `osmium` to download the geographic region bounding box and output the trimmed SQLite target.
+1. **Route through a hosted API, not a local graph:** `backend/app/routing/` implements each provider (Valhalla by default, ORS as an alternative) behind a common `RoutingProvider` interface — there is no local OSM extract, trail SQLite index, or vector-tile build to maintain.
 2. **Enforce Absolute State Isolation:** Keep the frontend rendering loops completely clean of data transformations. The UI should strictly consume the structured GeoJSON outputs generated by the server.
 3. **Implement Fallback Loops:** Write standard JSON parsing retry logic on the server to catch open API network drops, ensuring that model parameters are preserved if a recovery re-call is triggered.
