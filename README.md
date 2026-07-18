@@ -24,6 +24,10 @@
 
 A mountain route planner that maps geographic trail paths to altitude-adjusted weather metrics using LLM data structures. Talos processes raw spatial networks and pairs them with high-resolution atmospheric grids to evaluate microclimates along a specific route timeline.
 
+<p align="center">
+  <img src="assets/talos.jpg" alt="Talos — mountain route planner" width="820">
+</p>
+
 ## Features
 
 * **Auto-Route Planning:** Snaps start/end waypoints (and optional via points) to routes shaped by three preferences — path directness, surface, and elevation — via a pluggable routing provider (Valhalla by default, openrouteservice as an alternative), with global coverage. Hiking-focused (the UI pins hiking; the API also accepts trail running). A Strava-style detail bar under the map shows distance, elevation gain/loss, and estimated moving time, in metric or imperial. The elevation profile distinguishes trail (dotted) vs road (solid) when surface attribution is available.
