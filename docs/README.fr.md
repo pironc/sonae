@@ -2,10 +2,8 @@
   <img src="../assets/logo.svg" alt="Talos Logo" width="216">
 </p>
 
-<h1 align="center">Talos</h1>
-
 <p align="center">
-  <strong>Un planificateur d'itinéraires de montagne qui associe la géométrie des sentiers à des microclimats haute résolution.</strong>
+  <strong>Un planificateur d'itinéraires de montagne qui met en correspondance la géométrie des sentiers avec des microclimats haute résolution.</strong>
 </p>
 
 <p align="center">
@@ -24,62 +22,98 @@
 
 # Talos
 
-Un planificateur d'itinéraires de montagne qui associe les tracés géographiques des sentiers à des mesures météorologiques ajustées en fonction de l'altitude, à l'aide de structures de données LLM. Talos traite des réseaux spatiaux bruts et les associe à des grilles atmosphériques haute résolution afin d'évaluer les microclimats tout au long de la ligne temporelle d'un itinéraire donné.
+Un planificateur d'itinéraires de montagne qui met en correspondance des tracés géographiques avec des métriques météorologiques ajustées à l'altitude à l'aide de structures de données de LLM. Talos traite des réseaux spatiaux bruts et les associe à des grilles atmosphériques haute résolution pour évaluer les microclimats le long de la chronologie d'un itinéraire précis.
+
+<p align="center">
+  <img src="../assets/talos.jpg" alt="Talos — planificateur d'itinéraires de montagne" width="820">
+</p>
 
 ## Fonctionnalités
 
-* **Prévision spatio-temporelle :** Évalue dynamiquement les mesures météorologiques le long d'une ligne temporelle mobile, plutôt que de s'appuyer sur une prévision quotidienne statique pour un seul emplacement.
-* **Mesures principales ajustées en altitude :** Calcule les variations locales de température en appliquant directement les taux de gradient atmosphérique aux nœuds d'altitude exacts de l'itinéraire.
-* **Analyse des couches atmosphériques :** Extrait les fractions de nébulosité des niveaux bas et moyen afin de prédire les inversions de nuages, le brouillard sur les sentiers et les fenêtres de visibilité.
-* **Sous-échantillonnage géométrique :** Met en œuvre une compression des tracés afin d'optimiser les charges utiles de coordonnées spatiales et de minimiser les limites de débit des API tierces.
-* **Application stricte du schéma de charge utile :** Utilise des limites de schéma JSON rigides pour garantir une analyse fiable des risques par IA, sans provoquer de plantage de l'application frontend.
+* **Planification automatique d'itinéraires :** Aligne les waypoints de départ/arrivée (et les points intermédiaires optionnels) sur des itinéraires façonnés par trois préférences — directivité du tracé, surface et dénivelé — via un fournisseur de routage enfichable (Valhalla par défaut, openrouteservice en alternative), avec une couverture mondiale. Axé sur la randonnée (l'interface fixe la randonnée ; l'API accepte aussi le trail running). Une barre de détails façon Strava sous la carte affiche la distance, le dénivelé positif/négatif et le temps de marche estimé, en métrique ou impérial. Le profil altimétrique distingue le sentier (pointillé) de la route (plein) lorsque l'attribution de surface est disponible.
+* **Assistant de chat flottant :** Talos vit dans un panneau de chat compact en bas à droite de la carte — ouvrez-le depuis la bulle de lancement ou le bouton « Ask Talos ». Vous pouvez planifier une sortie à partir de noms de lieux avant de tracer un chemin, ou analyser un itinéraire déjà sur la carte. Les réponses s'affichent mot à mot avec un indicateur animé « Réflexion… » ; Entrée envoie, Maj+Entrée ajoute une ligne, et les échecs affichent une erreur en langage clair avec un bouton Réessayer en un clic.
+* **Planification conversationnelle de sorties :** Choisissez les jours de la sortie sur la bande calendaire et décrivez l'accès (voiture / taxi), le mode de nuitée et les horaires. Pour les sorties en voiture, Talos peut afficher des approches routières colorées vers des parkings de montagne à choisir. Pour les taxis / fins flexibles, il découvre les accès aux sentiers depuis OpenStreetMap (départs de sentier, jonctions sentier–route, itinéraires de randonnée cartographiés) — pas une liste de sentiers codée en dur — puis propose et mesure un itinéraire privilégiant le sentier. Lorsque vous mentionnez le bivouac sur un itinéraire existant, Talos place des marqueurs de campement suggérés (avec heures d'arrivée estimées) et déplace la carte vers eux.
+* **Prévision spatio-temporelle :** Évalue les métriques météorologiques — dont une température de « ressenti » par refroidissement éolien — de manière dynamique le long d'une chronologie en mouvement, ancrée aux dates réelles prévues de votre sortie plutôt que de supposer que la randonnée commence au moment où vous posez la question.
+* **Métriques de base ajustées à l'altitude :** Calcule les variations locales de température en appliquant les gradients thermiques atmosphériques directement aux nœuds d'élévation exacts de l'itinéraire.
+* **Analyse des couches atmosphériques :** Extrait les fractions de nuages de niveaux bas et moyen pour prédire les inversions nuageuses, le brouillard sur le sentier et les fenêtres de visibilité.
+* **Sous-échantillonnage géométrique :** Met en œuvre une compression de tracé pour optimiser les charges utiles de coordonnées spatiales et minimiser les limites de débit des API tierces.
+* **Application d'une charge utile structurée :** Chaque tour de chat est lié à un schéma (`ChatTurn`) : un récit conversationnel plus un titre d'itinéraire optionnel, une évaluation des dangers, des waypoints proposés et des suggestions de campement que le modèle remplit selon les besoins de la conversation.
 
 ## Architecture du système
 
-L'application isole le traitement des données en trois étapes distinctes et découplées :
+L'application isole le traitement des données en étapes distinctes et découplées :
 
 ```mermaid
 flowchart TD
-    %% Stage 1: Inputs & Extraction
-    OSM[OSM Country Data] -->|ETL / Osmium Filter| DB[(Local SQLite / SpatiaLite)]
-    Path[Frontend Map Path] -->|Douglas-Peucker| Matrix[Spatio-Temporal Matrix]
-    Meteo[Open-Meteo API Elevated]
+    %% Basemap & routing inputs
+    MapTiler[MapTiler Outdoor v2] --> Map[Frontend MapLibre Map]
+    Waypoints[Map Waypoints] -->|POST /api/route/plan| Router[Routing Provider: Valhalla / ORS]
+    Router --> Route[Snapped Route Path]
 
-    %% Stage 2: Convergence
-    DB --> Context[Structured JSON Context]
-    Matrix --> Context
-    Meteo --> Context
-
-    %% Stage 3: Inference & Output
+    %% Analysis pipeline
+    Route -->|Douglas-Peucker| Matrix[Spatio-Temporal Matrix]
+    Meteo[Open-Meteo API] --> Matrix
+    Matrix --> Context[Structured JSON Context]
     Context -->|LLM Inference| Render[Frontend UI Render]
 ```
 
-### 1. Extraction du réseau spatial
-Le pipeline traite des extraits de données OpenStreetMap à grande échelle à l'aide de filtres en ligne de commande. Il supprime les éléments urbains lourds tout en conservant l'infrastructure essentielle en arrière-pays :
-* Sentiers, chemins et pistes (`highway=path`, `highway=track`).
-* Routes locales, rurales et résidentielles de connexion afin de préserver la continuité de l'itinéraire depuis les points de transit.
+### 1. Routage mondial et fond de carte
+Le fond de carte comme le moteur de routage sont des services tiers hébergés — il n'y a
+aucun extrait OSM local, aucune construction de graphe de routage ni serveur de tuiles à
+faire tourner. Le fond de carte provient de [MapTiler Cloud](https://www.maptiler.com/)
+(style Outdoor v2, configuré dans `frontend/src/mapConfig.ts`) ; le routage passe par un
+`RoutingProvider` enfichable (`backend/app/routing/`) — par défaut
+[Valhalla](https://valhalla.github.io/valhalla/) via l'instance publique gratuite de
+FOSSGIS (sans inscription, avec une limite d'usage équitable généreuse), avec
+[openrouteservice](https://openrouteservice.org/) disponible en alternative. Les deux
+offrent une couverture planétaire complète sans faire tourner votre propre graphe de
+routage de plusieurs centaines de Go.
 
 ### 2. Vectorisation spatio-temporelle
-Lorsqu'un tracé est généré sur l'interface, le backend calcule les temps de trajet estimés le long du profil d'altitude. Le tableau de coordonnées brutes est sous-échantillonné afin de compresser des milliers de coordonnées en une séquence hautement efficace de points de contrôle topographiques critiques.
+Lorsqu'un tracé est généré sur l'interface, le backend calcule les temps de parcours estimés le long du profil altimétrique. Le tableau de coordonnées brut est sous-échantillonné pour comprimer des milliers de coordonnées en une séquence très efficace de points de contrôle topographiques critiques.
 
 ### 3. Agrégation météorologique
-Le backend interroge des données atmosphériques localisées pour chaque point de contrôle en utilisant sa valeur d'altitude précise. Cette étape isole :
-* La température au sol ajustée à la hauteur spécifique du terrain.
-* La couverture nuageuse de niveau bas (0 à 3 000 mètres) afin d'identifier le brouillard de vallée et les whiteouts de crête.
-* Les rafales de vent à 10 mètres afin d'évaluer la sécurité des crêtes exposées.
+Le backend interroge des données atmosphériques localisées pour chaque point de contrôle en utilisant sa valeur d'élévation précise. Cette étape isole :
+* La température au niveau du sol ajustée à la hauteur spécifique du terrain.
+* La couverture nuageuse de bas niveau (de 0 à 3 000 mètres) pour identifier le brouillard de vallée et les white-outs sur les crêtes.
+* Les rafales de vent à 10 mètres pour évaluer la sécurité sur les crêtes exposées.
 
 ---
 
 ## Structures de données
 
+### Réponse du plan d'itinéraire (`POST /api/route/plan`)
+Le routage automatique renvoie une ligne GeoJSON pour la carte plus un tracé `[lat, lon]` prêt pour l'analyse :
+
+```json
+{
+  "geometry": { "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[-0.11, 42.69], [0.12, 42.82]] } },
+  "path": [[42.69, -0.11], [42.82, 0.12]],
+  "distance_km": 14.2,
+  "duration_hours": 3.5,
+  "elevation_gain_m": 743.0,
+  "elevation_loss_m": 733.0,
+  "waypoints": [[42.69, -0.11], [42.82, 0.12]],
+  "waypoint_path_indices": [0, 155]
+}
+```
+
+Le dénivelé positif/négatif est fourni au mieux (un unique échantillonnage groupé de
+l'élévation de l'itinéraire via Open-Meteo) et revient à `null` si cette requête échoue —
+le routage lui-même n'en dépend jamais. `waypoints`/`waypoint_path_indices` sont les
+entrées alignées sur le tracé renvoyé ainsi que leurs indices de segment, que le frontend
+utilise pour placer les marqueurs et pour annuler les waypoints de fin sans recalcul.
+Consultez `HANDOFF.MD` pour le contrat complet.
+
 ### Charge utile d'entrée du modèle d'inférence
-Le pipeline structure les données spatiales et météorologiques brutes en une matrice temporelle uniforme avant de les transmettre à la couche d'évaluation :
+Le pipeline structure les données spatiales et météorologiques brutes en une matrice temporelle uniforme avant de la transmettre à la couche d'évaluation :
 
 ```json
 {
   "route_metadata": {
     "total_distance_km": 14.2,
-    "elevation_gain_m": 1150
+    "elevation_gain_m": 1150,
+    "elevation_loss_m": 420
   },
   "timeline_checkpoints": [
     {
@@ -88,8 +122,10 @@ Le pipeline structure les données spatiales et météorologiques brutes en une 
       "elevation_m": 1200,
       "metrics": {
         "temperature_c": 14.5,
+        "feels_like_c": 14.5,
         "wind_speed_kmh": 12,
-        "low_cloud_fraction_pct": 10
+        "low_cloud_fraction_pct": 10,
+        "precipitation_probability_pct": 5
       }
     },
     {
@@ -98,8 +134,10 @@ Le pipeline structure les données spatiales et météorologiques brutes en une 
       "elevation_m": 2850,
       "metrics": {
         "temperature_c": 2.1,
+        "feels_like_c": -4.8,
         "wind_speed_kmh": 45,
-        "low_cloud_fraction_pct": 95
+        "low_cloud_fraction_pct": 95,
+        "precipitation_probability_pct": 40
       }
     }
   ]
@@ -107,7 +145,7 @@ Le pipeline structure les données spatiales et météorologiques brutes en une 
 ```
 
 ### Sortie structurée attendue
-Le modèle est contraint de renvoyer un schéma JSON prévisible que l'application frontend peut analyser nativement, sans manipulation de chaînes spécialisée :
+Le modèle est contraint de renvoyer un schéma JSON prévisible que l'application frontend peut analyser nativement sans manipulation de chaînes spécialisée :
 
 ```json
 {
@@ -130,11 +168,13 @@ Le modèle est contraint de renvoyer un schéma JSON prévisible que l'applicati
 
 ## Déploiement en un clic (recommandé)
 
-L'ensemble de la pile (frontend, backend, LLM local et pipeline de données OSM) est
-intégré à Docker Compose — aucune installation locale de Python/Node/osmium n'est requise.
+L'ensemble de la stack (frontend, backend, LLM local) est empaqueté dans Docker Compose —
+aucune installation locale de Python/Node requise. Les tuiles de carte et le routage sont
+des services hébergés (MapTiler, Valhalla), il n'y a donc aucun extrait OSM à télécharger
+ni graphe de routage à construire.
 
-**Prérequis :** [Docker](https://docs.docker.com/get-docker/) avec Compose v2 (inclus
-dans les versions récentes de Docker Desktop / Docker Engine).
+**Prérequis :** [Docker](https://docs.docker.com/get-docker/) avec Compose v2 (fourni avec
+les versions récentes de Docker Desktop / Docker Engine).
 
 ```Bash
 git clone https://github.com/pironc/talos.git
@@ -142,38 +182,93 @@ cd talos
 ./deploy.sh
 ```
 
-La première exécution crée `.env` à partir de `.env.example` puis s'arrête afin que vous
-puissiez renseigner un [jeton d'accès Mapbox](https://account.mapbox.com/access-tokens/)
-(gratuit) — tout le reste dispose déjà d'une valeur par défaut fonctionnelle. Relancez
-`./deploy.sh` pour démarrer la pile.
+La première exécution crée `.env` à partir de `.env.example` et s'arrête pour que vous
+puissiez ajouter une [clé API MapTiler](https://cloud.maptiler.com/account/keys/) (gratuite,
+sans informations de paiement) — c'est la seule valeur requise. Le routage utilise par
+défaut l'instance publique gratuite de Valhalla (sans inscription) et l'analyse des dangers
+utilise par défaut un modèle Ollama local, donc tout le reste a déjà une valeur par défaut
+fonctionnelle. Exécutez `./deploy.sh` à nouveau pour démarrer la stack.
 
-Ouvrez [http://localhost:8080](http://localhost:8080) une fois lancé. Le premier
-démarrage est lent : il télécharge un extrait OSM des Pyrénées et récupère un modèle LLM
-local (plusieurs Go) dans des volumes Docker nommés ; les exécutions suivantes les
-réutilisent et démarrent en quelques secondes.
+Ouvrez [http://localhost:8080](http://localhost:8080) une fois prête. Le premier démarrage
+télécharge un modèle LLM local (quelques Go) — c'est la seule étape lente. Les exécutions
+suivantes réutilisent le modèle en cache et démarrent en quelques secondes.
 
-Par défaut, l'analyse des risques s'exécute sur un petit modèle local via un conteneur
-[Ollama](https://ollama.com) intégré — rien ne quitte votre machine et aucune clé d'API
-n'est nécessaire. Pour utiliser Anthropic ou OpenAI à la place, ou pointer vers un modèle
-plus volumineux hébergé ailleurs sur votre réseau, modifiez `.env` (voir les commentaires
-dans `.env.example`) puis relancez `docker compose up --build`.
+**Les modifications ne sont pas en direct dans ce mode.** `./deploy.sh` compile le backend
+et un frontend statique dans des images, donc les changements de code n'apparaissent
+qu'après un nouveau `--build`. Pour le travail quotidien, utilisez plutôt le rechargement à
+chaud :
 
-Commande manuelle équivalente (celle exécutée par `deploy.sh`) :
+```Bash
+./dev.sh
+# same as: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+Cela monte le code source et exécute uvicorn `--reload` + Vite — enregistrez un fichier et
+les conteneurs le prennent en compte. Continuez à utiliser `./deploy.sh` pour la
+compilation de production avec nginx.
+
+Le fond de carte (MapTiler) comme le routage (Valhalla/ORS) ont une **couverture
+mondiale** — vous pouvez planifier un itinéraire n'importe où sur Terre, pas seulement dans
+une région préconfigurée. Le compromis est que les deux sont des services tiers plutôt
+qu'une infrastructure auto-hébergée illimitée (auto-héberger le routage mondial nécessite
+un serveur de plus de 64-128 Go de RAM rien que pour la construction unique du graphe) —
+même si la limite d'usage équitable de Valhalla (100 appels/s) est assez généreuse pour que
+cela importe rarement en pratique.
+
+Par défaut, l'analyse des dangers s'exécute sur un petit modèle local via un conteneur
+[Ollama](https://ollama.com) inclus — rien ne quitte votre machine et aucune clé API n'est
+nécessaire. Pour utiliser Anthropic ou OpenAI à la place, ou pointer vers un modèle plus
+grand tournant ailleurs sur votre réseau, modifiez `.env` (voir les commentaires dans
+`.env.example`) et relancez `docker compose up --build`.
+
+Commande manuelle équivalente (ce que `deploy.sh` exécute) :
 
 ```Bash
 docker compose up --build
 ```
 
+### Variables d'environnement
+
+Voir `.env.example` pour la liste complète. L'essentiel :
+
+| Variable | Rôle |
+| --- | --- |
+| `MAPTILER_API_KEY` | Fond de carte MapTiler (requis). Intégré au frontend à la compilation sous `VITE_MAPTILER_API_KEY`. |
+| `ROUTING_PROVIDER` | `valhalla` (par défaut, instance publique gratuite, sans inscription) ou `ors`. |
+| `ORS_API_KEY` | Utilisé uniquement quand `ROUTING_PROVIDER=ors`. Inscription gratuite, sans informations de paiement. |
+| `LLM_PROVIDER` | `ollama` (par défaut), `anthropic`, `openai` ou `gemini`. |
+| `ORS_BASE_URL` | Uniquement pour pointer vers une instance ORS différente (p. ex. auto-hébergée) au lieu de l'API hébergée. |
+
+### Dépannage
+
+**La planification d'itinéraire échoue avec 429 (en utilisant ORS)**
+
+Vous avez atteint la limite de débit du niveau gratuit de l'API ORS hébergée (40
+requêtes/min, partagées entre tous les visiteurs). Repassez `ROUTING_PROVIDER` à `valhalla`
+(la valeur par défaut — sa limite d'usage équitable est ~150 fois plus généreuse) ou
+améliorez votre offre sur le tableau de bord ORS.
+
+**La planification d'itinéraire échoue avec 401/403 (en utilisant ORS)**
+
+`ORS_API_KEY` est manquante ou invalide. Obtenez une clé gratuite sur
+[openrouteservice.org](https://openrouteservice.org/dev/#/signup), définissez-la dans
+`.env`, puis `docker compose up -d backend` (aucune recompilation nécessaire — elle est lue
+à l'exécution, pas intégrée à une image).
+
+**La carte affiche des tuiles vides**
+
+Définissez `MAPTILER_API_KEY` dans `.env`, puis recompilez l'image du frontend pour que la
+clé y soit intégrée : `docker compose up --build frontend` (ou recompilez toute la stack).
+
 ## Configuration manuelle / développement local
 
-Il est également possible d'exécuter les composants nativement (sans Docker), par
-exemple pour itérer sur le code du backend ou du frontend avec rechargement à chaud.
+Exécuter les composants nativement (sans Docker) est également pris en charge, par exemple
+pour itérer sur le code backend ou frontend avec rechargement à chaud.
 
 ### Prérequis
 - **Environnement macOS ou Linux** (optimisé pour Apple Silicon)
 - **Python 3.11+** pour le backend, **Node.js v20+** pour le frontend
-- **osmium-tool** pour le prétraitement des données spatiales
-- **[Ollama](https://ollama.com)** installé localement (ou une clé d'API Anthropic/OpenAI)
+- **[Ollama](https://ollama.com)** installé localement (ou une clé API Anthropic/OpenAI)
 
 ### Cloner le dépôt :
 
@@ -188,7 +283,7 @@ cd talos
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env  # à modifier si nécessaire
+cp ../.env.example ../.env  # edit as needed
 uvicorn app.main:app --reload
 ```
 
@@ -197,18 +292,25 @@ uvicorn app.main:app --reload
 ```Bash
 cd frontend
 npm install
-VITE_MAPBOX_TOKEN=votre-jeton npm run dev
+echo "VITE_MAPTILER_API_KEY=your-key" > .env.local  # gitignored; read by Vite
+npm run dev
 ```
 
-### Données de sentiers OSM :
+Les tuiles de carte sont servies par [MapTiler](https://www.maptiler.com/) (style Outdoor
+v2). Obtenez une clé API gratuite sur https://cloud.maptiler.com/account/keys/. (La
+compilation Docker prend la même clé depuis le `.env` racine sous `MAPTILER_API_KEY` ; le
+serveur de développement Vite ne lit que `frontend/.env.local` ou une variable
+d'environnement en ligne.)
 
-```Bash
-python3 scripts/fetch_osm_extract.py
-```
+Le routage utilise par défaut l'instance publique gratuite de
+[Valhalla](https://valhalla.github.io/valhalla/) — sans inscription ni clé. Définissez
+`ROUTING_PROVIDER=ors` plus `ORS_API_KEY` (inscription gratuite sur
+https://openrouteservice.org/dev/#/signup) pour utiliser openrouteservice à la place.
+Aucune donnée de routage locale ni construction de graphe nécessaire dans les deux cas.
 
 ## Licence
 
-Talos est sous [PolyForm Noncommercial License 1.0.0](../LICENSE).
-Vous pouvez l’utiliser, le modifier et le déployer à des fins personnelles et
-non commerciales. L’usage commercial — y compris la vente du logiciel ou son
-offre comme produit ou service payant — n’est pas autorisé par cette licence.
+Talos est distribué sous la [PolyForm Noncommercial License 1.0.0](../LICENSE).
+Vous pouvez l'utiliser, le modifier et le déployer à des fins personnelles et autres fins
+non commerciales. L'usage commercial — y compris la vente du logiciel ou son offre en tant
+que produit ou service payant — n'est pas autorisé sous cette licence.

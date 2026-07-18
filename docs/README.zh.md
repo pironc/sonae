@@ -2,10 +2,8 @@
   <img src="../assets/logo.svg" alt="Talos Logo" width="216">
 </p>
 
-<h1 align="center">Talos</h1>
-
 <p align="center">
-  <strong>一款山地路线规划工具，将步道几何形态映射到高分辨率的微气候数据。</strong>
+  <strong>一款将步道几何映射到高分辨率微气候的山地路线规划器。</strong>
 </p>
 
 <p align="center">
@@ -24,40 +22,49 @@
 
 # Talos
 
-Talos 是一款山地路线规划工具，使用 LLM 数据结构将地理步道路径映射到经过海拔调整的气象指标。它处理原始的空间网络数据，并将其与高分辨率大气网格数据配对，从而评估特定路线时间线上的微气候情况。
+一款山地路线规划器，利用 LLM 数据结构将地理步道路径映射到经海拔校正的天气指标。Talos 处理原始空间网络，并将其与高分辨率大气网格配对，以评估特定路线时间轴上的微气候。
+
+<p align="center">
+  <img src="../assets/talos.jpg" alt="Talos — 山地路线规划器" width="820">
+</p>
 
 ## 功能特性
 
-* **时空预测：** 沿移动时间线动态评估天气指标，而非依赖单一地点的静态每日预报。
-* **海拔调整核心指标：** 通过将大气递减率直接应用于路线的精确海拔节点，计算局部温度变化。
-* **大气层解析：** 提取低层和中层云量占比，以预测云层逆温、步道雾气和能见度窗口。
-* **几何降采样：** 实现路径压缩，以优化空间坐标负载并最大限度地减少第三方 API 的速率限制。
-* **结构化负载强制约束：** 使用严格的 JSON 模式边界，确保 AI 风险分析结果可靠，避免前端应用崩溃。
+* **自动路线规划：** 通过可插拔的路线提供方（默认 Valhalla，openrouteservice 作为备选），将起点/终点航点（以及可选的途经点）吸附到由三种偏好——路径直接度、路面和海拔——塑造的路线上，覆盖全球。以徒步为核心（界面固定为徒步；API 也接受越野跑）。地图下方的 Strava 风格详情栏显示距离、累计爬升/下降和预计移动时间，可切换公制或英制。当有路面归属信息时，海拔剖面图会区分步道（虚线）与道路（实线）。
+* **悬浮聊天助手：** Talos 位于地图右下角一个紧凑的聊天面板中——通过启动气泡或「Ask Talos」按钮打开它。你可以在绘制路径之前根据地名规划行程，或分析地图上已有的路线。回复会逐字流式显示，并带有动画「思考中…」指示器；Enter 发送，Shift+Enter 换行，失败时会显示通俗易懂的错误信息和一键重试按钮。
+* **对话式行程规划：** 在日历条上选择行程天数，并描述交通方式（汽车 / 出租车）、过夜方式和时间安排。对于自驾行程，Talos 可以显示通往山地停车场的彩色驾车接驳路线供你选择。对于出租车 / 灵活终点，它会从 OpenStreetMap 发现步道入口（步道起点、步道–道路交叉口、已绘制的徒步路线）——而非硬编码的步道列表——然后提出并测量一条以步道为主的行程。当你提到在现有路线上露营时，Talos 会放置建议的营地标记（附预计到达时间）并将地图移动过去。
+* **时空预报：** 沿着移动的时间轴动态评估天气指标——包括考虑风寒的「体感」温度——并锚定到你实际规划的行程日期，而不是假设徒步从你提问的那一刻开始。
+* **经海拔校正的核心指标：** 通过将大气递减率直接应用于路线的精确海拔节点，计算局部温度变化。
+* **大气层解析：** 提取低层和中层云量比例，以预测云层逆温、步道雾气和能见度窗口。
+* **几何降采样：** 实现路径压缩，以优化空间坐标负载并尽量减少第三方 API 的速率限制。
+* **结构化负载约束：** 每一轮聊天都受模式约束（`ChatTurn`）：一段对话式叙述，外加可选的路线标题、危险评估、建议航点和营地建议，由模型根据对话需要填充。
 
 ## 系统架构
 
-该应用将数据处理隔离为三个独立解耦的阶段：
+该应用将数据处理隔离为不同的、解耦的阶段：
 
 ```mermaid
 flowchart TD
-    %% Stage 1: Inputs & Extraction
-    OSM[OSM Country Data] -->|ETL / Osmium Filter| DB[(Local SQLite / SpatiaLite)]
-    Path[Frontend Map Path] -->|Douglas-Peucker| Matrix[Spatio-Temporal Matrix]
-    Meteo[Open-Meteo API Elevated]
+    %% Basemap & routing inputs
+    MapTiler[MapTiler Outdoor v2] --> Map[Frontend MapLibre Map]
+    Waypoints[Map Waypoints] -->|POST /api/route/plan| Router[Routing Provider: Valhalla / ORS]
+    Router --> Route[Snapped Route Path]
 
-    %% Stage 2: Convergence
-    DB --> Context[Structured JSON Context]
-    Matrix --> Context
-    Meteo --> Context
-
-    %% Stage 3: Inference & Output
+    %% Analysis pipeline
+    Route -->|Douglas-Peucker| Matrix[Spatio-Temporal Matrix]
+    Meteo[Open-Meteo API] --> Matrix
+    Matrix --> Context[Structured JSON Context]
     Context -->|LLM Inference| Render[Frontend UI Render]
 ```
 
-### 1. 空间网络提取
-该流程使用命令行过滤器处理大规模的 OpenStreetMap 数据提取。它剔除繁重的城市特征信息，同时保留必要的野外基础设施：
-* 步道、小径和轨道（`highway=path`、`highway=track`）。
-* 本地、乡村和住宅连接道路，以保持从交通点出发的路线连续性。
+### 1. 全球路线规划与底图
+底图和路线规划引擎都是托管的第三方服务——无需运行本地 OSM 数据提取、路线图构建或瓦片服务器。
+底图来自 [MapTiler Cloud](https://www.maptiler.com/)（Outdoor v2 样式，在
+`frontend/src/mapConfig.ts` 中配置）；路线规划通过可插拔的 `RoutingProvider`
+（`backend/app/routing/`）——默认使用 [Valhalla](https://valhalla.github.io/valhalla/)，
+经由 FOSSGIS 的免费公共实例（无需注册，且有宽松的合理使用速率限制），并提供
+[openrouteservice](https://openrouteservice.org/) 作为备选。两者都提供完整的全球覆盖，
+而无需运行你自己的数百 GB 路线图。
 
 ### 2. 时空向量化
 当在界面上生成路径时，后端会计算沿海拔剖面的预计旅行时间。原始坐标数组会经过降采样处理，将数千个坐标压缩为一系列高效的关键地形检查点。
@@ -72,14 +79,35 @@ flowchart TD
 
 ## 数据结构
 
+### 路线规划响应（`POST /api/route/plan`）
+自动路线规划返回一条用于地图的 GeoJSON 线，外加一条可直接用于分析的 `[lat, lon]` 路径：
+
+```json
+{
+  "geometry": { "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[-0.11, 42.69], [0.12, 42.82]] } },
+  "path": [[42.69, -0.11], [42.82, 0.12]],
+  "distance_km": 14.2,
+  "duration_hours": 3.5,
+  "elevation_gain_m": 743.0,
+  "elevation_loss_m": 733.0,
+  "waypoints": [[42.69, -0.11], [42.82, 0.12]],
+  "waypoint_path_indices": [0, 155]
+}
+```
+
+累计爬升/下降为尽力而为的结果（对路线进行的一次批量 Open-Meteo 海拔采样），如果该查询失败则返回
+`null`——路线规划本身从不依赖它。`waypoints`/`waypoint_path_indices` 是吸附到返回路径上的输入点
+及其分段索引，前端用它们来放置标记，并在不重新计算的情况下撤销末尾航点。完整契约参见 `HANDOFF.MD`。
+
 ### 推理模型的输入负载
-在传递给评估层之前，该流程会将原始的空间和气象数据结构化为统一的时间矩阵：
+该流程在将数据传递给评估层之前，会将原始的空间和气象数据结构化为统一的时间矩阵：
 
 ```json
 {
   "route_metadata": {
     "total_distance_km": 14.2,
-    "elevation_gain_m": 1150
+    "elevation_gain_m": 1150,
+    "elevation_loss_m": 420
   },
   "timeline_checkpoints": [
     {
@@ -88,8 +116,10 @@ flowchart TD
       "elevation_m": 1200,
       "metrics": {
         "temperature_c": 14.5,
+        "feels_like_c": 14.5,
         "wind_speed_kmh": 12,
-        "low_cloud_fraction_pct": 10
+        "low_cloud_fraction_pct": 10,
+        "precipitation_probability_pct": 5
       }
     },
     {
@@ -98,8 +128,10 @@ flowchart TD
       "elevation_m": 2850,
       "metrics": {
         "temperature_c": 2.1,
+        "feels_like_c": -4.8,
         "wind_speed_kmh": 45,
-        "low_cloud_fraction_pct": 95
+        "low_cloud_fraction_pct": 95,
+        "precipitation_probability_pct": 40
       }
     }
   ]
@@ -107,7 +139,7 @@ flowchart TD
 ```
 
 ### 预期的结构化输出
-该模型被限制返回一个可预测的 JSON 模式，前端应用可以原生解析该模式，无需进行专门的字符串操作：
+模型被约束为返回一个可预测的 JSON 模式，使前端应用无需专门的字符串处理即可原生解析：
 
 ```json
 {
@@ -130,11 +162,11 @@ flowchart TD
 
 ## 一键部署（推荐）
 
-整个技术栈（前端、后端、本地 LLM 和 OSM 数据处理流程）都打包在 Docker Compose
-中——无需在本地安装 Python/Node/osmium。
+整个技术栈（前端、后端、本地 LLM）都打包在 Docker Compose 中——无需在本地安装 Python/Node。
+地图瓦片和路线规划是托管服务（MapTiler、Valhalla），因此没有 OSM 数据提取需要下载，也没有路线图需要构建。
 
-**前提条件：** [Docker](https://docs.docker.com/get-docker/)（含 Compose v2，最新版
-Docker Desktop / Docker Engine 均已内置）。
+**前提条件：** 带有 Compose v2 的 [Docker](https://docs.docker.com/get-docker/)（近期的 Docker
+Desktop / Docker Engine 已内置）。
 
 ```Bash
 git clone https://github.com/pironc/talos.git
@@ -142,34 +174,75 @@ cd talos
 ./deploy.sh
 ```
 
-首次运行会根据 `.env.example` 创建 `.env` 文件并暂停，以便你填写一个免费的
-[Mapbox 访问令牌](https://account.mapbox.com/access-tokens/)——其余配置均已提供可用的
-默认值。再次运行 `./deploy.sh` 即可启动整个技术栈。
+首次运行会从 `.env.example` 创建 `.env` 并停止，以便你添加
+[MapTiler API 密钥](https://cloud.maptiler.com/account/keys/)（免费，无需支付信息）——这是唯一必填的值。
+路线规划默认使用 Valhalla 的免费公共实例（无需注册），危险分析默认使用本地 Ollama 模型，因此其余一切都已有可用的默认值。
+再次运行 `./deploy.sh` 以启动技术栈。
 
-启动完成后打开 [http://localhost:8080](http://localhost:8080)。首次启动较慢——需要下载
-比利牛斯山脉的 OSM 数据提取文件，并将本地 LLM 模型（几 GB）拉取到具名 Docker
-卷中；后续运行会复用这些数据，几秒钟内即可启动。
+启动后打开 [http://localhost:8080](http://localhost:8080)。首次启动会拉取一个本地 LLM 模型（几 GB）——这是唯一较慢的步骤。
+后续运行会复用缓存的模型并在几秒内启动。
 
-默认情况下，风险分析通过内置的 [Ollama](https://ollama.com) 容器在本地小模型上运行——
-数据不会离开你的机器，也无需任何 API 密钥。若要改用 Anthropic 或 OpenAI，或指向局域网中
-运行的更大模型，请编辑 `.env`（参见 `.env.example` 中的注释），然后重新运行
+**在此模式下，编辑不会实时生效。** `./deploy.sh` 会将后端和静态前端打包进镜像，因此代码更改只有在再次
+`--build` 后才会出现。日常开发请改用热重载：
+
+```Bash
+./dev.sh
+# same as: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+它会绑定挂载源代码并运行 uvicorn `--reload` + Vite——保存文件后容器会自动应用。生产风格的 nginx 构建请继续使用 `./deploy.sh`。
+
+底图（MapTiler）和路线规划（Valhalla/ORS）都具有**全球覆盖**——你可以在地球上任何地方规划路线，而不仅限于预先配置的区域。
+代价是两者都是第三方服务，而非无限量的自托管基础设施（自托管全球路线规划仅一次性图构建就需要一台 64-128GB+ 内存的服务器）——
+不过 Valhalla 的合理使用速率限制（100 次/秒）足够宽松，实践中很少会成为问题。
+
+默认情况下，危险分析通过内置的 [Ollama](https://ollama.com) 容器在一个小型本地模型上运行——任何数据都不会离开你的机器，也不需要 API 密钥。
+若要改用 Anthropic 或 OpenAI，或指向运行在你网络其他位置的更大模型，请编辑 `.env`（参见 `.env.example` 中的注释）并重新运行
 `docker compose up --build`。
 
-等效的手动命令（`deploy.sh` 实际执行的内容）：
+等效的手动命令（`deploy.sh` 所运行的）：
 
 ```Bash
 docker compose up --build
 ```
 
+### 环境变量
+
+完整列表见 `.env.example`。要点如下：
+
+| 变量 | 用途 |
+| --- | --- |
+| `MAPTILER_API_KEY` | MapTiler 底图（必填）。在构建时以 `VITE_MAPTILER_API_KEY` 打包进前端。 |
+| `ROUTING_PROVIDER` | `valhalla`（默认，免费公共实例，无需注册）或 `ors`。 |
+| `ORS_API_KEY` | 仅当 `ROUTING_PROVIDER=ors` 时使用。免费注册，无需支付信息。 |
+| `LLM_PROVIDER` | `ollama`（默认）、`anthropic`、`openai` 或 `gemini`。 |
+| `ORS_BASE_URL` | 仅当指向不同的 ORS 实例（例如自托管）而非托管 API 时使用。 |
+
+### 故障排除
+
+**路线规划失败并返回 429（使用 ORS 时）**
+
+你已达到托管 ORS API 免费层的速率限制（40 次/分钟，由所有访问者共享）。可将 `ROUTING_PROVIDER`
+改回 `valhalla`（默认值——其合理使用限制宽松约 150 倍），或在 ORS 控制台升级你的套餐。
+
+**路线规划失败并返回 401/403（使用 ORS 时）**
+
+`ORS_API_KEY` 缺失或无效。在 [openrouteservice.org](https://openrouteservice.org/dev/#/signup)
+获取免费密钥，在 `.env` 中设置它，然后 `docker compose up -d backend`（无需重新构建——它在运行时读取，而非打包进镜像）。
+
+**地图显示空白瓦片**
+
+在 `.env` 中设置 `MAPTILER_API_KEY`，然后重新构建前端镜像以便将密钥打包进去：
+`docker compose up --build frontend`（或重新构建整个技术栈）。
+
 ## 手动 / 本地开发配置
 
-也支持原生运行各个组件（不使用 Docker），例如在开发后端或前端代码时使用热重载进行迭代。
+也支持在不使用 Docker 的情况下原生运行各组件，例如用于在热重载下迭代后端或前端代码。
 
 ### 前提条件
 - **macOS 或 Linux 环境**（针对 Apple Silicon 优化）
-- 后端需要 **Python 3.11+**，前端需要 **Node.js v20+**
-- 用于空间数据预处理的 **osmium-tool**
-- 本地安装的 **[Ollama](https://ollama.com)**（或 Anthropic/OpenAI 的 API 密钥）
+- 后端使用 **Python 3.11+**，前端使用 **Node.js v20+**
+- 本地安装 **[Ollama](https://ollama.com)**（或一个 Anthropic/OpenAI API 密钥）
 
 ### 克隆仓库：
 
@@ -184,7 +257,7 @@ cd talos
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env  # 按需修改
+cp ../.env.example ../.env  # edit as needed
 uvicorn app.main:app --reload
 ```
 
@@ -193,17 +266,20 @@ uvicorn app.main:app --reload
 ```Bash
 cd frontend
 npm install
-VITE_MAPBOX_TOKEN=你的令牌 npm run dev
+echo "VITE_MAPTILER_API_KEY=your-key" > .env.local  # gitignored; read by Vite
+npm run dev
 ```
 
-### OSM 步道数据：
+地图瓦片由 [MapTiler](https://www.maptiler.com/) 提供（Outdoor v2 样式）。在
+https://cloud.maptiler.com/account/keys/ 获取免费 API 密钥。（Docker 构建改为从根目录 `.env` 中以
+`MAPTILER_API_KEY` 读取同一密钥；Vite 开发服务器只读取 `frontend/.env.local` 或内联环境变量。）
 
-```Bash
-python3 scripts/fetch_osm_extract.py
-```
+路线规划默认使用 [Valhalla](https://valhalla.github.io/valhalla/) 的免费公共实例——无需注册或密钥。
+设置 `ROUTING_PROVIDER=ors` 加上 `ORS_API_KEY`（在 https://openrouteservice.org/dev/#/signup
+免费注册）即可改用 openrouteservice。两种方式都不需要本地路线数据或图构建。
 
 ## 许可证
 
-Talos 采用 [PolyForm Noncommercial License 1.0.0](../LICENSE)。
-允许出于个人及其他非商业目的使用、修改与部署。
-商业用途（包括出售本软件，或将其作为付费产品/服务提供）不受本许可证允许。
+Talos 采用 [PolyForm Noncommercial License 1.0.0](../LICENSE) 授权。
+你可以将其用于个人及其他非商业目的的使用、修改和部署。
+商业用途——包括出售该软件或将其作为付费产品或服务提供——在本许可证下不被允许。
