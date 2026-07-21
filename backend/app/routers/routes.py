@@ -6,11 +6,15 @@ from datetime import datetime, timedelta, timezone
 from typing import TypeVar
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("uvicorn.error")
 
 from app.config import get_settings
+from app.db.session import get_db
 from app.inference.factory import get_inference_provider
 from app.models.schemas import (
     ApproachOption,
@@ -80,9 +84,13 @@ PLAN_REFINEMENT_ATTEMPTS = 3
 T = TypeVar("T")
 
 
-@router.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+@router.get("/health", response_model=None)
+async def health(db: AsyncSession = Depends(get_db)) -> dict[str, str] | JSONResponse:
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception:  # noqa: BLE001 -- readiness probe: any DB error => not ready
+        return JSONResponse(status_code=503, content={"status": "degraded", "db": "down"})
+    return {"status": "ok", "db": "up"}
 
 
 @router.post("/route/plan", response_model=RoutePlanResponse)

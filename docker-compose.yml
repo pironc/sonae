@@ -20,6 +20,21 @@ services:
     entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.2:3b}"]
     restart: "no"
 
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-talos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talos}
+      POSTGRES_DB: ${POSTGRES_DB:-talos}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-talos} -d ${POSTGRES_DB:-talos}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
   backend:
     build:
       context: .
@@ -27,6 +42,8 @@ services:
     depends_on:
       ollama-init:
         condition: service_completed_successfully
+      db:
+        condition: service_healthy
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
       OLLAMA_BASE_URL: http://ollama:11434
@@ -47,6 +64,11 @@ services:
       ORS_BASE_URL: ${ORS_BASE_URL:-https://api.openrouteservice.org}
       ORS_API_KEY: ${ORS_API_KEY:-}
       CORS_ORIGINS: '["http://localhost:8080"]'
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://talos:talos@db:5432/talos}
+      # Session cookie. Behind HTTPS in prod set COOKIE_SECURE=true; set
+      # COOKIE_DOMAIN=.yourdomain.com for cross-subdomain (landing + app) SSO.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
     ports:
       - "8000:8000"
     healthcheck:
@@ -69,3 +91,4 @@ services:
 
 volumes:
   ollama_models:
+  postgres_data:

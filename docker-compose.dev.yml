@@ -11,6 +11,8 @@ services:
   backend:
     volumes:
       - ./backend/app:/app/app
+      - ./backend/alembic:/app/alembic
+      - ./backend/alembic.ini:/app/alembic.ini
     environment:
       # Docker Desktop bind mounts don't always propagate FS events.
       WATCHFILES_FORCE_POLLING: "true"
@@ -42,3 +44,8 @@ services:
       CHOKIDAR_USEPOLLING: "true"
     ports:
       - "8080:8080"
+
+  # Expose Postgres to the host for local psql / GUI inspection during dev.
+  db:
+    ports:
+      - "5432:5432"

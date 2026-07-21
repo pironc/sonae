@@ -72,3 +72,73 @@ export async function planRoute(
 
   return response.json();
 }
+
+// --- Auth ---
+// All auth calls send credentials so the session cookie rides along (needed
+// once the app and API live on different subdomains).
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  display_name: string | null;
+}
+
+/** Carries the backend's machine-readable `detail` code (e.g. "account_exists",
+ *  "invalid_credentials") so pages can map it to friendly copy. */
+export class AuthError extends Error {
+  code: string;
+  status: number;
+  constructor(code: string, status: number) {
+    super(code);
+    this.name = "AuthError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+async function detailCode(response: Response): Promise<string> {
+  try {
+    const data = await response.json();
+    if (typeof data?.detail === "string") return data.detail;
+  } catch {
+    /* non-JSON body */
+  }
+  return `http_${response.status}`;
+}
+
+export async function apiMe(): Promise<AuthUser | null> {
+  const response = await fetch("/api/auth/me", { credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiRegister(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<AuthUser> {
+  const response = await fetch("/api/auth/register", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, display_name: displayName ?? null }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiLogin(email: string, password: string): Promise<AuthUser> {
+  const response = await fetch("/api/auth/login", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiLogout(): Promise<void> {
+  await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+}

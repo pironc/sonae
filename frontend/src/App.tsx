@@ -5,6 +5,7 @@ import { planRoute, sendChatMessage } from "./api";
 import DateRangePicker from "./DateRangePicker";
 import { mapStyleUrl } from "./mapConfig";
 import TerrainProfile from "./TerrainProfile";
+import AuthMenu from "./auth/AuthMenu";
 import type {
   ApproachOption,
   ChatMessage,
@@ -2574,6 +2575,7 @@ export default function App() {
         <header className="sidebar-header">
           <span className="logo-dot" />
           <h1>Talos</h1>
+          <AuthMenu />
         </header>
 
         <section className="panel-section">

@@ -48,6 +48,32 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
+    # --- Database (Phase 1) ---
+    # Async SQLAlchemy URL. Defaults to the `db` service in docker-compose;
+    # override for a native local Postgres or a managed instance in prod.
+    database_url: str = "postgresql+asyncpg://talos:talos@db:5432/talos"
+
+    # --- Sessions / auth cookie ---
+    # Opaque server-side sessions: the cookie carries a random token, only its
+    # SHA-256 hash is stored in the `sessions` table (a DB leak can't be
+    # replayed as a live session). DB-backed on purpose -- it keeps the app
+    # tier stateless so it can scale horizontally behind the proxy.
+    session_cookie_name: str = "talos_session"
+    session_ttl_days: int = 30
+    # Secure=True requires HTTPS -- keep False for localhost http dev, flip on
+    # in prod. SameSite=lax is fine when the app and API share an origin
+    # (app.domain.com + app.domain.com/api).
+    cookie_secure: bool = False
+    cookie_samesite: str = "lax"
+    # Set to ".yourdomain.com" in prod so a login on the landing page is shared
+    # with app.domain.com (cross-subdomain SSO). None => host-only cookie (dev).
+    cookie_domain: str | None = None
+
+    # --- Google OAuth (later phase; placeholders so config is stable now) ---
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str = "http://localhost:5173/api/auth/google/callback"
+
 
 @lru_cache
 def get_settings() -> Settings:
