@@ -78,6 +78,34 @@ class Settings(BaseSettings):
     google_client_secret: str | None = None
     google_redirect_uri: str = "http://localhost:5173/api/auth/google/callback"
 
+    # --- Transactional email (Brevo SMTP relay by default) ---
+    # Used to send email-change confirmation links. When unconfigured, the
+    # backend logs the link instead of sending (handy for local dev). Brevo:
+    # host=smtp-relay.brevo.com, port=587, user=<SMTP login>, password=<SMTP key>,
+    # from=<a verified sender in your Brevo account>.
+    smtp_host: str = "smtp-relay.brevo.com"
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    # SMTP relay password. Brevo's SMTP password is the "SMTP key" (SMTP & API ->
+    # SMTP tab) -- read from BREVO_API_KEY for convenience, or set SMTP_PASSWORD.
+    smtp_password: str | None = None
+    brevo_api_key: str | None = None
+    # Sender address -- MUST be a verified sender/domain in your Brevo account
+    # (the SMTP login is not a valid From:). Sends are skipped if unset.
+    smtp_from: str | None = None
+    smtp_from_name: str = "Talos"
+    smtp_starttls: bool = True
+
+    @property
+    def smtp_secret(self) -> str | None:
+        return self.smtp_password or self.brevo_api_key
+
+    # Public origin of the app (where /verify-email lives) for links in emails.
+    # Falls back to the origin derived from google_redirect_uri when unset.
+    app_base_url: str | None = None
+    # How long an email-change confirmation link stays valid.
+    email_change_ttl_minutes: int = 120
+
 
 @lru_cache
 def get_settings() -> Settings:

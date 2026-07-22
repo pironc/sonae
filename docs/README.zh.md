@@ -38,6 +38,7 @@
 * **大气层解析：** 提取低层和中层云量比例，以预测云层逆温、步道雾气和能见度窗口。
 * **几何降采样：** 实现路径压缩，以优化空间坐标负载并尽量减少第三方 API 的速率限制。
 * **结构化负载约束：** 每一轮聊天都受模式约束（`ChatTurn`）：一段对话式叙述，外加可选的路线标题、危险评估、建议航点和营地建议，由模型根据对话需要填充。
+* **账户：** 邮箱/密码登录（可选 Google），「个人资料」页显示身份信息，「设置」页管理密码与 Google 绑定。顶部为 Map / Profile 导航；切换标签时地图保持挂载。
 
 ## 系统架构
 
@@ -217,6 +218,8 @@ docker compose up --build
 | `ORS_API_KEY` | 仅当 `ROUTING_PROVIDER=ors` 时使用。免费注册，无需支付信息。 |
 | `LLM_PROVIDER` | `ollama`（默认）、`anthropic`、`openai` 或 `gemini`。 |
 | `ORS_BASE_URL` | 仅当指向不同的 ORS 实例（例如自托管）而非托管 API 时使用。 |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | 会话 cookie 作用域。与 `./dev.sh` 一起使用时设为 `.talos.localhost`，以便落地页与 `app.*` 共享登录。 |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | 可选的 Google 登录。留空即禁用。重定向 URI 必须与 Google Console 完全一致。 |
 
 ### 故障排除
 

@@ -156,6 +156,215 @@ async def get_google_identity(db: AsyncSession, subject: str) -> AuthIdentity | 
     return result.scalar_one_or_none()
 
 
+async def user_has_google(db: AsyncSession, user_id: uuid.UUID) -> bool:
+    result = await db.execute(
+        select(AuthIdentity.id).where(
+            AuthIdentity.user_id == user_id,
+            AuthIdentity.provider == AuthProvider.google,
+        ).limit(1)
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def user_has_password(db: AsyncSession, user_id: uuid.UUID) -> bool:
+    identity = await get_password_identity(db, user_id)
+    return identity is not None and bool(identity.password_hash)
+
+
+async def verify_current_password(db: AsyncSession, user: User, password: str) -> bool:
+    """Step-up check: does `password` match the user's stored password? False
+    when the account has no password identity."""
+    identity = await get_password_identity(db, user.id)
+    if identity is None or not identity.password_hash:
+        return False
+    return security.verify_password(identity.password_hash, password)
+
+
+class PasswordError(Exception):
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+async def set_or_update_password(
+    db: AsyncSession,
+    user: User,
+    password: str,
+    current_password: str | None = None,
+) -> None:
+    """Set a password for an OAuth-only account, or change an existing one."""
+    identity = await get_password_identity(db, user.id)
+    if identity is None or not identity.password_hash:
+        db.add(
+            AuthIdentity(
+                user_id=user.id,
+                provider=AuthProvider.password,
+                provider_subject=normalize_email(user.email),
+                email=normalize_email(user.email),
+                email_verified=False,
+                password_hash=security.hash_password(password),
+            )
+        )
+        await db.flush()
+        return
+
+    if not current_password or not security.verify_password(
+        identity.password_hash, current_password
+    ):
+        raise PasswordError("invalid_credentials")
+    identity.password_hash = security.hash_password(password)
+    await db.flush()
+
+
+class EmailChangeError(Exception):
+    """Raised when a logged-in user cannot change their account email."""
+
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+async def validate_email_change(
+    db: AsyncSession,
+    user: User,
+    new_email: str,
+    current_password: str,
+) -> str:
+    """Check that `user` may change to `new_email`, without mutating anything.
+
+    Returns the normalized new email on success. Raises `EmailChangeError`
+    otherwise. Only permitted for accounts *without* a Google identity: a
+    linked Google login pins the account to Google's verified address, so the
+    user must unlink Google first. This rule is enforced here (not just in the
+    UI) so a direct API call can't bypass it. Re-authentication with the
+    current password is required; a non-Google account always has a password.
+    """
+    new_email = normalize_email(new_email)
+
+    if await user_has_google(db, user.id):
+        raise EmailChangeError("google_linked")
+
+    identity = await get_password_identity(db, user.id)
+    if identity is None or not identity.password_hash:
+        # Shouldn't happen (no google + no password = unreachable account), but
+        # guard so we never strand the account.
+        raise EmailChangeError("password_required")
+    if not current_password or not security.verify_password(
+        identity.password_hash, current_password
+    ):
+        raise EmailChangeError("invalid_credentials")
+
+    if new_email == normalize_email(user.email):
+        raise EmailChangeError("unchanged")
+
+    existing = await get_user_by_email(db, new_email)
+    if existing is not None and existing.id != user.id:
+        raise EmailChangeError("email_taken")
+
+    return new_email
+
+
+async def apply_email_change(db: AsyncSession, user: User, new_email: str) -> User:
+    """Apply a previously-validated email change (called after link confirm).
+
+    Re-checks the invariants because time has passed since validation: Google
+    may have been linked, or the address claimed by someone else in between.
+    """
+    new_email = normalize_email(new_email)
+
+    if await user_has_google(db, user.id):
+        raise EmailChangeError("google_linked")
+
+    existing = await get_user_by_email(db, new_email)
+    if existing is not None and existing.id != user.id:
+        raise EmailChangeError("email_taken")
+
+    if new_email == normalize_email(user.email):
+        return user  # Already applied (e.g. link clicked twice).
+
+    user.email = new_email
+    # Keep the password identity in sync: for the password provider the
+    # `provider_subject` *is* the email (and carries a unique constraint).
+    identity = await get_password_identity(db, user.id)
+    if identity is not None:
+        identity.email = new_email
+        identity.provider_subject = new_email
+        identity.email_verified = True
+    await db.flush()
+    return user
+
+
+class GoogleLinkError(Exception):
+    """Raised when a logged-in user cannot attach/detach a Google identity."""
+
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+async def link_google_to_user(
+    db: AsyncSession,
+    user: User,
+    subject: str,
+    email: str,
+) -> User:
+    """Attach a Google identity to the currently signed-in account.
+
+    The Google email may differ from the account email -- the identity stores
+    its own (Google-verified) address, and the account keeps its own. Safety
+    comes from three places: the caller must have proven the Google email is
+    verified, the linking action is password step-up'd, and a Google `sub`
+    already tied to *another* Talos user is rejected (`google_taken`).
+    """
+    email = normalize_email(email)
+
+    existing = await get_google_identity(db, subject)
+    if existing is not None:
+        if existing.user_id == user.id:
+            return user
+        raise GoogleLinkError("google_taken")
+
+    if await user_has_google(db, user.id):
+        return user
+
+    db.add(
+        AuthIdentity(
+            user_id=user.id,
+            provider=AuthProvider.google,
+            provider_subject=subject,
+            email=email,
+            email_verified=True,
+        )
+    )
+    await db.flush()
+    return user
+
+
+async def unlink_google_from_user(
+    db: AsyncSession, user: User, current_password: str | None = None
+) -> None:
+    """Remove the Google identity. Requires a password so the account stays
+    usable, AND (step-up) that the current password be re-entered correctly."""
+    identity_pw = await get_password_identity(db, user.id)
+    if identity_pw is None or not identity_pw.password_hash:
+        raise GoogleLinkError("password_required")
+    if not current_password or not security.verify_password(
+        identity_pw.password_hash, current_password
+    ):
+        raise GoogleLinkError("invalid_credentials")
+    result = await db.execute(
+        select(AuthIdentity).where(
+            AuthIdentity.user_id == user.id,
+            AuthIdentity.provider == AuthProvider.google,
+        )
+    )
+    identity = result.scalar_one_or_none()
+    if identity is None:
+        return
+    await db.delete(identity)
+    await db.flush()
+
+
 async def upsert_google_user(
     db: AsyncSession, subject: str, email: str, name: str | None = None
 ) -> User:

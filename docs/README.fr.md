@@ -38,6 +38,7 @@ Un planificateur d'itinéraires de montagne qui met en correspondance des tracé
 * **Analyse des couches atmosphériques :** Extrait les fractions de nuages de niveaux bas et moyen pour prédire les inversions nuageuses, le brouillard sur le sentier et les fenêtres de visibilité.
 * **Sous-échantillonnage géométrique :** Met en œuvre une compression de tracé pour optimiser les charges utiles de coordonnées spatiales et minimiser les limites de débit des API tierces.
 * **Application d'une charge utile structurée :** Chaque tour de chat est lié à un schéma (`ChatTurn`) : un récit conversationnel plus un titre d'itinéraire optionnel, une évaluation des dangers, des waypoints proposés et des suggestions de campement que le modèle remplit selon les besoins de la conversation.
+* **Comptes :** Connexion e-mail/mot de passe (Google optionnel), onglet Profil pour l'identité et Paramètres pour le mot de passe et la liaison Google. Navigation supérieure Map / Profile ; la carte reste active lors du changement d'onglet.
 
 ## Architecture du système
 
@@ -238,6 +239,8 @@ Voir `.env.example` pour la liste complète. L'essentiel :
 | `ORS_API_KEY` | Utilisé uniquement quand `ROUTING_PROVIDER=ors`. Inscription gratuite, sans informations de paiement. |
 | `LLM_PROVIDER` | `ollama` (par défaut), `anthropic`, `openai` ou `gemini`. |
 | `ORS_BASE_URL` | Uniquement pour pointer vers une instance ORS différente (p. ex. auto-hébergée) au lieu de l'API hébergée. |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Portée du cookie de session. Utilisez `.talos.localhost` avec `./dev.sh` pour partager la connexion entre la landing et `app.*`. |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Connexion Google optionnelle. Laisser vide pour désactiver. L'URI de redirection doit correspondre exactement à la Google Console. |
 
 ### Dépannage
 

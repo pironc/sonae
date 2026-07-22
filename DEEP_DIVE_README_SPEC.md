@@ -134,7 +134,8 @@ real-time cache synchronization).
 ---
 
 ## 🛡 Security & Edge Case Handling
-- **Authentication & Authorization:** JWT / OAuth2 implementation with refresh token rotation.
+- **Authentication & Authorization:** Session cookies + optional OAuth2 (Talos: Postgres
+  sessions under `/api/auth`, optional Google; not JWT refresh rotation).
 - **Rate Limiting:** IP-based token bucket implementation in Redis to prevent API abuse.
 - **Error Boundaries & Resilience:** Fallback mechanics for network failures or third-party
   API outages.

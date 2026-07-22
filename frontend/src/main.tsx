@@ -1,10 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import App from "./App";
+import AppShell from "./AppShell";
 import Landing from "./Landing";
-import AccountPage from "./auth/AccountPage";
 import AuthPage from "./auth/AuthPage";
+import VerifyEmailPage from "./auth/VerifyEmailPage";
+import OAuthPopupCallback from "./auth/OAuthPopupCallback";
 import { AuthProvider } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
 import { isAppHost } from "./hosts";
@@ -13,24 +14,20 @@ import "./styles.css";
 // route.com -> landing; app.route.com -> the app + auth routes.
 // /login and /register both render AuthPage so React reconciles (no remount)
 // and the card shell stays mounted while mode copy morphs.
+// Map + Profile share AppShell so the map stays mounted across tab switches.
 const appRoutes = (
   <Routes>
     <Route path="/login" element={<AuthPage />} />
     <Route path="/register" element={<AuthPage />} />
-    <Route
-      path="/account"
-      element={
-        <RequireAuth>
-          <AccountPage />
-        </RequireAuth>
-      }
-    />
-    {/* Everything else (the map app) requires a session. */}
+    {/* Public: reachable from an email link, possibly without a session. */}
+    <Route path="/verify-email" element={<VerifyEmailPage />} />
+    {/* Popup finisher for Google linking — posts the result to the opener. */}
+    <Route path="/oauth/callback" element={<OAuthPopupCallback />} />
     <Route
       path="/*"
       element={
         <RequireAuth>
-          <App />
+          <AppShell />
         </RequireAuth>
       }
     />

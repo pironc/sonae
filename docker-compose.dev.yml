@@ -21,6 +21,9 @@ services:
       # Chromium resolves *.localhost to 127.0.0.1 automatically. The
       # .talos.localhost cookie is shared across both (mirrors .yourdomain.com).
       COOKIE_DOMAIN: .talos.localhost
+      # Email-confirmation links must target the APP host (not the landing
+      # host), else /verify-email resolves to the static landing.
+      APP_BASE_URL: ${APP_BASE_URL:-http://app.talos.localhost:8080}
     command:
       [
         "uvicorn",

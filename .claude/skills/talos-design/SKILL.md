@@ -57,12 +57,22 @@ next to this file. This SKILL is the operative summary for day-to-day work.
   where a custom control is feasible.
 
 ## Layout
-- The sidebar is a fixed left column (`flex: 0 0 20%`, `min-width: 320px`,
-  `max-width: 440px`) and is the **only** scrollable region; the map fills the
-  rest. A Strava-style route detail bar docks below the map canvas (not over
-  it), with an optional expandable terrain elevation profile. The one allowed
-  floating overlay is the compact Talos chat panel / launcher bubble in the
-  bottom-right of the map canvas — don't add other floating panels.
+- **Product chrome:** `AppNav` is a full-width top bar (logo, Map / Profile tabs with
+  active underline, avatar). Map is a tab — not a sidebar-branded “main” product.
+  Authenticated views render inside `AppShell`, which crossfades Map and Profile panes
+  without remounting the map.
+- **Map view:** The sidebar is a fixed left column (`flex: 0 0 20%`, `min-width: 320px`,
+  `max-width: 440px`) and is the **only** scrollable region on that view; the map fills
+  the rest. A Strava-style route detail bar docks below the map canvas (not over it),
+  with an optional expandable terrain elevation profile. The one allowed floating
+  overlay is the compact Talos chat panel / launcher bubble in the bottom-right of the
+  map canvas — don't add other floating panels.
+- **Profile / Settings:** Wide centered shell (~1120px) with side breathing room, left
+  sub-nav (Profile, Settings, Sign out). Identity on Profile; password + Google
+  connections on Settings. Sign out uses `--danger` and a confirm dialog. Destructive
+  confirm CTAs may use `--danger` fill; keep link-blue for links only.
+- Prefer opacity/fade transitions for page panes (avoid `transform` on ancestors of
+  `position: fixed` modals). Honor `prefers-reduced-motion`.
 
 ## Workflow when making UI changes
 1. Read `frontend/src/styles.css` `:root` first; extend tokens there and

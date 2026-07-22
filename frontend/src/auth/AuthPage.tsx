@@ -4,15 +4,16 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent,
-  type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthError } from "../api";
+import WipeCopy from "../WipeCopy";
 import { useAuth } from "./AuthContext";
 import GoogleButton from "./GoogleButton";
 import Spinner from "../Spinner";
 import LogoMark from "../LogoMark";
+import { submitFormOnEnter } from "../AuthField";
 
 type Mode = "login" | "register";
 
@@ -33,9 +34,10 @@ const passwordBad = (v: string, mode: Mode) =>
 interface InvalidFields {
   email: boolean;
   password: boolean;
+  confirm: boolean;
 }
 
-const CLEAR_INVALID: InvalidFields = { email: false, password: false };
+const CLEAR_INVALID: InvalidFields = { email: false, password: false, confirm: false };
 
 const COPY = {
   login: {
@@ -57,27 +59,6 @@ const COPY = {
 } as const;
 
 /** Full-width wipe slot so every line finishes in the same duration (not content-width). */
-function WipeCopy({
-  morphKey,
-  className,
-  as: Tag = "div",
-  children,
-}: {
-  morphKey: string | number;
-  className?: string;
-  as?: "h2" | "p" | "span" | "div";
-  children: ReactNode;
-}) {
-  const Slot = Tag === "span" ? "span" : "div";
-  return (
-    <Slot className={`auth-wipe-slot ${className ?? ""}`}>
-      <Tag className="auth-wipe" key={morphKey}>
-        {children}
-      </Tag>
-    </Slot>
-  );
-}
-
 export default function AuthPage() {
   const { login, register } = useAuth();
   const navigate = useNavigate();
@@ -88,6 +69,7 @@ export default function AuthPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
   /** Which inputs get a red border — messages always live in the banner. */
   const [invalid, setInvalid] = useState<InvalidFields>(CLEAR_INVALID);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +88,7 @@ export default function AuthPage() {
     setError(null);
     setInvalid(CLEAR_INVALID);
     setPassword("");
+    setPassword2("");
   }, [mode]);
 
   // Type-to-email: when no field is focused for a beat, printable keys mean
@@ -210,7 +193,7 @@ export default function AuthPage() {
 
   // Drop the banner once nothing is highlighted anymore.
   useEffect(() => {
-    if (!invalid.email && !invalid.password && error) {
+    if (!invalid.email && !invalid.password && !invalid.confirm && error) {
       setError(null);
     }
   }, [invalid, error]);
@@ -220,6 +203,7 @@ export default function AuthPage() {
   function onSwitchMode() {
     flushSync(() => {
       setPassword("");
+      setPassword2("");
       setInvalid(CLEAR_INVALID);
       setError(null);
     });
@@ -228,20 +212,27 @@ export default function AuthPage() {
   function validate(): boolean {
     const emailInvalid = emailBad(email);
     const passwordInvalid = passwordBad(password, mode);
-    if (!emailInvalid && !passwordInvalid) return true;
+    // Register: if either new-password field isn't properly filled, light both.
+    const confirmInvalid =
+      mode === "register" && (passwordInvalid || password !== password2);
+
+    if (!emailInvalid && !passwordInvalid && !confirmInvalid) return true;
 
     const message =
       emailInvalid && passwordInvalid
         ? "Invalid email or password."
         : emailInvalid
           ? "Enter a valid email address."
-          : mode === "register"
-            ? "Invalid password."
-            : "Enter your password.";
+          : mode === "login"
+            ? "Enter your password."
+            : passwordInvalid
+              ? "Password must be at least 8 characters."
+              : "Passwords don't match.";
 
     showBannerError(message, {
       email: emailInvalid,
-      password: passwordInvalid,
+      password: passwordInvalid || confirmInvalid,
+      confirm: confirmInvalid,
     });
     return false;
   }
@@ -273,8 +264,8 @@ export default function AuthPage() {
       // Credential / unknown failures: both fields. Account-exists: email only.
       const fields: InvalidFields =
         code === "account_exists"
-          ? { email: true, password: false }
-          : { email: true, password: true };
+          ? { email: true, password: false, confirm: false }
+          : { email: true, password: true, confirm: mode === "register" };
       showBannerError(message, fields);
       console.error(err);
     } finally {
@@ -284,12 +275,7 @@ export default function AuthPage() {
 
   /** Enter in email/password = same path as clicking Sign in / Create account. */
   function onFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-    const target = event.target as HTMLElement;
-    if (target.tagName !== "INPUT") return;
-    event.preventDefault();
-    if (busy) return;
-    event.currentTarget.requestSubmit();
+    submitFormOnEnter(event, busy);
   }
 
   return (
@@ -403,6 +389,14 @@ export default function AuthPage() {
                 if (invalid.password && !passwordBad(value, mode)) {
                   clearFieldInvalid("password");
                 }
+                if (
+                  mode === "register" &&
+                  invalid.confirm &&
+                  password2.length >= 8 &&
+                  password2 === value
+                ) {
+                  clearFieldInvalid("confirm");
+                }
               }}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
               placeholder={mode === "register" ? "Min. 8 characters" : undefined}
@@ -411,6 +405,34 @@ export default function AuthPage() {
               required
             />
           </label>
+          {mode === "register" ? (
+            <label className="auth-field">
+              <span>
+                Confirm password{" "}
+                <span className="auth-required" aria-hidden="true">
+                  *
+                </span>
+              </span>
+              <input
+                type="password"
+                name="password-confirm"
+                id="new-password-confirm"
+                value={password2}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setPassword2(value);
+                  if (invalid.confirm && value.length >= 8 && value === password) {
+                    clearFieldInvalid("confirm");
+                  }
+                }}
+                autoComplete="new-password"
+                placeholder="Re-enter password"
+                aria-invalid={invalid.confirm || undefined}
+                aria-describedby={invalid.confirm && error ? "auth-banner-error" : undefined}
+                required
+              />
+            </label>
+          ) : null}
 
           <button
             type="submit"
@@ -422,7 +444,9 @@ export default function AuthPage() {
             {busy ? (
               <>
                 <Spinner />
-                <span>{copy.busy}</span>
+                <WipeCopy morphKey={copy.busy} as="span">
+                  {copy.busy}
+                </WipeCopy>
               </>
             ) : (
               <WipeCopy morphKey={mode} as="span">

@@ -8,11 +8,13 @@ ownership").
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import logging
 import secrets
 import time
+import uuid
 from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -20,7 +22,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import google, service
+from app.auth import google, mailer, service
 from app.auth.deps import get_current_user
 from app.config import get_settings
 from app.db.models import User
@@ -45,11 +47,80 @@ class UserOut(BaseModel):
     id: str
     email: str
     display_name: str | None = None
+    google_linked: bool = False
+    has_password: bool = False
+    google_oauth_enabled: bool = False
 
     @classmethod
-    def from_user(cls, user: User) -> "UserOut":
+    def from_user(
+        cls,
+        user: User,
+        *,
+        google_linked: bool = False,
+        has_password: bool = False,
+        google_oauth_enabled: bool | None = None,
+    ) -> "UserOut":
         display = user.profile.display_name if user.profile else None
-        return cls(id=str(user.id), email=user.email, display_name=display)
+        return cls(
+            id=str(user.id),
+            email=user.email,
+            display_name=display,
+            google_linked=google_linked,
+            has_password=has_password,
+            google_oauth_enabled=(
+                google.is_configured() if google_oauth_enabled is None else google_oauth_enabled
+            ),
+        )
+
+
+class PasswordRequest(BaseModel):
+    password: str = Field(min_length=8, max_length=200)
+    # Required when the account already has a password.
+    current_password: str | None = Field(default=None, max_length=200)
+
+
+class EmailChangeRequest(BaseModel):
+    email: EmailStr
+    # Re-auth: the current password must be re-entered to change the email.
+    current_password: str = Field(min_length=1, max_length=200)
+
+
+class EmailChangeResponse(BaseModel):
+    status: str
+    email: EmailStr
+    email_sent: bool
+
+
+class EmailVerifyRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=2000)
+
+
+class EmailVerifyResponse(BaseModel):
+    status: str
+    email: EmailStr
+
+
+class GoogleLinkStartRequest(BaseModel):
+    # Step-up: the current password must be re-entered to authorize linking.
+    current_password: str = Field(min_length=1, max_length=200)
+
+
+class GoogleLinkStartResponse(BaseModel):
+    # Short-lived, password-proven token the popup hands to /google/login.
+    token: str
+
+
+class GoogleUnlinkRequest(BaseModel):
+    # Step-up: re-enter the current password to authorize unlinking.
+    current_password: str = Field(min_length=1, max_length=200)
+
+
+async def _user_out(db: AsyncSession, user: User) -> UserOut:
+    return UserOut.from_user(
+        user,
+        google_linked=await service.user_has_google(db, user.id),
+        has_password=await service.user_has_password(db, user.id),
+    )
 
 
 def _client_ip(request: Request) -> str | None:
@@ -133,7 +204,7 @@ async def register(
     )
     await db.commit()
     _set_session_cookie(response, token, request)
-    return UserOut.from_user(user)
+    return await _user_out(db, user)
 
 
 @router.post("/login", response_model=UserOut)
@@ -152,7 +223,7 @@ async def login(
     )
     await db.commit()
     _set_session_cookie(response, token, request)
-    return UserOut.from_user(user)
+    return await _user_out(db, user)
 
 
 @router.post("/logout")
@@ -170,8 +241,141 @@ async def logout(
 
 
 @router.get("/me", response_model=UserOut)
-async def me(user: User = Depends(get_current_user)) -> UserOut:
-    return UserOut.from_user(user)
+async def me(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    return await _user_out(db, user)
+
+
+@router.post("/password", response_model=UserOut)
+async def set_password(
+    payload: PasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    try:
+        await service.set_or_update_password(
+            db, user, payload.password, payload.current_password
+        )
+    except service.PasswordError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=exc.code
+        ) from exc
+    await db.commit()
+    return await _user_out(db, user)
+
+
+_EMAIL_CHANGE_STATUS = {
+    "google_linked": status.HTTP_409_CONFLICT,
+    "email_taken": status.HTTP_409_CONFLICT,
+    "invalid_credentials": status.HTTP_401_UNAUTHORIZED,
+    "password_required": status.HTTP_400_BAD_REQUEST,
+    "unchanged": status.HTTP_400_BAD_REQUEST,
+}
+
+
+@router.post("/email", response_model=EmailChangeResponse)
+async def change_email(
+    payload: EmailChangeRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> EmailChangeResponse:
+    """Start an email change: validate + re-auth, then email a confirmation
+    link to the *new* address. The change only lands once the link is clicked
+    (`/auth/email/verify`). Nothing is mutated here."""
+    try:
+        new_email = await service.validate_email_change(
+            db, user, payload.email, payload.current_password
+        )
+    except service.EmailChangeError as exc:
+        raise HTTPException(
+            status_code=_EMAIL_CHANGE_STATUS.get(exc.code, status.HTTP_400_BAD_REQUEST),
+            detail=exc.code,
+        ) from exc
+
+    token = _sign_email_change(str(user.id), new_email)
+    verify_url = f"{_app_url(request)}/verify-email?token={token}"
+    sent = await mailer.send_mail(
+        to=new_email,
+        subject="Confirm your new Talos email",
+        html=_email_change_html(verify_url, new_email),
+        text=_email_change_text(verify_url, new_email),
+    )
+    # Best-effort heads-up to the current address (security hygiene). Never let
+    # its failure affect the response.
+    await mailer.send_mail(
+        to=user.email,
+        subject="A Talos email change was requested",
+        html=_email_change_notice_html(new_email),
+        text=_email_change_notice_text(new_email),
+    )
+    return EmailChangeResponse(status="verification_sent", email=new_email, email_sent=sent)
+
+
+@router.post("/email/verify", response_model=EmailVerifyResponse)
+async def verify_email_change(
+    payload: EmailVerifyRequest,
+    db: AsyncSession = Depends(get_db),
+) -> EmailVerifyResponse:
+    """Redeem an email-change confirmation link. No session required -- the
+    signed token authenticates the request (it may be opened on any device)."""
+    verified = _verify_email_change(payload.token)
+    if verified is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_token")
+    user_id, new_email = verified
+    try:
+        user = await service.get_user_by_id(db, uuid.UUID(user_id))
+    except ValueError:
+        user = None
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="invalid_token")
+    try:
+        await service.apply_email_change(db, user, new_email)
+    except service.EmailChangeError as exc:
+        raise HTTPException(
+            status_code=_EMAIL_CHANGE_STATUS.get(exc.code, status.HTTP_400_BAD_REQUEST),
+            detail=exc.code,
+        ) from exc
+    await db.commit()
+    return EmailVerifyResponse(status="ok", email=new_email)
+
+
+@router.post("/google/link/start", response_model=GoogleLinkStartResponse)
+async def google_link_start(
+    payload: GoogleLinkStartRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> GoogleLinkStartResponse:
+    """Step-up gate for linking Google: verify the current password, then mint a
+    short-lived signed token the popup passes to /google/login. Linking only
+    happens with such a token (auto-minting from the bare session was removed),
+    so a hijacked open session alone can't attach a Google identity."""
+    if not await service.user_has_password(db, user.id):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="password_required")
+    if not await service.verify_current_password(db, user, payload.current_password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_credentials")
+    return GoogleLinkStartResponse(token=_sign_link_intent(str(user.id)))
+
+
+@router.post("/google/unlink", response_model=UserOut)
+async def unlink_google(
+    payload: GoogleUnlinkRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    try:
+        await service.unlink_google_from_user(db, user, payload.current_password)
+    except service.GoogleLinkError as exc:
+        status_code = (
+            status.HTTP_401_UNAUTHORIZED
+            if exc.code == "invalid_credentials"
+            else status.HTTP_400_BAD_REQUEST
+        )
+        raise HTTPException(status_code=status_code, detail=exc.code) from exc
+    await db.commit()
+    return await _user_out(db, user)
 
 
 logger = logging.getLogger("uvicorn.error")
@@ -212,8 +416,15 @@ def _same_public_host(request: Request, origin: str) -> bool:
     return rp == op
 
 
+def _app_host() -> str:
+    """Hostname of the app's own public origin (APP_BASE_URL or the OAuth-derived
+    origin) — allowed as a return target alongside localhost."""
+    return (urlparse(settings.app_base_url or _app_base_url()).hostname or "").lower()
+
+
 def _safe_return_to(candidate: str | None, fallback: str) -> str:
-    """Allow only localhost / *.localhost return URLs (local OAuth host bounce)."""
+    """Allow only localhost / *.localhost / the app's own host as return URLs
+    (optional path, no open redirect)."""
     if not candidate:
         return fallback
     try:
@@ -221,11 +432,41 @@ def _safe_return_to(candidate: str | None, fallback: str) -> str:
         host = (parsed.hostname or "").lower()
         if parsed.scheme not in ("http", "https") or not host:
             return fallback
-        if host in ("localhost", "127.0.0.1") or host.endswith(".localhost"):
-            return f"{parsed.scheme}://{parsed.netloc}"
+        app_host = _app_host()
+        allowed = (
+            host in ("localhost", "127.0.0.1")
+            or host.endswith(".localhost")
+            or (bool(app_host) and (host == app_host or host.endswith("." + app_host)))
+        )
+        if not allowed:
+            return fallback
+        path = parsed.path or ""
+        if path and (not path.startswith("/") or "//" in path):
+            return fallback
+        base = f"{parsed.scheme}://{parsed.netloc}"
+        return f"{base}{path}" if path else base
     except Exception:  # noqa: BLE001
         return fallback
-    return fallback
+
+
+def _oauth_error_url(return_to: str, code: str) -> str:
+    """Send OAuth failures back to the return path when it's a page that handles
+    the `error` query itself (/account, or the popup finisher /oauth/callback);
+    otherwise fall back to /login."""
+    parsed = urlparse(return_to)
+    path = (parsed.path or "").rstrip("/")
+    if path.endswith("/account") or path.endswith("/oauth/callback"):
+        sep = "&" if parsed.query else "?"
+        return f"{return_to}{sep}error={code}"
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    return f"{origin}/login?error={code}"
+
+
+def _oauth_success_url(return_to: str) -> str:
+    parsed = urlparse(return_to)
+    if parsed.path and parsed.path not in ("", "/"):
+        return return_to
+    return f"{return_to.rstrip('/')}/"
 
 
 def _oauth_ticket_secret() -> bytes:
@@ -233,38 +474,164 @@ def _oauth_ticket_secret() -> bytes:
     return raw.encode("utf-8")
 
 
-def _sign_oauth_ticket(session_token: str) -> str:
+def _sign_oauth_ticket(session_token: str, return_to: str) -> str:
     exp = str(int(time.time()) + 120)
-    payload = f"{exp}.{session_token}"
+    payload = f"{exp}\n{session_token}\n{return_to}"
+    body = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
     sig = hmac.new(_oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{payload}.{sig}"
+    return f"{body}.{sig}"
 
 
-def _verify_oauth_ticket(ticket: str) -> str | None:
+def _verify_oauth_ticket(ticket: str) -> tuple[str, str] | None:
     try:
-        exp_s, session_token, sig = ticket.rsplit(".", 2)
+        body, sig = ticket.rsplit(".", 1)
+        pad = "=" * (-len(body) % 4)
+        payload = base64.urlsafe_b64decode(body + pad).decode("utf-8")
+        exp_s, session_token, return_to = payload.split("\n", 2)
         if int(exp_s) < int(time.time()):
             return None
-        payload = f"{exp_s}.{session_token}"
         expected = hmac.new(
             _oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256
         ).hexdigest()
         if not hmac.compare_digest(expected, sig):
             return None
-        return session_token
+        return session_token, return_to
     except (ValueError, TypeError):
         return None
+
+
+def _sign_link_intent(user_id: str) -> str:
+    exp = str(int(time.time()) + 600)
+    payload = f"{exp}.{user_id}"
+    sig = hmac.new(_oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def _verify_link_intent(ticket: str | None) -> str | None:
+    if not ticket:
+        return None
+    try:
+        exp_s, user_id, sig = ticket.rsplit(".", 2)
+        if int(exp_s) < int(time.time()):
+            return None
+        payload = f"{exp_s}.{user_id}"
+        expected = hmac.new(
+            _oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected, sig):
+            return None
+        return user_id
+    except (ValueError, TypeError):
+        return None
+
+
+def _app_url(request: Request) -> str:
+    """Public origin of the app (where /verify-email lives). Prefer an explicit
+    APP_BASE_URL; otherwise derive it from the OAuth redirect (both point at the
+    frontend), which is correct for localhost dev and prod alike."""
+    return (settings.app_base_url or _app_base_url()).rstrip("/")
+
+
+def _sign_email_change(user_id: str, new_email: str) -> str:
+    exp = str(int(time.time()) + settings.email_change_ttl_minutes * 60)
+    payload = f"{exp}\n{user_id}\n{new_email}"
+    body = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
+    sig = hmac.new(_oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+
+def _verify_email_change(ticket: str) -> tuple[str, str] | None:
+    try:
+        body, sig = ticket.rsplit(".", 1)
+        pad = "=" * (-len(body) % 4)
+        payload = base64.urlsafe_b64decode(body + pad).decode("utf-8")
+        exp_s, user_id, new_email = payload.split("\n", 2)
+        if int(exp_s) < int(time.time()):
+            return None
+        expected = hmac.new(
+            _oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected, sig):
+            return None
+        return user_id, new_email
+    except (ValueError, TypeError):
+        return None
+
+
+def _email_change_text(verify_url: str, new_email: str) -> str:
+    return (
+        f"Confirm your new Talos email\n\n"
+        f"You asked to change your Talos sign-in email to {new_email}.\n"
+        f"Open this link to confirm (valid for "
+        f"{settings.email_change_ttl_minutes // 60} hours):\n\n{verify_url}\n\n"
+        f"If you didn't request this, you can ignore this email -- nothing changes "
+        f"until the link is used."
+    )
+
+
+def _email_change_html(verify_url: str, new_email: str) -> str:
+    hours = settings.email_change_ttl_minutes // 60
+    return f"""\
+<div style="font-family:Inter,Arial,sans-serif;color:#181d26;line-height:1.5">
+  <h2 style="font-weight:500;margin:0 0 12px">Confirm your new email</h2>
+  <p style="margin:0 0 16px;color:#333840">
+    You asked to change your Talos sign-in email to
+    <strong>{new_email}</strong>. Confirm to finish the change.
+  </p>
+  <p style="margin:0 0 20px">
+    <a href="{verify_url}"
+       style="display:inline-block;background:#181d26;color:#fff;text-decoration:none;
+              padding:10px 18px;border-radius:12px;font-size:14px">Confirm email</a>
+  </p>
+  <p style="margin:0 0 8px;color:#6b7280;font-size:13px">
+    This link is valid for {hours} hours. If you didn't request this, ignore this
+    email &mdash; nothing changes until the link is used.
+  </p>
+  <p style="margin:0;color:#9297a0;font-size:12px;word-break:break-all">{verify_url}</p>
+</div>"""
+
+
+def _email_change_notice_text(new_email: str) -> str:
+    return (
+        "A change of your Talos sign-in email was just requested "
+        f"(to {new_email}). If this was you, follow the link we sent to the new "
+        "address. If not, your account is unchanged -- consider changing your "
+        "password."
+    )
+
+
+def _email_change_notice_html(new_email: str) -> str:
+    return f"""\
+<div style="font-family:Inter,Arial,sans-serif;color:#181d26;line-height:1.5">
+  <h2 style="font-weight:500;margin:0 0 12px">Email change requested</h2>
+  <p style="margin:0 0 16px;color:#333840">
+    A change of your Talos sign-in email to <strong>{new_email}</strong> was just
+    requested. If this was you, follow the link we sent to the new address.
+  </p>
+  <p style="margin:0;color:#6b7280;font-size:13px">
+    If this wasn't you, your account is unchanged &mdash; we recommend changing
+    your password.
+  </p>
+</div>"""
 
 
 @router.get("/google/login")
 async def google_login(
     request: Request,
+    db: AsyncSession = Depends(get_db),
     return_to: str | None = None,
+    link: str | None = None,
 ) -> RedirectResponse:
     if not google.is_configured():
         raise HTTPException(status_code=503, detail="google_oauth_not_configured")
 
     callback_origin = _app_base_url()
+    # Linking requires an explicit, password step-up'd token from
+    # /google/link/start (carried through the localhost bounce as `link`). We no
+    # longer auto-mint a link-intent from the bare session -- a live session
+    # alone must not be able to attach a Google identity.
+    link_ticket = link
+
     # Google forces http redirects onto plain `localhost`, but the app is often
     # opened on app.*.localhost. Bounce the login start onto the callback host
     # so the CSRF state cookie is set where the callback will read it.
@@ -272,8 +639,10 @@ async def google_login(
     # Host to `backend:8000`, which caused a redirect loop on localhost.
     if not _same_public_host(request, callback_origin):
         ret = _safe_return_to(return_to or _request_origin(request), callback_origin)
-        qs = urlencode({"return_to": ret})
-        return RedirectResponse(f"{callback_origin}/api/auth/google/login?{qs}")
+        params: dict[str, str] = {"return_to": ret}
+        if link_ticket:
+            params["link"] = link_ticket
+        return RedirectResponse(f"{callback_origin}/api/auth/google/login?{urlencode(params)}")
 
     state = secrets.token_urlsafe(24)
     response = RedirectResponse(google.authorize_url(state))
@@ -299,6 +668,17 @@ async def google_login(
         domain=None,
         path="/",
     )
+    if link_ticket:
+        response.set_cookie(
+            "g_oauth_link",
+            link_ticket,
+            max_age=600,
+            httponly=True,
+            secure=settings.cookie_secure,
+            samesite=settings.cookie_samesite,
+            domain=None,
+            path="/",
+        )
     return response
 
 
@@ -314,9 +694,10 @@ async def google_callback(
     return_to = _safe_return_to(request.cookies.get("g_oauth_return"), callback_origin)
 
     def _fail(code_name: str) -> RedirectResponse:
-        response = RedirectResponse(f"{return_to}/login?error={code_name}")
+        response = RedirectResponse(_oauth_error_url(return_to, code_name))
         response.delete_cookie("g_oauth_state", domain=None, path="/")
         response.delete_cookie("g_oauth_return", domain=None, path="/")
+        response.delete_cookie("g_oauth_link", domain=None, path="/")
         return response
 
     if error or not code or not state:
@@ -337,23 +718,59 @@ async def google_callback(
     if not email or not userinfo.get("email_verified"):
         return _fail("google_email")
 
-    user = await service.upsert_google_user(db, userinfo["sub"], email, userinfo.get("name"))
-    session_token, _ = await service.create_session(
-        db, user.id, request.headers.get("user-agent"), _client_ip(request)
-    )
+    subject = userinfo["sub"]
+    existing_session = request.cookies.get(settings.session_cookie_name)
+    link_cookie = request.cookies.get("g_oauth_link")
+
+    if link_cookie:
+        # LINK path -- attaching Google to an existing account. Requires a valid,
+        # password step-up'd token (minted by /google/link/start); a bare
+        # session is not enough. The Google email may differ from the account
+        # email (link_google_to_user allows it).
+        link_user_id = _verify_link_intent(link_cookie)
+        link_user = None
+        if link_user_id is not None:
+            try:
+                link_user = await service.get_user_by_id(db, uuid.UUID(link_user_id))
+            except ValueError:
+                link_user = None
+        if link_user is None:
+            return _fail("link_expired")
+        try:
+            await service.link_google_to_user(db, link_user, subject, email)
+        except service.GoogleLinkError as exc:
+            return _fail(exc.code)
+        # Keep the caller signed in: reuse their session if it's the same user,
+        # otherwise mint one (the session cookie may not have crossed the bounce).
+        current = await service.get_user_for_token(db, existing_session)
+        if current is not None and current.id == link_user.id:
+            session_token = existing_session
+        else:
+            session_token, _ = await service.create_session(
+                db, link_user.id, request.headers.get("user-agent"), _client_ip(request)
+            )
+    else:
+        # SIGN-IN path (Google verified the email; upsert links same-email).
+        user = await service.upsert_google_user(db, subject, email, userinfo.get("name"))
+        session_token, _ = await service.create_session(
+            db, user.id, request.headers.get("user-agent"), _client_ip(request)
+        )
     await db.commit()
 
+    success_url = _oauth_success_url(return_to)
     return_host = urlparse(return_to).netloc
     if return_host != urlparse(callback_origin).netloc:
         # Hand the session to the app host (cookie must be set on that host).
-        ticket = _sign_oauth_ticket(session_token)
-        response = RedirectResponse(f"{return_to}/api/auth/google/finish?ticket={ticket}")
+        ticket = _sign_oauth_ticket(session_token, success_url)
+        finish_base = f"{urlparse(return_to).scheme}://{return_host}"
+        response = RedirectResponse(f"{finish_base}/api/auth/google/finish?ticket={ticket}")
     else:
-        response = RedirectResponse(f"{return_to}/")
+        response = RedirectResponse(success_url)
         _set_session_cookie(response, session_token, request)
 
     response.delete_cookie("g_oauth_state", domain=None, path="/")
     response.delete_cookie("g_oauth_return", domain=None, path="/")
+    response.delete_cookie("g_oauth_link", domain=None, path="/")
     return response
 
 
@@ -361,9 +778,10 @@ async def google_callback(
 async def google_finish(request: Request, ticket: str | None = None) -> RedirectResponse:
     """Redeem a one-time OAuth ticket and set the session cookie on this host."""
     origin = _request_origin(request)
-    session_token = _verify_oauth_ticket(ticket or "")
-    if not session_token:
+    verified = _verify_oauth_ticket(ticket or "")
+    if not verified:
         return RedirectResponse(f"{origin}/login?error=google")
-    response = RedirectResponse(f"{origin}/")
+    session_token, return_to = verified
+    response = RedirectResponse(_oauth_success_url(return_to))
     _set_session_cookie(response, session_token, request)
     return response

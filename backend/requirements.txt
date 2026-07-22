@@ -14,3 +14,4 @@ alembic==1.14.0
 geoalchemy2==0.16.0
 argon2-cffi==23.1.0
 email-validator==2.2.0
+aiosmtplib==3.0.2

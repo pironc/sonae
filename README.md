@@ -32,12 +32,13 @@ A mountain route planner that maps geographic trail paths to altitude-adjusted w
 
 * **Auto-Route Planning:** Snaps start/end waypoints (and optional via points) to routes shaped by three preferences — path directness, surface, and elevation — via a pluggable routing provider (Valhalla by default, openrouteservice as an alternative), with global coverage. Hiking-focused (the UI pins hiking; the API also accepts trail running). A Strava-style detail bar under the map shows distance, elevation gain/loss, and estimated moving time, in metric or imperial. The elevation profile distinguishes trail (dotted) vs road (solid) when surface attribution is available.
 * **Floating Chat Assistant:** Talos lives in a compact chat panel in the bottom-right of the map — open it from the launcher bubble or the "Ask Talos" button. You can plan a trip from place names before drawing a path, or analyse a route already on the map. Replies stream in word by word with an animated "Thinking…" indicator; Enter sends, Shift+Enter adds a line, and failures show a plain-language error with a one-click Retry.
-* **Conversational Trip Planning:** Pick trip days on the calendar strip, describe access (car / taxi), overnight style, and timing. For car trips, Talos can show coloured drive-in approaches to mountain parkings for you to pick. For taxi / flexible ends, it discovers trail access from OpenStreetMap (trailheads, path–road junctions, mapped hiking routes) — not a hard-coded trail list — then proposes and measures a trail-first itinerary. When you mention camping on an existing route, Talos drops suggested campsite markers (with ETAs) and flies the map to them.
+* **Conversational Trip Planning:** Pick trip days on the calendar strip, describe access (car / taxi), overnight style, and timing. For car trips, Talos can show coloured drive-in approaches to mountain parkings for you to pick. For taxi / flexible ends, it discovers trail access from OpenStreetMap (trailheads, parkings, huts, and mapped `route=hiking` corridors) — not a hard-coded trail list — then proposes and measures a trail-first itinerary. When you mention camping on an existing route, Talos drops suggested campsite markers (with ETAs) and flies the map to them.
 * **Spatio-Temporal Forecasting:** Evaluates weather metrics — including a wind-chill "feels like" temperature — dynamically along a moving timeline, anchored to your actual planned trip dates rather than assuming the hike starts the moment you ask.
 * **Altitude-Adjusted Core Metrics:** Calculates local temperature shifts by applying atmospheric lapse rates directly to the route's exact elevation nodes.
 * **Atmospheric Layer Parsing:** Extracts low-level and mid-level cloud fractions to predict cloud inversion levels, trail fog, and visibility windows.
 * **Geometric Downsampling:** Implements path compression to optimize spatial coordinate payloads and minimize third-party API rate limits.
 * **Structured Payload Enforcement:** Every chat turn is schema-bound (`ChatTurn`): a conversational narrative plus optional route title, hazard assessment, proposed waypoints, and campsite suggestions the model fills as the conversation warrants.
+* **Accounts:** Email/password sign-in (optional Google) with a Profile tab for identity and Settings for password + Google link/unlink. The product uses a top Map / Profile nav; the map stays live when you switch tabs.
 
 ## System Architecture
 
@@ -184,8 +185,10 @@ that's the only required value. Routing defaults to Valhalla's free public insta
 signup) and hazard analysis defaults to a local Ollama model, so everything else already
 has a working default. Run `./deploy.sh` again to start the stack.
 
-Open [http://localhost:8080](http://localhost:8080) once it's up. First start pulls a
-local LLM model (a few GB) — that's the only slow step. Subsequent runs reuse the
+Open [http://localhost:8080](http://localhost:8080) once it's up (or
+[http://app.talos.localhost:8080](http://app.talos.localhost:8080) with `./dev.sh` when
+using shared cookies / Google OAuth — see `COOKIE_DOMAIN` in `.env.example`). First start
+pulls a local LLM model (a few GB) — that's the only slow step. Subsequent runs reuse the
 cached model and start in seconds.
 
 **Edits are not live in this mode.** `./deploy.sh` bakes the backend and a static
@@ -209,7 +212,7 @@ that this rarely matters in practice.
 
 By default, hazard analysis runs on a small local model via a bundled
 [Ollama](https://ollama.com) container — nothing leaves your machine and no API key is
-needed. To use Anthropic or OpenAI instead, or point at a bigger model running
+needed. To use Anthropic, OpenAI, or Gemini instead, or point at a bigger model running
 elsewhere on your network, edit `.env` (see the comments in `.env.example`) and
 re-run `docker compose up --build`.
 
@@ -230,6 +233,8 @@ See `.env.example` for the full list. The essentials:
 | `ORS_API_KEY` | Only used when `ROUTING_PROVIDER=ors`. Free signup, no payment info. |
 | `LLM_PROVIDER` | `ollama` (default), `anthropic`, `openai`, or `gemini`. |
 | `ORS_BASE_URL` | Only when pointing at a different ORS instance (e.g. self-hosted) instead of the hosted API. |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Session cookie scope. Use `.talos.localhost` with `./dev.sh` so landing and `app.*` share login. |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Optional Sign in with Google. Leave blank to disable (the sign-in button still shows but returns 503; the account "Connect" control reads "Unavailable"). Redirect must match Google Console exactly (localhost for local http). |
 
 ### Troubleshooting
 

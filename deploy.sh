@@ -16,7 +16,7 @@ fi
 
 if [ ! -f .env ]; then
     cp .env.example .env
-    echo "Created .env from .env.example -- add a MapTiler API key (free at https://cloud.maptiler.com/account/keys/) and an openrouteservice API key (free at https://openrouteservice.org/dev/#/signup), then re-run this script."
+    echo "Created .env from .env.example -- add a MapTiler API key (free at https://cloud.maptiler.com/account/keys/), the only required value, then re-run this script. (Routing defaults to the free public Valhalla instance -- no key needed.)"
     exit 0
 fi
 

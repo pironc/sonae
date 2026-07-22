@@ -144,6 +144,108 @@ body,
   overflow: hidden;
 }
 
+/* --- Product shell: persistent nav + crossfading Map / Profile panes --- */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app-shell-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.app-shell-pane {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.32s ease;
+}
+
+.app-shell-pane.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.app-shell-pane.is-inactive {
+  z-index: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell-pane {
+    transition: none;
+  }
+}
+
+/* --- Product top nav (Map / Profile tabs) --- */
+.app-nav {
+  flex: 0 0 auto;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.app-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 52px;
+  padding: 0 clamp(20px, 3vw, 40px);
+  width: 100%;
+}
+
+.app-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.app-nav-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 100%;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-nav-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.app-nav-tab:hover {
+  color: var(--ink);
+}
+
+.app-nav-tab.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--primary);
+}
+
+.app-nav .auth-menu {
+  margin-left: auto;
+}
+
 /* --- Sidebar: a real 20% column, the only scrollable region --- */
 .sidebar {
   flex: 0 0 20%;
@@ -2178,41 +2280,549 @@ button:disabled {
   }
 }
 
-.auth-loading {
+/* --- Account: Strava-like wide shell (nav + main, edge breathing room) --- */
+.account-page {
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-soft);
+  color: var(--body);
+  --auth-wipe-ms: 200ms;
+}
+
+.account-shell {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px clamp(24px, 4vw, 48px) 48px;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  flex: 1;
+}
+
+.account-nav {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  overflow: hidden;
+  position: sticky;
+  top: 24px;
+}
+
+.account-nav-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.account-nav-item:last-child {
+  border-bottom: none;
+}
+
+.account-nav-item:hover {
+  background: var(--surface-soft);
+}
+
+.account-nav-item.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.account-nav-item.is-active:hover {
+  background: var(--primary-active);
+}
+
+.account-nav-signout {
+  color: var(--danger);
+  font-weight: 400;
+}
+
+.account-nav-signout:hover {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.account-nav-signout:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.account-main {
+  min-width: 0;
+}
+
+.account-section {
+  animation: account-section-in 0.28s ease both;
+}
+
+@keyframes account-section-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-section {
+    animation: none;
+  }
+}
+
+.account-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: 24px;
+  align-items: start;
+}
+
+.account-panel {
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px 32px;
+}
+
+.account-panel-wide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 620px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.account-heading {
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.account-lede {
+  margin: 0 0 28px;
   font-size: 14px;
   color: var(--muted);
 }
 
-/* Account page has no subtitle — fold the old auth-sub gap into the title. */
-.account-title {
-  margin-bottom: 22px;
+.account-panel-wide .account-lede {
+  margin-bottom: 8px;
 }
 
-.account-list {
-  margin: 0 0 22px;
+.account-avatar-block {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.account-avatar-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2px solid var(--hairline);
+  background: var(--ink);
+  color: var(--on-primary);
+  font-size: 32px;
+  font-weight: 500;
+}
+
+.account-rows {
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
 }
 
-.account-list > div {
+.account-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.account-row:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.account-row dt {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.account-row dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--body);
+  word-break: break-word;
+}
+
+.account-rows-compact .account-row {
+  padding: 10px 0;
+}
+
+.account-rows-compact .account-row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.account-rows-compact .account-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.account-aside {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 16px;
 }
 
-.account-list dt {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.account-card {
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+form.account-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-card-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.account-aside-email {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--body);
+  word-break: break-word;
+}
+
+.account-aside-meta {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.account-aside-link {
+  display: inline-block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.account-aside-link:hover {
+  text-decoration: underline;
+}
+
+.account-linked {
+  color: var(--success);
+}
+
+.account-unlinked {
   color: var(--faint);
 }
 
-.account-list dd {
-  font-size: 15px;
+.account-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.account-card .account-hint:last-child {
+  margin-bottom: 0;
+  margin-top: 10px;
+}
+
+.account-secondary-btn {
+  background: var(--canvas);
   color: var(--ink);
-  margin: 0;
+  border: 1px solid var(--hairline);
+  width: auto;
+  align-self: flex-start;
+  padding: 0 16px;
+}
+
+.auth-submit.account-secondary-btn:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+/* Password row: status on the left, an inline "Edit" action on the right. */
+.account-row-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-password-mask {
+  color: var(--ink);
+  letter-spacing: 0.12em;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.account-row-status {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.account-row-status.is-mask {
+  color: var(--ink);
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.account-row-status.is-unset {
+  color: var(--faint);
+}
+
+.account-row-status.is-success {
+  color: var(--success);
+}
+
+.account-inline-btn {
+  flex: 0 0 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.account-inline-btn:hover {
+  text-decoration: underline;
+}
+
+/* Locked action (e.g. Edit email while Google is linked): grayed, not blue,
+   with a hover/focus bubble explaining why. */
+.account-inline-btn.is-disabled {
+  position: relative;
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.account-inline-btn.is-disabled:hover {
+  text-decoration: none;
+}
+
+.account-row.is-locked dd > span:first-child {
+  color: var(--muted);
+}
+
+.account-lock-bubble {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(24, 29, 38, 0.28);
+}
+
+.account-lock:hover .account-lock-bubble,
+.account-lock:focus-visible .account-lock-bubble {
+  display: block;
+}
+
+/* Email-confirmation landing page (/verify-email). */
+.verify-email-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+a.verify-email-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  margin-top: 4px;
+}
+
+/* Password/email modal (reuses the .confirm-dialog shell with a left-aligned
+   form). Shares the auth screen's wipe clock so its error banner morphs in on
+   the same cadence as the login/register errors. */
+.account-modal {
+  max-width: 420px;
+  text-align: left;
+  --auth-wipe-ms: 200ms;
+}
+
+.account-modal .account-hint {
+  margin-top: -2px;
+}
+
+/* The morphing error banner sits above the fields; give it breathing room from
+   the hint/title above it when open. */
+.account-modal .auth-error-slot.is-open {
+  margin-top: 4px;
+}
+
+.account-modal-actions {
+  margin-top: 16px;
+}
+
+.account-modal-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.account-modal-save:hover:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.account-connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.account-connection-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.account-connection-brand {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.account-connection-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.account-connection-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.account-connection-action {
+  flex: 0 0 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 13px;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.account-connection-action:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.account-connection-action:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+/* Static (non-animated) error on the account page after a failed Google link. */
+.auth-error.is-static {
+  opacity: 1;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 900px) {
+  .account-shell {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .account-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    position: static;
+  }
+
+  .account-nav-item {
+    flex: 1 1 auto;
+    border-bottom: none;
+    border-right: 1px solid var(--hairline);
+    text-align: center;
+  }
+
+  .account-nav-item:last-child {
+    border-right: none;
+  }
+
+  .account-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .account-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
 }
 
 /* --- Landing page (root domain) --- */
@@ -2441,4 +3051,145 @@ button:disabled {
 
 .auth-google:hover {
   background: var(--surface-soft);
+}
+
+/* --- Confirm dialog --- */
+.confirm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* No opacity animation on the root — that would fade the gray with it. */
+}
+
+.confirm-backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: rgba(24, 29, 38, 0.28);
+  cursor: pointer;
+  /* Never animate and never inherit `button:disabled { opacity: 0.4 }`.
+     Password/Confirm dialogs set busy during the API check; EmailDialog's first
+     client-side checks don't — so disabling the backdrop under busy made the
+     gray blink only on "Current password is incorrect". Keep opacity at 1. */
+  opacity: 1;
+}
+
+.confirm-backdrop:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.confirm-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  --auth-wipe-ms: 200ms;
+  padding: 22px 24px 20px;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 40px rgba(24, 29, 38, 0.14);
+}
+
+.confirm-dialog.is-entering {
+  animation: confirm-dialog-in 0.22s ease both;
+}
+
+.confirm-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.confirm-body {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.confirm-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-lg);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.12s ease, opacity 0.12s ease;
+}
+
+.confirm-btn .auth-wipe-slot {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirm-btn-cancel {
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.confirm-btn-cancel:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+.confirm-btn-danger {
+  border: none;
+  background: var(--danger);
+  color: var(--on-primary);
+}
+
+.confirm-btn-danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+@keyframes confirm-root-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes confirm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog.is-entering {
+    animation: none;
+  }
 }

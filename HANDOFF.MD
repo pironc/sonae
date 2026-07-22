@@ -19,6 +19,7 @@ Instead of relying on regional city-level weather reports, which average atmosph
 * **Mapping Interface:** React, TypeScript, and MapLibre GL JS with a [MapTiler Cloud Outdoor v2](https://www.maptiler.com/) basemap (`frontend/src/mapConfig.ts`). No self-hosted vector tiles, Martin, or local terrain-tile pipeline.
 * **Primary Data Sources:** The configured routing provider (built from OpenStreetMap data on their end), Open-Meteo for elevation/weather, MapTiler Cloud for map rendering, plus Overpass + Nominatim for chat-time OSM access discovery and place geocoding (no curated trail gazetteer).
 * **Inference Layer:** Provider-agnostic. A local model served via [Ollama](https://ollama.com) is the default (runs on the same machine, or on a separate box on the local network by pointing `OLLAMA_BASE_URL` at it). Anthropic Claude, OpenAI, and Gemini are supported as drop-in alternatives behind the same interface, selected via `LLM_PROVIDER`.
+* **Auth:** Session-cookie accounts (Postgres) under `/api/auth` — email/password register & login, optional Google OAuth link/unlink, password set/change. Landing host vs `app.*` product host (`frontend/src/hosts.ts`); product chrome is `AppShell` (persistent Map / Profile tabs; map pane stays mounted across switches).
 
 ---
 
@@ -74,7 +75,7 @@ never a hard-coded trail gazetteer:
 | Access | Discovery | Ctx keys |
 |--------|-----------|----------|
 | Car | Named parkings + drive time from town; coloured approach picker | `trailheads=` |
-| Taxi / flexible end | Trailheads, path∩road junctions, `route=hiking` relations | `hiking_routes=`, `route_pairs=`, `dropoffs=` |
+| Taxi / flexible end | Trailheads, parkings, huts, `route=hiking` relation corridors (full member-way geometry) → geometry-first `RouteCandidate`s | `candidates=` (primary), `dropoffs=`, `hiking_routes=`, `route_pairs=` (legacy fallback) |
 
 Measured drafts are critiqued for distance/gain budgets and **trail vs road share**
 (Valhalla `trace_attributes`). Low trail share or absurd length → quiet revise or
@@ -153,15 +154,21 @@ and always sends `hiking`; `trail_running` remains valid at the API level).
   "elevation_gain_m": 743.0,
   "elevation_loss_m": 733.0,
   "waypoints": [[42.69, -0.11], [42.82, 0.12]],
-  "waypoint_path_indices": [0, 155]
+  "waypoint_path_indices": [0, 155],
+  "elevation_profile": [
+    { "distance_km": 0.0, "elevation_m": 1120.0, "surface": "trail" },
+    { "distance_km": 14.2, "elevation_m": 1130.0, "surface": "road" }
+  ]
 }
 ```
 
 `geometry` uses GeoJSON `[lon, lat]` coordinates; `path` uses the app's `[lat, lon]`
 convention for `/api/route/chat`. `elevation_gain_m`/`elevation_loss_m` are a
-best-effort Open-Meteo elevation sampling of the route (≤250 evenly-spaced points, one
+best-effort Open-Meteo elevation sampling of the route (≤100 evenly-spaced points, one
 batched call) and come back `null` if that lookup fails — elevation never fails the
-routing itself. `waypoints` are the input waypoints snapped onto the returned path
+routing itself. `elevation_profile` is the per-sample distance/elevation series (with
+trail/road `surface` attribution from Valhalla edge data) that backs the frontend
+terrain profile. `waypoints` are the input waypoints snapped onto the returned path
 (for marker placement), and `waypoint_path_indices` give each snapped waypoint's
 segment index into `path` so the client can truncate the route locally when trailing
 waypoints are removed (undo) without a recompute.
@@ -333,6 +340,38 @@ points discovered for the trip.
 }
 
 ```
+
+---
+
+## 5b. Auth & product chrome
+
+Accounts are **session cookies** (not JWTs), stored against Postgres users
+(`backend/app/auth/`). Primary routes under `/api/auth`:
+
+| Route | Role |
+| --- | --- |
+| `POST /register`, `POST /login`, `POST /logout`, `GET /me` | Session lifecycle |
+| `POST /password` | Set (Google-only users) or change password |
+| `POST /email` | Start email change — re-auths with current password, emails a signed expiring confirmation link to the *new* address (nothing mutated yet). Blocked when Google is linked. |
+| `POST /email/verify` | Apply the email change from the signed token (no session — token carries `user_id`+`new_email`, works on any device) |
+| `GET /google/login`, `/google/callback`, `/google/finish` | OAuth (optional; disabled if `GOOGLE_CLIENT_*` blank) |
+| `POST /google/link/start` | Password step-up: re-verifies current password and mints a short-lived signed link-intent token *before* any OAuth window opens (frontend `PasswordConfirmDialog` → popup) |
+| `POST /google/unlink` | Disconnect Google — requires `has_password` **and** a correct current-password step-up |
+
+`UserOut` includes `google_linked`, `has_password`, `google_oauth_enabled`. Campsite-style
+rule for OAuth: never trust client-invented identity; the server resolves Google subject
+→ user row.
+
+Frontend:
+
+* Root domain → static `Landing`; `app.*` → `AuthProvider` + `RequireAuth` + `AppShell`.
+* `AppNav`: Map (`/`) and Profile (`/account`) tabs. Profile page splits **Profile**
+  (identity) vs **Settings** (password + Google) via `?section=`; Sign out is
+  danger-styled and confirm-gated (`ConfirmDialog`).
+* Dual panes in `AppShell` crossfade Map↔Profile without remounting MapLibre.
+
+See `.env.example` for `COOKIE_*`, `SESSION_TTL_DAYS`, and `GOOGLE_*`. Local OAuth
+prefers `app.talos.localhost` + `COOKIE_DOMAIN=.talos.localhost` (see `CLAUDE.md`).
 
 ---
 

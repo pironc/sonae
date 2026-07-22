@@ -8,11 +8,8 @@ export default function RequireAuth({ children }: { children: ReactElement }) {
   const location = useLocation();
 
   if (loading) {
-    return (
-      <div className="auth-screen">
-        <div className="auth-loading">Loading…</div>
-      </div>
-    );
+    // Placeholder until an auth skeleton ships.
+    return <div className="auth-screen" />;
   }
 
   if (!user) {

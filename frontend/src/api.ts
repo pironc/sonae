@@ -81,6 +81,9 @@ export interface AuthUser {
   id: string;
   email: string;
   display_name: string | null;
+  google_linked?: boolean;
+  has_password?: boolean;
+  google_oauth_enabled?: boolean;
 }
 
 /** Carries the backend's machine-readable `detail` code (e.g. "account_exists",
@@ -141,4 +144,81 @@ export async function apiLogin(email: string, password: string): Promise<AuthUse
 
 export async function apiLogout(): Promise<void> {
   await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+}
+
+export async function apiSetPassword(
+  password: string,
+  currentPassword?: string | null,
+): Promise<AuthUser> {
+  const response = await fetch("/api/auth/password", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      password,
+      current_password: currentPassword ?? null,
+    }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export interface EmailChangeResult {
+  status: string;
+  email: string;
+  email_sent: boolean;
+}
+
+/** Starts an email change: the backend emails a confirmation link to the new
+ *  address. The email only changes once that link is opened (apiVerifyEmailChange). */
+export async function apiChangeEmail(
+  email: string,
+  currentPassword: string,
+): Promise<EmailChangeResult> {
+  const response = await fetch("/api/auth/email", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, current_password: currentPassword }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+/** Redeems the email-change confirmation link (no session required). */
+export async function apiVerifyEmailChange(
+  token: string,
+): Promise<{ status: string; email: string }> {
+  const response = await fetch("/api/auth/email/verify", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+/** Step-up gate for linking Google: verifies the current password and returns a
+ *  short-lived token the popup hands to /google/login. */
+export async function apiGoogleLinkStart(currentPassword: string): Promise<{ token: string }> {
+  const response = await fetch("/api/auth/google/link/start", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ current_password: currentPassword }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiUnlinkGoogle(currentPassword: string): Promise<AuthUser> {
+  const response = await fetch("/api/auth/google/unlink", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ current_password: currentPassword }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
 }

@@ -38,6 +38,7 @@ Un planificador de rutas de montaña que mapea trayectos geográficos con métri
 * **Análisis de Capas Atmosféricas:** Extrae las fracciones de nubosidad de niveles bajo y medio para predecir inversiones de nubes, niebla en el sendero y ventanas de visibilidad.
 * **Reducción de Muestreo Geométrico:** Implementa compresión de trayectos para optimizar las cargas de coordenadas espaciales y minimizar los límites de tasa de las API de terceros.
 * **Cumplimiento de Carga Útil Estructurada:** Cada turno del chat está ligado a un esquema (`ChatTurn`): una narrativa conversacional más un título de ruta opcional, una evaluación de riesgos, waypoints propuestos y sugerencias de campamento que el modelo rellena según lo requiera la conversación.
+* **Cuentas:** Inicio de sesión con correo/contraseña (Google opcional), pestaña Perfil para la identidad y Ajustes para contraseña y vincular/desvincular Google. Navegación superior Map / Profile; el mapa sigue activo al cambiar de pestaña.
 
 ## Arquitectura del Sistema
 
@@ -237,6 +238,8 @@ Consulta `.env.example` para la lista completa. Las esenciales:
 | `ORS_API_KEY` | Solo se usa cuando `ROUTING_PROVIDER=ors`. Registro gratuito, sin datos de pago. |
 | `LLM_PROVIDER` | `ollama` (por defecto), `anthropic`, `openai` o `gemini`. |
 | `ORS_BASE_URL` | Solo al apuntar a una instancia de ORS diferente (p. ej. autoalojada) en lugar de la API alojada. |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Ámbito de la cookie de sesión. Usa `.talos.localhost` con `./dev.sh` para compartir el login entre la landing y `app.*`. |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Google opcional. Déjalos en blanco para desactivar. La URI de redirección debe coincidir exactamente con Google Console. |
 
 ### Solución de problemas
 

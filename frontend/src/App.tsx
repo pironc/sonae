@@ -6,7 +6,6 @@ import DateRangePicker from "./DateRangePicker";
 import LogoMark from "./LogoMark";
 import { mapStyleUrl } from "./mapConfig";
 import TerrainProfile from "./TerrainProfile";
-import AuthMenu from "./auth/AuthMenu";
 import type {
   ApproachOption,
   ChatMessage,
@@ -2573,12 +2572,6 @@ export default function App() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <header className="sidebar-header">
-          <LogoMark />
-          <h1>Talos</h1>
-          <AuthMenu />
-        </header>
-
         <section className="panel-section">
           <h2>Route</h2>
           <p className="hint">

@@ -7,8 +7,8 @@ function initial(user: AuthUser): string {
   return base.trim().charAt(0).toUpperCase() || "?";
 }
 
-/** Sits at the right of the sidebar header: "Sign in" when logged out, an
- *  avatar linking to the account page when logged in. */
+/** Account control for the product nav: "Sign in" when logged out, avatar
+ *  linking to Profile when logged in. */
 export default function AuthMenu() {
   const { user, loading } = useAuth();
   if (loading) return null;

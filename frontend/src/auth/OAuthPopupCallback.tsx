@@ -1,0 +1,43 @@
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+
+/** Finisher page for the Google-link **popup**. The OAuth round-trip lands here
+ *  (session cookie already set); we report the outcome to the opener via
+ *  postMessage and close. If there's no opener (e.g. the popup was blocked and
+ *  this loaded in the main tab), fall back to navigating to the account page. */
+export default function OAuthPopupCallback() {
+  const [params] = useSearchParams();
+
+  useEffect(() => {
+    const error = params.get("error");
+    const message = { type: "talos-oauth-link", ok: !error, error: error || null };
+    // Same-origin only: this page is served from the app origin, and AccountPage
+    // verifies event.origin against its own origin.
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.postMessage(message, window.location.origin);
+      } catch {
+        /* opener gone / cross-origin — fall through to close */
+      }
+      window.close();
+      return;
+    }
+    // No opener: not a popup. Send the user back to settings with the outcome.
+    const to = error
+      ? `/account?section=settings&error=${encodeURIComponent(error)}`
+      : "/account?section=settings";
+    window.location.replace(to);
+  }, [params]);
+
+  return (
+    <div className="auth-screen">
+      <div className="auth-card">
+        <h2 className="auth-title">Finishing up…</h2>
+        <p className="auth-sub verify-email-row">
+          <span className="btn-spinner" aria-hidden="true" />
+          <span>You can close this window.</span>
+        </p>
+      </div>
+    </div>
+  );
+}
