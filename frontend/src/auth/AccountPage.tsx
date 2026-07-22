@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
+import Spinner from "../Spinner";
 
 export default function AccountPage() {
   const { user, logout } = useAuth();
@@ -39,7 +40,14 @@ export default function AccountPage() {
         </dl>
 
         <button type="button" className="auth-submit" onClick={onLogout} disabled={busy}>
-          {busy ? "Logging out…" : "Log out"}
+          {busy ? (
+            <>
+              <Spinner />
+              Logging out…
+            </>
+          ) : (
+            "Log out"
+          )}
         </button>
 
         <p className="auth-alt">

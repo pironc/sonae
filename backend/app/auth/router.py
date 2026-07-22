@@ -8,11 +8,15 @@ ownership").
 
 from __future__ import annotations
 
+import logging
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import service
+from app.auth import google, service
 from app.auth.deps import get_current_user
 from app.config import get_settings
 from app.db.models import User
@@ -59,7 +63,19 @@ def _set_session_cookie(response: Response, token: str) -> None:
         httponly=True,
         secure=settings.cookie_secure,
         samesite=settings.cookie_samesite,
-        domain=settings.cookie_domain,
+        domain=settings.cookie_domain or None,
+        path="/",
+    )
+    # Client-readable presence hint (NOT the session) so the static landing can
+    # link straight to /login when logged out, avoiding a needless bounce.
+    response.set_cookie(
+        key=settings.auth_hint_cookie_name,
+        value="1",
+        max_age=settings.session_ttl_days * 24 * 3600,
+        httponly=False,
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+        domain=settings.cookie_domain or None,
         path="/",
     )
 
@@ -67,7 +83,12 @@ def _set_session_cookie(response: Response, token: str) -> None:
 def _clear_session_cookie(response: Response) -> None:
     response.delete_cookie(
         key=settings.session_cookie_name,
-        domain=settings.cookie_domain,
+        domain=settings.cookie_domain or None,
+        path="/",
+    )
+    response.delete_cookie(
+        key=settings.auth_hint_cookie_name,
+        domain=settings.cookie_domain or None,
         path="/",
     )
 
@@ -129,3 +150,72 @@ async def logout(
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)) -> UserOut:
     return UserOut.from_user(user)
+
+
+logger = logging.getLogger("uvicorn.error")
+
+
+def _app_base_url() -> str:
+    """The app's origin, derived from the configured OAuth callback URL."""
+    marker = "/api/auth/google/callback"
+    uri = settings.google_redirect_uri
+    return uri[: -len(marker)] if uri.endswith(marker) else uri
+
+
+@router.get("/google/login")
+async def google_login() -> RedirectResponse:
+    if not google.is_configured():
+        raise HTTPException(status_code=503, detail="google_oauth_not_configured")
+    state = secrets.token_urlsafe(24)
+    response = RedirectResponse(google.authorize_url(state))
+    # Short-lived state cookie -> CSRF protection checked on the callback.
+    response.set_cookie(
+        "g_oauth_state",
+        state,
+        max_age=600,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+        domain=settings.cookie_domain or None,
+        path="/",
+    )
+    return response
+
+
+@router.get("/google/callback")
+async def google_callback(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+) -> RedirectResponse:
+    app_base = _app_base_url()
+    if error or not code or not state:
+        return RedirectResponse(f"{app_base}/login?error=google")
+    if state != request.cookies.get("g_oauth_state"):
+        return RedirectResponse(f"{app_base}/login?error=google_state")
+
+    try:
+        token = await google.exchange_code(code)
+        userinfo = await google.fetch_userinfo(token["access_token"])
+    except Exception:  # noqa: BLE001 -- any provider error -> friendly redirect
+        logger.exception("Google OAuth exchange failed")
+        return RedirectResponse(f"{app_base}/login?error=google")
+
+    email = userinfo.get("email")
+    # Only link/create on a Google-verified email -- prevents attaching a Google
+    # login to someone else's existing (password) account.
+    if not email or not userinfo.get("email_verified"):
+        return RedirectResponse(f"{app_base}/login?error=google_email")
+
+    user = await service.upsert_google_user(db, userinfo["sub"], email, userinfo.get("name"))
+    session_token, _ = await service.create_session(
+        db, user.id, request.headers.get("user-agent"), _client_ip(request)
+    )
+    await db.commit()
+
+    response = RedirectResponse(f"{app_base}/")
+    _set_session_cookie(response, session_token)
+    response.delete_cookie("g_oauth_state", domain=settings.cookie_domain or None, path="/")
+    return response

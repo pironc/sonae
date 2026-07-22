@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     # replayed as a live session). DB-backed on purpose -- it keeps the app
     # tier stateless so it can scale horizontally behind the proxy.
     session_cookie_name: str = "talos_session"
+    # Non-HttpOnly presence hint (value "1") set beside the session so the static
+    # landing can choose "open the app" vs "go to /login" without a round-trip.
+    # Not a credential -- the app gate always re-verifies the real session.
+    auth_hint_cookie_name: str = "talos_auth"
     session_ttl_days: int = 30
     # Secure=True requires HTTPS -- keep False for localhost http dev, flip on
     # in prod. SameSite=lax is fine when the app and API share an origin

@@ -7,6 +7,7 @@ pre-existing user -- the account-linking path).
 
 from __future__ import annotations
 
+import random
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -23,6 +24,25 @@ settings = get_settings()
 
 def normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+_NAME_ADJECTIVES = [
+    "Alpine", "Swift", "Rugged", "Lofty", "Bold", "Quiet", "Wild", "Sunlit",
+    "Misty", "Nimble", "Hardy", "Windswept", "Granite", "Amber", "Northern", "Lone",
+]
+_NAME_ANIMALS = [
+    "Marmot", "Ibex", "Chamois", "Eagle", "Falcon", "Ptarmigan", "Pika", "Lynx",
+    "Fox", "Griffon", "Hare", "Owl", "Raven", "Stag", "Wolf", "Bear",
+]
+
+
+def generate_display_name() -> str:
+    """A friendly default handle (e.g. "Alpine Marmot 482") for users who sign up
+    without choosing a name -- they can change it later on the account page."""
+    return (
+        f"{random.choice(_NAME_ADJECTIVES)} "
+        f"{random.choice(_NAME_ANIMALS)} {random.randint(100, 999)}"
+    )
 
 
 async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
@@ -53,7 +73,7 @@ async def create_user_with_password(
 ) -> User:
     email = normalize_email(email)
     user = User(email=email)
-    user.profile = Profile(display_name=display_name)
+    user.profile = Profile(display_name=display_name or generate_display_name())
     user.identities = [
         AuthIdentity(
             provider=AuthProvider.password,
@@ -124,3 +144,48 @@ async def revoke_session(db: AsyncSession, token: str | None) -> None:
     session = result.scalar_one_or_none()
     if session is not None and session.revoked_at is None:
         session.revoked_at = datetime.now(timezone.utc)
+
+
+async def get_google_identity(db: AsyncSession, subject: str) -> AuthIdentity | None:
+    result = await db.execute(
+        select(AuthIdentity).where(
+            AuthIdentity.provider == AuthProvider.google,
+            AuthIdentity.provider_subject == subject,
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def upsert_google_user(
+    db: AsyncSession, subject: str, email: str, name: str | None = None
+) -> User:
+    """Resolve a Google login to a user -- the account-linking path.
+
+    If we've seen this Google `sub` before, return its user. Otherwise link the
+    Google identity to an existing account with the same email (the caller must
+    have confirmed the Google email is verified), or create a new user.
+    """
+    email = normalize_email(email)
+
+    identity = await get_google_identity(db, subject)
+    if identity is not None:
+        return await get_user_by_id(db, identity.user_id)
+
+    user = await get_user_by_email(db, email)
+    if user is None:
+        user = User(email=email)
+        user.profile = Profile(display_name=name or generate_display_name())
+        db.add(user)
+        await db.flush()
+
+    db.add(
+        AuthIdentity(
+            user_id=user.id,
+            provider=AuthProvider.google,
+            provider_subject=subject,
+            email=email,
+            email_verified=True,
+        )
+    )
+    await db.flush()
+    return user

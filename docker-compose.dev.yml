@@ -16,6 +16,11 @@ services:
     environment:
       # Docker Desktop bind mounts don't always propagate FS events.
       WATCHFILES_FORCE_POLLING: "true"
+      # Local subdomains (Talos-branded, zero /etc/hosts setup): landing at
+      # http://talos.localhost:8080, app at http://app.talos.localhost:8080.
+      # Chromium resolves *.localhost to 127.0.0.1 automatically. The
+      # .talos.localhost cookie is shared across both (mirrors .yourdomain.com).
+      COOKIE_DOMAIN: .talos.localhost
     command:
       [
         "uvicorn",

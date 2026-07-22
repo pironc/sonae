@@ -68,7 +68,14 @@ services:
       # Session cookie. Behind HTTPS in prod set COOKIE_SECURE=true; set
       # COOKIE_DOMAIN=.yourdomain.com for cross-subdomain (landing + app) SSO.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      # Google OAuth (Sign in with Google). Leave blank to disable the button's
+      # backend (it returns 503 until configured). REDIRECT_URI must match the
+      # authorized redirect URI registered in Google Cloud Console.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/api/auth/google/callback}
     ports:
       - "8000:8000"
     healthcheck:

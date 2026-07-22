@@ -4,14 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Talos</title>
-    <!-- Inter Display: the DESIGN-airtable system's recommended open-source
-         substitute for Haas Grotesk. Falls back to system-ui if unavailable. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Inter (self-hosted, variable + optical-size axis). Preloaded so it's
+         ready at first paint -- no external fetch, no font-swap flash. -->
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>
