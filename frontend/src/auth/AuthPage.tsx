@@ -378,6 +378,7 @@ export default function AuthPage() {
                 if (invalid.email && !emailBad(value)) clearFieldInvalid("email");
               }}
               autoComplete="username"
+              placeholder="example@mail.com"
               aria-invalid={invalid.email || undefined}
               aria-describedby={invalid.email && error ? "auth-banner-error" : undefined}
               required

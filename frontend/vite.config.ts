@@ -12,7 +12,23 @@ export default defineConfig({
     // Docker Compose maps this to the backend service; native `npm run dev`
     // falls back to the local uvicorn on :8000.
     proxy: {
-      "/api": process.env.VITE_API_PROXY || "http://localhost:8000",
+      "/api": {
+        target: process.env.VITE_API_PROXY || "http://localhost:8000",
+        // Keep the browser Host (e.g. localhost:8080 / app.talos.localhost:8080).
+        // changeOrigin would rewrite it to `backend:8000` and break Google OAuth
+        // host checks / CSRF cookie scoping.
+        changeOrigin: false,
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq, req) => {
+            const host = req.headers.host;
+            if (host) {
+              proxyReq.setHeader("X-Forwarded-Host", host);
+            }
+            const proto = req.headers["x-forwarded-proto"] || "http";
+            proxyReq.setHeader("X-Forwarded-Proto", String(proto));
+          });
+        },
+      },
     },
   },
 });
