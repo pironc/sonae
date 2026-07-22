@@ -214,9 +214,17 @@ continue the conversation. Every turn is answered with the same structured shape
       "arrival_hours": 3.2,
       "arrival_iso": "2026-07-18T11:12:00Z"
     }
-  ]
+  ],
+  "suggested_waypoints": [[42.32, 2.10], [42.40, 2.16]],
+  "approach_options": []
 }
 ```
+
+`suggested_waypoints` are place-name/candidate-derived `[lat, lon]` vias returned by a
+chat-planning turn so the frontend can redraw a real route via `/route/plan` (they
+become a fresh undo baseline); `approach_options` are the coloured car town→parking
+approaches offered before a loop is proposed. Both are absent/empty on a plain
+route-analysis turn.
 
 `message.content` is the assistant's narrative (the main chat bubble). `route_title`
 (the arrow-joined "title" bubble) and `assessment` are populated on the first turn and
@@ -277,12 +285,16 @@ see `backend/app/inference/base.py`. The logical fields are:
 
 The model is strictly bounded via Pydantic output schemas (`ChatTurn`) on **every** turn,
 eliminating unvalidated regex/string-splitting. `narrative` is the only always-present
-field; `route_title`, `assessment`, `proposed_waypoints`, and `campsites` are optional and
-populated by the model as the conversation warrants (see `backend/app/models/schemas.py`).
+field; `route_title`, `assessment`, `proposed_waypoints`, `chosen_route_id`, and
+`campsites` are optional and populated by the model as the conversation warrants (see
+`backend/app/models/schemas.py`).
 Campsites are emitted as `checkpoint_index` references — the backend resolves them to real
 coordinates (`ResolvedCampsite`) before returning; the model never emits lat/lon.
 Proposed waypoints are place names only; the backend geocodes and may snap to OSM access
-points discovered for the trip.
+points discovered for the trip. `chosen_route_id` is the alternative to name-proposal for
+taxi/flexible-end planning: instead of inventing place names, the model **selects** one of
+the geometry-first `RouteCandidate`s offered in the `candidates=` context, and the backend
+resolves the pick straight to `suggested_waypoints` (no geocode round-trip).
 
 ```json
 {
@@ -295,6 +307,15 @@ points discovered for the trip.
     "route_title": {
       "type": ["string", "null"],
       "description": "Arrow-joined route summary for the 'title' bubble (first turn)."
+    },
+    "proposed_waypoints": {
+      "type": ["array", "null"],
+      "items": { "type": "string" },
+      "description": "Place names only (no coordinates) for a planning turn; backend geocodes + snaps to OSM access points."
+    },
+    "chosen_route_id": {
+      "type": ["string", "null"],
+      "description": "Id of a candidate from the `candidates=` context the model selected instead of naming waypoints (taxi/flexible-end planning)."
     },
     "campsites": {
       "type": "array",

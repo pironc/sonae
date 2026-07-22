@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     # with app.domain.com (cross-subdomain SSO). None => host-only cookie (dev).
     cookie_domain: str | None = None
 
-    # --- Google OAuth (later phase; placeholders so config is stable now) ---
+    # --- Google OAuth (leave blank to disable; the sign-in button then 503s) ---
     google_client_id: str | None = None
     google_client_secret: str | None = None
     google_redirect_uri: str = "http://localhost:5173/api/auth/google/callback"

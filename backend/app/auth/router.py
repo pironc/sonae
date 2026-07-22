@@ -1,8 +1,8 @@
-"""/api/auth endpoints: register, login, logout, me.
+"""/api/auth endpoints: register, login, logout, me, password, email change, and
+Google OAuth (login/callback/finish, link-start, unlink).
 
-Google OAuth + account-linking land in a later phase; the 409 on an existing
-email here is the hook the frontend uses to route into "log in instead" (and,
-once OAuth exists, "you signed up with Google -- set a password after proving
+The 409 on an existing email here is the hook the frontend uses to route into
+"log in instead" (and "you signed up with Google -- set a password after proving
 ownership").
 """
 
@@ -725,8 +725,9 @@ async def google_callback(
     if link_cookie:
         # LINK path -- attaching Google to an existing account. Requires a valid,
         # password step-up'd token (minted by /google/link/start); a bare
-        # session is not enough. The Google email may differ from the account
-        # email (link_google_to_user allows it).
+        # session is not enough. Adopts Google's verified email as the account
+        # email (`link_google_to_user`); fails with email_taken if another user
+        # already owns that address.
         link_user_id = _verify_link_intent(link_cookie)
         link_user = None
         if link_user_id is not None:

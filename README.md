@@ -280,7 +280,10 @@ cd talos
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env  # edit as needed
+cp ../.env.example .env  # settings load ./.env relative to backend/, so copy it here
+# Running Ollama natively (no Docker)? The default OLLAMA_BASE_URL points at the
+# Docker `ollama` service hostname, which won't resolve here — set it to localhost:
+echo "OLLAMA_BASE_URL=http://localhost:11434" >> .env
 uvicorn app.main:app --reload
 ```
 

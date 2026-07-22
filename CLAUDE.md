@@ -359,9 +359,11 @@ popup runs OAuth and lands on the public `/oauth/callback` route
 (`OAuthPopupCallback`), which `postMessage`s the outcome (same-origin checked) to
 the opener and closes; `AccountPage` refreshes to show "Connected" live. Linking
 **requires** that token — `google/login` no longer auto-mints a link-intent from a bare
-session, so a live session alone can't attach an identity (step-up). The Google email
-**may differ** from the account email (`link_google_to_user` allows it; safety = verified
-Google email + `google_taken` guard + the password step-up). Unlinking is also
+session, so a live session alone can't attach an identity (step-up). Linking **adopts
+Google's verified email** as the account email (`link_google_to_user` updates `User.email`
++ the password identity's `provider_subject`); if another Talos user already owns that
+address the link fails with `email_taken`. Safety = verified Google email +
+`google_taken` / `email_taken` guards + the password step-up. Unlinking is also
 step-up'd: `POST /google/unlink` takes the current password (`PasswordConfirmDialog`),
 and requires the account to keep a password so it's never OAuth-only with no recovery.
 `_safe_return_to` allows localhost/*.localhost **and the app's own host** so the popup

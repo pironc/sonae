@@ -5,6 +5,7 @@ import ConfirmDialog from "../ConfirmDialog";
 import PasswordConfirmDialog from "../PasswordConfirmDialog";
 import PasswordDialog from "../PasswordDialog";
 import EmailDialog from "../EmailDialog";
+import openCenteredPopup from "./openCenteredPopup";
 import WipeCopy from "../WipeCopy";
 import { useAuth } from "./AuthContext";
 
@@ -16,6 +17,7 @@ const LINK_ERRORS: Record<string, string> = {
   google_email: "Google didn't return a verified email.",
   link_expired: "That link request expired — try again.",
   google_taken: "That Google account is already linked to another Talos user.",
+  email_taken: "That Google email is already used by another Talos account.",
 };
 
 /** How long the Password-row "Updated" / Email-row "Link sent" flash stays. */
@@ -152,11 +154,7 @@ export default function AccountPage() {
     const url = `${window.location.origin}/api/auth/google/login?return_to=${encodeURIComponent(
       returnTo,
     )}&link=${encodeURIComponent(token)}`;
-    const popup = window.open(
-      url,
-      "talos-google-link",
-      "width=520,height=640,menubar=no,toolbar=no",
-    );
+    const popup = openCenteredPopup(url, "talos-google-link");
     if (!popup || popup.closed) {
       window.location.href = url;
     }

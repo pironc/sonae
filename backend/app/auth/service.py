@@ -1,8 +1,8 @@
 """Auth data operations: users, password identities, and sessions.
 
-Kept separate from the router so the same logic is reusable by the coming
-Google-OAuth flow (which will add a `google` AuthIdentity to a possibly
-pre-existing user -- the account-linking path).
+Kept separate from the router so the same logic is reused by the Google-OAuth
+flow (which adds a `google` AuthIdentity to a possibly pre-existing user -- the
+account-linking path).
 """
 
 from __future__ import annotations
@@ -310,11 +310,12 @@ async def link_google_to_user(
 ) -> User:
     """Attach a Google identity to the currently signed-in account.
 
-    The Google email may differ from the account email -- the identity stores
-    its own (Google-verified) address, and the account keeps its own. Safety
-    comes from three places: the caller must have proven the Google email is
-    verified, the linking action is password step-up'd, and a Google `sub`
-    already tied to *another* Talos user is rejected (`google_taken`).
+    Adopts Google's verified email as the account email (and keeps the password
+    identity's `provider_subject` in sync). That matches the Settings copy —
+    once linked, the address is managed by Google and can't be edited until
+    unlink. Safety: Google email must be verified (caller), linking is password
+    step-up'd, a Google `sub` already on another user is `google_taken`, and a
+    Google email already owned by another Talos user is `email_taken`.
     """
     email = normalize_email(email)
 
@@ -326,6 +327,17 @@ async def link_google_to_user(
 
     if await user_has_google(db, user.id):
         return user
+
+    if email != normalize_email(user.email):
+        taken = await get_user_by_email(db, email)
+        if taken is not None and taken.id != user.id:
+            raise GoogleLinkError("email_taken")
+        user.email = email
+        identity_pw = await get_password_identity(db, user.id)
+        if identity_pw is not None:
+            identity_pw.email = email
+            identity_pw.provider_subject = email
+            identity_pw.email_verified = True
 
     db.add(
         AuthIdentity(

@@ -192,7 +192,9 @@ actually exists, and omit rows/sections that don't apply rather than fabricating
   Gemini — with a single structured-output `ChatTurn` schema.
 - **Routing layer:** pluggable `RoutingProvider` — Valhalla (default, hosted FOSSGIS) / ORS.
 - **External data:** Open-Meteo (elevation + forecast), OSM/Overpass (access discovery),
-  Nominatim (geocoding). **No PostgreSQL, no Redis, no message queue** — do not claim them.
+  Nominatim (geocoding).
+- **Persistence:** PostgreSQL backs accounts/sessions (`/api/auth`, session cookies).
+  **No Redis, no message queue** — do not claim those.
 - **Caching:** in-process TTL caches (e.g. Overpass 3 h TTL), *not* Redis. Describe honestly.
 - **DevOps:** Docker Compose (`deploy.sh` / `dev.sh`), Ollama model bootstrap ordering. No CI/CD
   or cloud deploy is configured — mark those as roadmap, not existing.
