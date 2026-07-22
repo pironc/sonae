@@ -171,11 +171,52 @@ body,
   border-bottom: 1px solid var(--hairline);
 }
 
-.sidebar-header .logo-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  background: var(--ink);
+/* Talos mark — ~16×16 ink SVG; morphs square ↔ circle (6.75s loop:
+   3s hold, 0.375s morph). Light settle only as each morph ends. */
+.logo-dot {
+  width: 16px;
+  height: 16px;
+  color: var(--ink);
+  display: block;
+  flex-shrink: 0;
+  transform-origin: center;
+}
+
+.logo-dot-jelly {
+  animation: logo-mark-jelly 6.75s linear infinite;
+}
+
+/* Morph windows end at 50% and 100%; settle only in the last beat of each. */
+@keyframes logo-mark-jelly {
+  0%,
+  48% {
+    transform: scale(1, 1);
+  }
+  48.9% {
+    transform: scale(1.04, 0.96);
+  }
+  49.5% {
+    transform: scale(0.98, 1.025);
+  }
+  50%,
+  97.5% {
+    transform: scale(1, 1);
+  }
+  98.4% {
+    transform: scale(0.96, 1.04);
+  }
+  99.1% {
+    transform: scale(1.02, 0.985);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-dot-jelly {
+    animation: none;
+  }
 }
 
 .sidebar-header h1 {
@@ -1876,6 +1917,7 @@ button:disabled {
   height: 100%;
   width: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   background: var(--surface-soft);
@@ -1885,27 +1927,28 @@ button:disabled {
 
 .auth-card {
   width: 100%;
-  max-width: 380px;
+  max-width: 440px;
   background: var(--canvas);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
-  padding: 28px;
+  padding: 26px 28px;
   display: flex;
   flex-direction: column;
+  /* Shared wipe duration — every line finishes together regardless of text length. */
+  --auth-wipe-ms: 200ms;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .auth-card-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 22px;
-}
-
-.auth-card-header .logo-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  background: var(--ink);
+  margin-bottom: 16px;
 }
 
 .auth-card-header h1 {
@@ -1927,20 +1970,64 @@ button:disabled {
 .auth-sub {
   font-size: 14px;
   color: var(--muted);
-  margin: 0 0 22px;
+  margin: 0 0 18px;
+}
+
+/* Clip wipe on a full-width slot so short labels ("Sign in") and long lines
+   share the same --auth-wipe-ms clock — wipe % is relative to slot, not glyphs. */
+.auth-wipe-slot {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+
+.auth-submit .auth-wipe-slot {
+  display: inline-block;
+  width: 100%;
+  vertical-align: middle;
+}
+
+.auth-wipe {
+  display: block;
+  width: 100%;
+  margin: 0; /* reset h2/p UA margins — title styles live on the slot */
+  animation: auth-wipe-in var(--auth-wipe-ms, 200ms) ease-out both;
+}
+
+.auth-submit .auth-wipe {
+  text-align: center;
+}
+
+@keyframes auth-wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-wipe {
+    animation: none;
+  }
 }
 
 .auth-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .auth-field span {
   font-size: 13px;
   font-weight: 500;
   color: var(--body);
+}
+
+.auth-field .auth-required {
+  color: var(--danger);
 }
 
 .auth-field input {
@@ -1953,6 +2040,10 @@ button:disabled {
   font-size: 14px;
   font-family: inherit;
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.auth-field input::placeholder {
+  color: var(--faint);
 }
 
 /* Clean, custom focus: darkened ink border + soft ink halo -- no offset
@@ -2014,7 +2105,7 @@ button:disabled {
 .auth-alt {
   font-size: 13px;
   color: var(--muted);
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   text-align: center;
 }
 
@@ -2027,19 +2118,74 @@ button:disabled {
   text-decoration: underline;
 }
 
+.auth-error-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.15s ease;
+}
+
+.auth-error-slot.is-open {
+  grid-template-rows: 1fr;
+}
+
+.auth-error-slot-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 .auth-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   background: var(--danger-tint);
   border: 1px solid var(--danger-border);
   color: var(--danger);
   border-radius: var(--radius-md);
-  padding: 10px 12px;
+  padding: 8px 12px;
   font-size: 13px;
-  margin-bottom: 16px;
+  line-height: 1.35;
+  margin-bottom: 0;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    margin-bottom 0.15s ease;
+}
+
+.auth-error-icon {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.auth-error-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-error-slot.is-open .auth-error {
+  opacity: 1;
+  margin-bottom: 12px;
+}
+
+.auth-error:empty {
+  padding: 0;
+  border-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-error-slot,
+  .auth-error {
+    transition: none;
+  }
 }
 
 .auth-loading {
   font-size: 14px;
   color: var(--muted);
+}
+
+/* Account page has no subtitle — fold the old auth-sub gap into the title. */
+.account-title {
+  margin-bottom: 22px;
 }
 
 .account-list {
@@ -2093,13 +2239,6 @@ button:disabled {
   font-size: 18px;
   font-weight: 500;
   color: var(--ink);
-}
-
-.landing-brand .logo-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  background: var(--ink);
 }
 
 .landing-brand.small {
@@ -2269,7 +2408,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 18px 0;
+  margin: 14px 0;
   color: var(--faint);
   font-size: 11px;
   letter-spacing: 0.08em;

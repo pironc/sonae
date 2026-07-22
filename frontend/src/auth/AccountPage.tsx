@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import Spinner from "../Spinner";
+import LogoMark from "../LogoMark";
 
 export default function AccountPage() {
   const { user, logout } = useAuth();
@@ -22,11 +23,10 @@ export default function AccountPage() {
     <div className="auth-screen">
       <div className="auth-card">
         <header className="auth-card-header">
-          <span className="logo-dot" />
+          <LogoMark />
           <h1>Talos</h1>
         </header>
-        <h2 className="auth-title">Your account</h2>
-        <p className="auth-sub">You're signed in.</p>
+        <h2 className="auth-title account-title">Your account</h2>
 
         <dl className="account-list">
           <div>

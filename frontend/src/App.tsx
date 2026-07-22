@@ -3,6 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { planRoute, sendChatMessage } from "./api";
 import DateRangePicker from "./DateRangePicker";
+import LogoMark from "./LogoMark";
 import { mapStyleUrl } from "./mapConfig";
 import TerrainProfile from "./TerrainProfile";
 import AuthMenu from "./auth/AuthMenu";
@@ -2573,7 +2574,7 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <header className="sidebar-header">
-          <span className="logo-dot" />
+          <LogoMark />
           <h1>Talos</h1>
           <AuthMenu />
         </header>
@@ -2763,7 +2764,7 @@ export default function App() {
 
           <div className="chat-shell-ui" aria-hidden={!chatOpen}>
             <header className="chat-panel-header">
-              <span className="logo-dot" />
+              <LogoMark />
               <span className="chat-panel-title">Talos</span>
               <button
                 type="button"

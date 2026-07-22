@@ -4,18 +4,19 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import App from "./App";
 import Landing from "./Landing";
 import AccountPage from "./auth/AccountPage";
+import AuthPage from "./auth/AuthPage";
 import { AuthProvider } from "./auth/AuthContext";
-import LoginPage from "./auth/LoginPage";
-import RegisterPage from "./auth/RegisterPage";
 import RequireAuth from "./auth/RequireAuth";
 import { isAppHost } from "./hosts";
 import "./styles.css";
 
 // route.com -> landing; app.route.com -> the app + auth routes.
+// /login and /register both render AuthPage so React reconciles (no remount)
+// and the card shell stays mounted while mode copy morphs.
 const appRoutes = (
   <Routes>
-    <Route path="/login" element={<LoginPage />} />
-    <Route path="/register" element={<RegisterPage />} />
+    <Route path="/login" element={<AuthPage />} />
+    <Route path="/register" element={<AuthPage />} />
     <Route
       path="/account"
       element={

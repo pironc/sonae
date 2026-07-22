@@ -37,11 +37,11 @@ _NAME_ANIMALS = [
 
 
 def generate_display_name() -> str:
-    """A friendly default handle (e.g. "Alpine Marmot 482") for users who sign up
+    """A friendly default handle (e.g. "AlpineMarmot482") for users who sign up
     without choosing a name -- they can change it later on the account page."""
     return (
-        f"{random.choice(_NAME_ADJECTIVES)} "
-        f"{random.choice(_NAME_ANIMALS)} {random.randint(100, 999)}"
+        f"{random.choice(_NAME_ADJECTIVES)}"
+        f"{random.choice(_NAME_ANIMALS)}{random.randint(100, 999)}"
     )
 
 

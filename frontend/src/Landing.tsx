@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { appOrigin, hasAuthHint } from "./hosts";
+import LogoMark from "./LogoMark";
 
 // The landing is intentionally STATIC — no auth state, no session check, so it
 // never changes after load. It's just a marketing page with a link into the
@@ -59,7 +60,7 @@ export default function Landing() {
     <div className="landing">
       <header className="landing-nav">
         <div className="landing-brand">
-          <span className="logo-dot" />
+          <LogoMark />
           <span>Talos</span>
         </div>
         <nav className="landing-nav-actions">
@@ -90,7 +91,7 @@ export default function Landing() {
 
       <footer className="landing-footer">
         <span className="landing-brand small">
-          <span className="logo-dot" />
+          <LogoMark />
           Talos
         </span>
         <span>Plan smarter. Hike safer.</span>
