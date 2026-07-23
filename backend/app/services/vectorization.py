@@ -129,9 +129,17 @@ def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(h))
 
 
+# Tobler's classic curve is unloaded walking. Talos targets overnight mountain
+# hiking with a light kit (tent + sleeping bag class, about 5–8 kg): scale the
+# Tobler speed down so map "Est. moving time" and chat timelines match that
+# loaded pace. Breaks / altitude fatigue are still not included.
+OVERNIGHT_PACK_SPEED_FACTOR = 0.80
+
+
 def _tobler_speed_kmh(slope: float) -> float:
-    """Tobler's hiking function: on-path walking speed as a function of slope (rise/run)."""
-    return 6.0 * math.exp(-3.5 * abs(slope + 0.05))
+    """On-path walking speed (km/h) vs slope (rise/run), overnight-pack adjusted."""
+    unloaded = 6.0 * math.exp(-3.5 * abs(slope + 0.05))
+    return unloaded * OVERNIGHT_PACK_SPEED_FACTOR
 
 
 def _segment_time_hours(distance_km: float, elevation_delta_m: float) -> float:
@@ -139,6 +147,27 @@ def _segment_time_hours(distance_km: float, elevation_delta_m: float) -> float:
         return 0.0
     slope = (elevation_delta_m / 1000.0) / distance_km
     return distance_km / _tobler_speed_kmh(slope)
+
+
+def hiking_duration_hours(
+    distances_km: list[float], elevations_m: list[float]
+) -> float:
+    """Moving hours along a distance/elevation profile (overnight-pack Tobler)."""
+    if len(distances_km) < 2 or len(distances_km) != len(elevations_m):
+        return 0.0
+    elapsed = 0.0
+    for i in range(1, len(distances_km)):
+        segment_km = float(distances_km[i]) - float(distances_km[i - 1])
+        delta_m = float(elevations_m[i]) - float(elevations_m[i - 1])
+        elapsed += _segment_time_hours(segment_km, delta_m)
+    return round(elapsed, 2)
+
+
+def packed_routing_duration_hours(router_hours: float) -> float:
+    """Scale a router pedestrian time to the same overnight-pack assumption."""
+    if router_hours <= 0:
+        return 0.0
+    return round(router_hours / OVERNIGHT_PACK_SPEED_FACTOR, 2)
 
 
 def build_path_checkpoints(

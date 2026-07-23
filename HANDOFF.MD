@@ -85,7 +85,9 @@ soft-fail. See `CLAUDE.md` (“Chat planning from place names”) for the workin
 
 When the frontend registers a route path (from auto-routing or manual drawing), the backend translates the static coordinates into a moving timeline matrix.
 
-* **Velocity Function:** The backend computes travel times along the elevation profile using distance and vertical accumulation (Tobler's hiking function).
+* **Velocity Function:** Travel times use Tobler's hiking function on distance +
+  elevation, scaled for overnight-pack hiking (~5–8 kg; tent / sleeping-bag class).
+  Map `duration_hours` and chat checkpoint ETAs share that model.
 * **Downsampling Pipeline:** Raw paths often contain thousands of coordinates, which triggers rate limiting when queried against external APIs. The backend must implement a path compression routine to select 10 to 15 critical topographic checkpoints while preserving elevation accuracy.
 
 ### Phase 3: Meteorological Integration & Conversational Inference

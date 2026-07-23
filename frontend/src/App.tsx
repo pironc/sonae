@@ -512,12 +512,6 @@ function waypointLabel(index: number, total: number): string {
   return `Waypoint ${index}`;
 }
 
-/** Stable fingerprint of a waypoint set — a saved route stays "saved" only while
- * the waypoints match what was persisted; any edit re-locks Save. */
-function waypointSignature(wps: MapWaypoint[]): string {
-  return JSON.stringify(wps.map((w) => [w.lat.toFixed(5), w.lng.toFixed(5)]));
-}
-
 /** Closest point on segment AB to P, in screen/pixel space. */
 function closestPointOnSegment(
   px: number,
@@ -1110,12 +1104,8 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [assessment, setAssessment] = useState<SafetyAssessment | null>(null);
   const [routeTitle, setRouteTitle] = useState<string | null>(null);
-  // Saved-route state: hash of the persisted route + the waypoint signature it
-  // was saved at. After save, leave the editor for the route view page at
-  // `/route/{hash}`. Editor deep-links use `/route/{hash}/edit`
-  // (My Routes lives at `/routes`).
-  const [savedRouteHash, setSavedRouteHash] = useState<string | null>(null);
-  const [savedSignature, setSavedSignature] = useState<string | null>(null);
+  // After save, leave the editor for the route view at `/route/{hash}`.
+  // Editor deep-links use `/route/{hash}/edit` (My Routes lives at `/routes`).
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -1169,10 +1159,7 @@ export default function App() {
     if (chatOpen) chatInputRef.current?.focus();
   }, [chatOpen]);
 
-  // A route counts as "saved" only while its waypoints still match what was
-  // persisted; editing after saving re-locks Save.
-  const currentWaypointSig = useMemo(() => waypointSignature(waypoints), [waypoints]);
-  const isRouteSaved = savedRouteHash != null && savedSignature === currentWaypointSig;
+  // Persist is offered whenever a complete route is on the map.
   const canSaveRoute =
     routePath != null && routePath.length >= 2 && routeStats != null && routeGeometry != null;
 
@@ -1209,8 +1196,6 @@ export default function App() {
           planned_start: rangeStart,
           planned_end: rangeEnd,
         });
-        setSavedRouteHash(saved.hash);
-        setSavedSignature(waypointSignature(waypoints));
         loadedHashRef.current = saved.hash;
         setRouteTitle(values.title);
         setSaveDialogOpen(false);
@@ -1308,8 +1293,6 @@ export default function App() {
         }));
         commitAiWaypoints(loaded);
         setRouteTitle(detail.title);
-        setSavedRouteHash(hash);
-        setSavedSignature(waypointSignature(loaded));
         loadedHashRef.current = hash;
         setComposing(true);
         if (detail.planned_start) setRangeStart(detail.planned_start);
@@ -2450,8 +2433,6 @@ export default function App() {
     setRouteStats(null);
     setElevationProfile([]);
     setRouteTitle(null);
-    setSavedRouteHash(null);
-    setSavedSignature(null);
     setCampsites([]);
     setAssessment(null);
     setMessages([]);
@@ -2613,6 +2594,20 @@ export default function App() {
             tabIndex={composing ? 0 : -1}
           >
             <IconTrash />
+          </button>
+          <button
+            type="button"
+            className="map-edit-save"
+            onClick={() => {
+              if (!canSaveRoute || saving) return;
+              setSaveError(null);
+              setSaveDialogOpen(true);
+            }}
+            disabled={!canSaveRoute || saving}
+            title="Save this route to revisit it later"
+            tabIndex={composing ? 0 : -1}
+          >
+            Save
           </button>
         </div>
 
@@ -3049,23 +3044,6 @@ export default function App() {
               <span className="detail-label">Est. moving time</span>
             </div>
             <div className="route-detail-actions">
-              <button
-                type="button"
-                className={`route-save ${isRouteSaved ? "is-saved" : ""}`}
-                onClick={() => {
-                  if (!canSaveRoute || isRouteSaved || saving) return;
-                  setSaveError(null);
-                  setSaveDialogOpen(true);
-                }}
-                disabled={!canSaveRoute || isRouteSaved || saving}
-                title={
-                  isRouteSaved
-                    ? "This route is saved"
-                    : "Save this route to revisit it later"
-                }
-              >
-                {saving ? "Saving…" : isRouteSaved ? "✓ Saved" : "Save route"}
-              </button>
               <button
                 type="button"
                 className={`terrain-toggle ${terrainOpen ? "open" : ""}`}

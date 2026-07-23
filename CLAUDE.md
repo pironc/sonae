@@ -66,7 +66,11 @@ The chat pipeline:
    — Douglas-Peucker-simplifies the raw drawn path to 10-15 points.
 2. **`meteorology.fetch_elevations`** + **`vectorization.build_path_checkpoints`**
    (`backend/app/services/`) — batch Open-Meteo elevation lookup, then combines
-   points/elevations into a timeline using Tobler's hiking function for travel time.
+   points/elevations into a timeline using Tobler's hiking function for travel time,
+   scaled for an overnight pack (~5–8 kg; tent / sleeping-bag class). Map
+   `duration_hours` from `/route/plan` uses the same packed-Tobler model on the
+   elevation profile (falls back to Valhalla/ORS pedestrian time × the same
+   pack factor if elevation lookup fails).
 3. **`meteorology.fetch_checkpoint_metrics`** — a *single* batched Open-Meteo forecast
    call for all checkpoints at once (comma-separated coords → per-location array, the
    same multi-location pattern `fetch_elevations` uses), with an explicit lapse-rate

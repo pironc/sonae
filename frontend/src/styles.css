@@ -360,6 +360,35 @@ body,
   color: var(--danger);
 }
 
+/* Primary CTA flush with the edit toolbar (Strava-style Save next to clear). */
+.map-edit-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  padding: 0 14px;
+  border: none;
+  border-radius: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.map-edit-save:hover:not(:disabled) {
+  background: var(--primary-active);
+}
+
+.map-edit-save:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .map-toolbar-routes {
   border: 1px solid var(--hairline);
   background: var(--canvas);

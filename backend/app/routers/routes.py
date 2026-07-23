@@ -66,6 +66,8 @@ from app.services.vectorization import (
     build_path_checkpoints,
     downsample_to_checkpoints,
     elevation_gain_loss,
+    hiking_duration_hours,
+    packed_routing_duration_hours,
     sample_evenly_with_distances,
     smooth_elevations,
     snap_to_path,
@@ -119,16 +121,22 @@ async def plan_route(payload: RoutePlanRequest) -> RoutePlanResponse:
     elevation_gain_m: float | None = None
     elevation_loss_m: float | None = None
     elevation_profile: list[ElevationSample] = []
+    # Prefer pack-adjusted Tobler over Valhalla's unloaded pedestrian time.
+    duration_hours = packed_routing_duration_hours(result.duration_hours)
     try:
         sampled, distances_km = sample_evenly_with_distances(result.path, 100)
         elevations = await fetch_elevations(sampled)
-        elevation_gain_m, elevation_loss_m = elevation_gain_loss(
-            smooth_elevations(elevations, window=3)
-        )
+        smoothed = smooth_elevations(elevations, window=3)
+        elevation_gain_m, elevation_loss_m = elevation_gain_loss(smoothed)
         elevation_profile = [
             ElevationSample.model_validate(sample)
             for sample in build_elevation_profile(sampled, elevations, distances_km)
         ]
+        # Moving time from the DEM profile (overnight-pack Tobler) — same model
+        # as chat checkpoint ETAs, so map stats and the assistant agree.
+        profile_hours = hiking_duration_hours(distances_km, smoothed)
+        if profile_hours > 0:
+            duration_hours = profile_hours
         # Best-effort trail vs street along the profile (terrain graph styling).
         surfaces_fn = getattr(provider, "surfaces_at_distances", None)
         if callable(surfaces_fn) and elevation_profile:
@@ -153,6 +161,7 @@ async def plan_route(payload: RoutePlanRequest) -> RoutePlanResponse:
             "elevation_gain_m": elevation_gain_m,
             "elevation_loss_m": elevation_loss_m,
             "elevation_profile": elevation_profile,
+            "duration_hours": duration_hours,
         }
     )
 
