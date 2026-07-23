@@ -4,6 +4,10 @@ import type {
   PathPreference,
   RouteChatResponse,
   RoutePlanResponse,
+  RouteVisibility,
+  SaveRouteRequest,
+  SavedRouteDetail,
+  SavedRouteSummary,
   SportType,
   SurfacePreference,
   Waypoint,
@@ -73,6 +77,86 @@ export async function planRoute(
   return response.json();
 }
 
+// --- Saved routes ---
+// Session-cookie protected; credentials must ride along like the auth calls.
+
+export async function saveRoute(payload: SaveRouteRequest): Promise<SavedRouteDetail> {
+  const response = await fetch("/api/routes", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) await throwForStatus(response, "Save route");
+  return response.json();
+}
+
+export async function listSavedRoutes(): Promise<SavedRouteSummary[]> {
+  const response = await fetch("/api/routes", { credentials: "include" });
+  if (!response.ok) await throwForStatus(response, "List routes");
+  return response.json();
+}
+
+export async function getSavedRoute(hash: string): Promise<SavedRouteDetail> {
+  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}`, {
+    credentials: "include",
+  });
+  if (!response.ok) await throwForStatus(response, "Load route");
+  return response.json();
+}
+
+export async function deleteSavedRoute(hash: string): Promise<void> {
+  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!response.ok) await throwForStatus(response, "Delete route");
+}
+
+export async function updateSavedRoute(
+  hash: string,
+  patch: {
+    title?: string | null;
+    description?: string | null;
+    visibility?: RouteVisibility;
+    is_favourite?: boolean;
+  },
+): Promise<SavedRouteDetail> {
+  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  if (!response.ok) await throwForStatus(response, "Update route");
+  return response.json();
+}
+
+/** Share a route with a Talos user by email. `user_not_found` (404) means no
+ *  account owns that address; `cannot_share_with_self` (400) is self-sharing. */
+export async function shareSavedRoute(hash: string, email: string): Promise<SavedRouteDetail> {
+  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}/share`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) {
+    const code = await detailCode(response);
+    throw new Error(code);
+  }
+  return response.json();
+}
+
+export async function unshareSavedRoute(hash: string, email: string): Promise<SavedRouteDetail> {
+  const response = await fetch(
+    `/api/routes/${encodeURIComponent(hash)}/share?email=${encodeURIComponent(email)}`,
+    { method: "DELETE", credentials: "include" },
+  );
+  if (!response.ok) await throwForStatus(response, "Remove member");
+  return response.json();
+}
+
 // --- Auth ---
 // All auth calls send credentials so the session cookie rides along (needed
 // once the app and API live on different subdomains).
@@ -81,9 +165,12 @@ export interface AuthUser {
   id: string;
   email: string;
   display_name: string | null;
+  units_pref?: "metric" | "imperial";
   google_linked?: boolean;
   has_password?: boolean;
   google_oauth_enabled?: boolean;
+  /** True when the account email is in ADMIN_EMAILS. */
+  is_admin?: boolean;
 }
 
 /** Carries the backend's machine-readable `detail` code (e.g. "account_exists",
@@ -144,6 +231,19 @@ export async function apiLogin(email: string, password: string): Promise<AuthUse
 
 export async function apiLogout(): Promise<void> {
   await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+}
+
+export async function apiUpdateUnits(
+  unitsPref: "metric" | "imperial",
+): Promise<AuthUser> {
+  const response = await fetch("/api/auth/units", {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ units_pref: unitsPref }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
 }
 
 export async function apiSetPassword(
@@ -218,6 +318,45 @@ export async function apiUnlinkGoogle(currentPassword: string): Promise<AuthUser
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ current_password: currentPassword }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+// --- Admin ---
+
+export interface AdminStats {
+  users: number;
+  routes: number;
+  route_permissions: number;
+  sessions: number;
+  activities: number;
+  follows: number;
+  photos: number;
+}
+
+export interface AdminWipeResult {
+  status: string;
+  deleted_users: number;
+  deleted_routes: number;
+  deleted_sessions: number;
+  deleted_activities: number;
+  deleted_follows: number;
+  deleted_photos: number;
+}
+
+export async function apiAdminStats(): Promise<AdminStats> {
+  const response = await fetch("/api/admin/stats", { credentials: "include" });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiAdminWipe(password: string): Promise<AdminWipeResult> {
+  const response = await fetch("/api/admin/wipe", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
   });
   if (!response.ok) throw new AuthError(await detailCode(response), response.status);
   return response.json();

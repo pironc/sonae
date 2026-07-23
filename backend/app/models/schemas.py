@@ -278,6 +278,106 @@ class RouteChatResponse(BaseModel):
     )
 
 
+class SavedRouteWaypoint(BaseModel):
+    """A route waypoint as stored with a saved route (already snapped on-trail)."""
+
+    lat: float
+    lon: float
+    label: str
+
+
+class SaveRouteRequest(BaseModel):
+    """Persist the currently-planned route so it can be revisited and exported."""
+
+    title: str | None = Field(default=None, description="User/AI route title; may be null.")
+    description: str | None = Field(default=None, max_length=4000)
+    visibility: Literal["private", "public", "shared"] = "private"
+    is_favourite: bool = False
+    path: list[tuple[float, float]] = Field(
+        ..., min_length=2, description="Route line as [lat, lon] pairs."
+    )
+    geometry: dict = Field(..., description="GeoJSON Feature<LineString> as rendered.")
+    distance_km: float
+    duration_hours: float | None = None
+    elevation_gain_m: float | None = None
+    elevation_loss_m: float | None = None
+    elevation_profile: list[ElevationSample] = Field(default_factory=list)
+    waypoints: list[SavedRouteWaypoint] = Field(default_factory=list)
+    planned_start: datetime | None = None
+    planned_end: datetime | None = None
+
+
+class RouteMember(BaseModel):
+    """A user a route is shared with (viewer permission)."""
+
+    email: str
+    display_name: str | None = None
+
+
+class SavedRouteSummary(BaseModel):
+    """List-row view of a saved route for the My Routes grid.
+
+    Includes a downsampled `path` for SVG fallback thumbnails and
+    `duration_hours` for the time stat — both pulled from `routes.meta` so the
+    list endpoint stays a single query. Prefer `has_thumbnail` + the thumbnail
+    endpoint for the card preview when a MapTiler bake exists.
+    """
+
+    hash: str = Field(..., description="Short public share code (routes.public_hash).")
+    title: str | None = None
+    description: str | None = None
+    visibility: Literal["private", "public", "shared"] = "private"
+    is_favourite: bool = False
+    distance_km: float | None = None
+    elevation_gain_m: float | None = None
+    duration_hours: float | None = None
+    path: list[tuple[float, float]] = Field(
+        default_factory=list,
+        description="Downsampled [lat, lon] path for SVG fallback thumbnails.",
+    )
+    has_thumbnail: bool = Field(
+        False,
+        description="True when a baked terrain preview image is stored.",
+    )
+    created_at: datetime
+
+
+class SavedRouteDetail(SavedRouteSummary):
+    """Full saved route — view page payload or editor rehydrate."""
+
+    is_owner: bool = True
+    owner_display_name: str | None = Field(
+        default=None,
+        description="Creator's display name (or email local-part) for the view page.",
+    )
+    members: list[RouteMember] = Field(
+        default_factory=list,
+        description="Users the route is shared with. Populated only for the owner.",
+    )
+    path: list[tuple[float, float]] = Field(default_factory=list)
+    geometry: dict | None = None
+    duration_hours: float | None = None
+    elevation_loss_m: float | None = None
+    elevation_profile: list[ElevationSample] = Field(default_factory=list)
+    waypoints: list[SavedRouteWaypoint] = Field(default_factory=list)
+    planned_start: datetime | None = None
+    planned_end: datetime | None = None
+
+
+class UpdateRouteRequest(BaseModel):
+    """Patch a saved route's metadata (owner only)."""
+
+    title: str | None = None
+    description: str | None = None
+    visibility: Literal["private", "public", "shared"] | None = None
+    is_favourite: bool | None = None
+
+class ShareMemberRequest(BaseModel):
+    """Add a member (by email) to a shared route."""
+
+    email: str
+
+
 class RoutePlanRequest(BaseModel):
     waypoints: list[Waypoint] = Field(..., min_length=2)
     sport: SportType

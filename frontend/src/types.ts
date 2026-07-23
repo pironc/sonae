@@ -88,3 +88,63 @@ export interface RoutePlanResponse {
   waypoints: [number, number][];
   waypoint_path_indices: number[];
 }
+
+export type RouteVisibility = "private" | "public" | "shared";
+
+export interface SavedRouteWaypoint {
+  lat: number;
+  lon: number;
+  label: string;
+}
+
+export interface SaveRouteRequest {
+  title: string | null;
+  description?: string | null;
+  visibility?: RouteVisibility;
+  is_favourite?: boolean;
+  path: [number, number][];
+  geometry: GeoJSON.Feature<GeoJSON.LineString>;
+  distance_km: number;
+  duration_hours: number | null;
+  elevation_gain_m: number | null;
+  elevation_loss_m: number | null;
+  elevation_profile: ElevationSample[];
+  waypoints: SavedRouteWaypoint[];
+  planned_start: string | null;
+  planned_end: string | null;
+}
+
+export interface SavedRouteSummary {
+  hash: string;
+  title: string | null;
+  description: string | null;
+  visibility: RouteVisibility;
+  is_favourite: boolean;
+  distance_km: number | null;
+  elevation_gain_m: number | null;
+  duration_hours: number | null;
+  /** Downsampled [lat, lon] path for SVG fallback when no baked thumbnail. */
+  path: [number, number][];
+  /** True when GET /api/routes/{hash}/thumbnail has a baked MapTiler preview. */
+  has_thumbnail: boolean;
+  created_at: string;
+}
+
+export interface RouteMember {
+  email: string;
+  display_name: string | null;
+}
+
+export interface SavedRouteDetail extends SavedRouteSummary {
+  is_owner: boolean;
+  owner_display_name: string | null;
+  members: RouteMember[];
+  path: [number, number][];
+  geometry: GeoJSON.Feature<GeoJSON.LineString> | null;
+  duration_hours: number | null;
+  elevation_loss_m: number | null;
+  elevation_profile: ElevationSample[];
+  waypoints: SavedRouteWaypoint[];
+  planned_start: string | null;
+  planned_end: string | null;
+}

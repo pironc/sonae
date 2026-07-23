@@ -7,7 +7,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiLogin, apiLogout, apiMe, apiRegister, type AuthUser } from "../api";
+import {
+  apiLogin,
+  apiLogout,
+  apiMe,
+  apiRegister,
+  apiUpdateUnits,
+  type AuthUser,
+} from "../api";
+import type { DistanceUnit } from "../types";
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -17,6 +25,8 @@ interface AuthContextValue {
   register: (email: string, password: string, displayName?: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Persist distance/elevation units on the profile (Settings). */
+  setUnits: (units: DistanceUnit) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -67,9 +77,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const setUnits = useCallback(async (units: DistanceUnit) => {
+    setUser(await apiUpdateUnits(units));
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, refresh }),
-    [user, loading, login, register, logout, refresh],
+    () => ({ user, loading, login, register, logout, refresh, setUnits }),
+    [user, loading, login, register, logout, refresh, setUnits],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

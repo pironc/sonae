@@ -21,11 +21,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Literal
 
 from app.auth import google, mailer, service
 from app.auth.deps import get_current_user
 from app.config import get_settings
-from app.db.models import User
+from app.db.models import Profile, User
 from app.db.session import get_db
 
 settings = get_settings()
@@ -47,9 +48,11 @@ class UserOut(BaseModel):
     id: str
     email: str
     display_name: str | None = None
+    units_pref: Literal["metric", "imperial"] = "metric"
     google_linked: bool = False
     has_password: bool = False
     google_oauth_enabled: bool = False
+    is_admin: bool = False
 
     @classmethod
     def from_user(
@@ -59,17 +62,23 @@ class UserOut(BaseModel):
         google_linked: bool = False,
         has_password: bool = False,
         google_oauth_enabled: bool | None = None,
+        is_admin: bool = False,
     ) -> "UserOut":
         display = user.profile.display_name if user.profile else None
+        units = user.profile.units_pref if user.profile else "metric"
+        if units not in ("metric", "imperial"):
+            units = "metric"
         return cls(
             id=str(user.id),
             email=user.email,
             display_name=display,
+            units_pref=units,  # type: ignore[arg-type]
             google_linked=google_linked,
             has_password=has_password,
             google_oauth_enabled=(
                 google.is_configured() if google_oauth_enabled is None else google_oauth_enabled
             ),
+            is_admin=is_admin,
         )
 
 
@@ -77,6 +86,12 @@ class PasswordRequest(BaseModel):
     password: str = Field(min_length=8, max_length=200)
     # Required when the account already has a password.
     current_password: str | None = Field(default=None, max_length=200)
+
+
+class UnitsRequest(BaseModel):
+    """Persist distance/elevation display units on the user profile."""
+
+    units_pref: Literal["metric", "imperial"]
 
 
 class EmailChangeRequest(BaseModel):
@@ -116,10 +131,12 @@ class GoogleUnlinkRequest(BaseModel):
 
 
 async def _user_out(db: AsyncSession, user: User) -> UserOut:
+    admin_emails = get_settings().admin_email_set
     return UserOut.from_user(
         user,
         google_linked=await service.user_has_google(db, user.id),
         has_password=await service.user_has_password(db, user.id),
+        is_admin=bool(admin_emails) and user.email.lower() in admin_emails,
     )
 
 
@@ -245,6 +262,21 @@ async def me(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> UserOut:
+    return await _user_out(db, user)
+
+
+@router.patch("/units", response_model=UserOut)
+async def update_units(
+    payload: UnitsRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    if user.profile is None:
+        user.profile = Profile(display_name=service.generate_display_name())
+        db.add(user.profile)
+    user.profile.units_pref = payload.units_pref
+    await db.commit()
+    await db.refresh(user)
     return await _user_out(db, user)
 
 

@@ -1,40 +1,61 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { planRoute, sendChatMessage } from "./api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  getSavedRoute,
+  planRoute,
+  saveRoute,
+  sendChatMessage,
+} from "./api";
 import DateRangePicker from "./DateRangePicker";
 import LogoMark from "./LogoMark";
+import MapLocationSearch, { type PlaceHit } from "./MapLocationSearch";
 import { mapStyleUrl } from "./mapConfig";
 import TerrainProfile from "./TerrainProfile";
 import type {
   ApproachOption,
   ChatMessage,
-  DistanceUnit,
   ElevationPreference,
   ElevationSample,
   PathPreference,
   ResolvedCampsite,
   SafetyAssessment,
+  SavedRouteDetail,
+  SavedRouteWaypoint,
   SportType,
   SurfacePreference,
 } from "./types";
 import { formatDistance, formatDuration, formatElevation } from "./units";
+import { buildRouteGpx, downloadGpx, gpxFilename, type NamedPoint } from "./gpx";
+import { Dropdown, type PrefOption } from "./controls";
+import ShareDialog from "./ShareDialog";
+import SaveRouteDialog, { type SaveRouteFormValues } from "./SaveRouteDialog";
+import { useUnits } from "./auth/useUnits";
+import {
+  WAYPOINT_HIT_LAYERS,
+  WAYPOINT_VIA_ICON_ID,
+  WAYPOINTS_SOURCE_ID,
+  addWaypointMarkerLayers,
+  waypointDotUrls,
+} from "./waypointMarkers";
+import {
+  EMPTY_ROUTE,
+  haversineKm,
+  pathDistanceKm,
+} from "./pathGeometry";
+import {
+  addTerrainOverlayLayers,
+  syncTerrainHover,
+  syncTerrainSelection,
+  type TerrainSelectionRange,
+} from "./terrainMapOverlay";
+import MapLoadCover from "./MapLoadCover";
 
 const ROUTE_SOURCE_ID = "talos-route";
-const WAYPOINTS_SOURCE_ID = "talos-waypoints";
-const WAYPOINTS_DOTS_LAYER = "talos-waypoints-dots";
-const WAYPOINT_VIA_LAYER = "talos-waypoint-via";
-const WAYPOINT_VIA_ICON_ID = "talos-waypoint-via-target";
-const WAYPOINT_END_LAYER = "talos-waypoint-end";
-const WAYPOINT_END_ICON_ID = "talos-waypoint-end-checkered";
 const PENDING_SEGMENT_SOURCE_ID = "talos-pending-segment";
 const SNAP_PREVIEW_SOURCE_ID = "talos-snap-preview";
 const SNAP_PREVIEW_LAYER = "talos-snap-preview-layer";
-const TERRAIN_HOVER_SOURCE_ID = "talos-terrain-hover";
-const TERRAIN_HOVER_LAYER = "talos-terrain-hover-layer";
-const TERRAIN_SELECTION_SOURCE_ID = "talos-terrain-selection";
-const TERRAIN_SELECTION_HALO_LAYER = "talos-terrain-selection-halo";
-const TERRAIN_SELECTION_DASH_LAYER = "talos-terrain-selection-dash";
 const CAMPSITES_SOURCE_ID = "talos-campsites";
 const CAMPSITES_LAYER = "talos-campsites-layer";
 const CAMPSITE_ICON_ID = "talos-campsite-tent";
@@ -43,7 +64,6 @@ const APPROACH_LINE_LAYER = "talos-approaches-line";
 const APPROACH_LINE_DIM_LAYER = "talos-approaches-line-dim";
 const APPROACH_POINTS_SOURCE_ID = "talos-approach-points";
 const APPROACH_POINTS_LAYER = "talos-approach-points-layer";
-const WAYPOINT_HIT_LAYERS = [WAYPOINTS_DOTS_LAYER, WAYPOINT_VIA_LAYER, WAYPOINT_END_LAYER];
 const DEFAULT_CENTER: [number, number] = [2.1047, 42.3147]; // Planoles
 const DEFAULT_ZOOM = 14;
 // Collapses rapid Undo/Redo key-repeat (~20-30ms) and post-drag release into
@@ -73,12 +93,6 @@ const PATH_PREFERENCE: PathPreference = "most_popular";
 // Surface / elevation preferences. Valhalla only approximates these (no real
 // pedestrian surface-tag costing, no literal min/max elevation) — the UI keeps
 // the labels short without best-effort caveats on each option.
-type PrefOption<T extends string> = {
-  value: T;
-  label: string;
-  icon: ReactNode;
-  caveat?: string;
-};
 
 function IconSurfaceAny() {
   return (
@@ -188,144 +202,6 @@ const ELEVATION_PREFERENCES: PrefOption<ElevationPreference>[] = [
   { value: "minimize", label: "Less elevation", icon: <IconElevationMinimize /> },
 ];
 
-const UNIT_OPTIONS: { value: DistanceUnit; label: string }[] = [
-  { value: "metric", label: "Metric" },
-  { value: "imperial", label: "Imperial" },
-];
-
-/** A compact 2-choice toggle -- clearer than a dropdown when there are only
- * a couple of mutually-exclusive options (sport, units). */
-function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: { value: T; label: string; caveat?: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="segmented" role="group">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className={option.value === value ? "active" : ""}
-          aria-pressed={option.value === value}
-          title={option.caveat}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Custom dropdown (not a native <select>, so it's styleable and consistent
- * across platforms). Shows the current selection with a leading icon + chevron;
- * opens a menu of the same. Closes on select, Escape, or an outside click. */
-function Dropdown<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: PrefOption<T>[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const current = options.find((option) => option.value === value);
-
-  useEffect(() => {
-    if (!open) return;
-    function onDocMouseDown(event: MouseEvent) {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onDocMouseDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onDocMouseDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  return (
-    <div className={`dropdown ${open ? "open" : ""}`} ref={ref}>
-      <button
-        type="button"
-        className="dropdown-trigger"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
-      >
-        <span className="dropdown-trigger-main">
-          {current?.icon && <span className="dropdown-icon">{current.icon}</span>}
-          <span>{current?.label}</span>
-        </span>
-        <svg className="dropdown-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      {open && (
-        <div className="dropdown-menu" role="listbox">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={option.value === value}
-              className={`dropdown-item ${option.value === value ? "active" : ""}`}
-              onClick={() => {
-                onChange(option.value);
-                setOpen(false);
-              }}
-            >
-              <span className="dropdown-item-row">
-                <span className="dropdown-item-main">
-                  <span className="dropdown-icon">{option.icon}</span>
-                  <span className="dropdown-item-label">{option.label}</span>
-                </span>
-                {option.caveat && (
-                  <span
-                    className="dropdown-item-tip"
-                    onClick={(event) => event.stopPropagation()}
-                    onMouseDown={(event) => event.stopPropagation()}
-                  >
-                    <InfoTip text={option.caveat} />
-                  </span>
-                )}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** A small "i" icon whose tooltip (on hover or keyboard focus) explains a
- * per-option caveat -- keeps dropdown rows compact while the honest notes stay
- * one hover away. */
-function InfoTip({ text }: { text: string }) {
-  return (
-    <span className="info-tip" tabIndex={0} role="img" aria-label={text}>
-      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.3" />
-        <circle cx="8" cy="4.6" r="0.95" fill="currentColor" />
-        <path d="M8 7v4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-      <span className="info-tip-bubble" role="tooltip">
-        {text}
-      </span>
-    </span>
-  );
-}
-
 function IconMoveUp() {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
@@ -397,12 +273,139 @@ function IconRedo() {
   );
 }
 
+/** Reverse start↔end (two opposing arrows), matching common route editors. */
+function IconReverse() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path
+        d="M3.5 6.25h9.5M10.5 3.75 13.5 6.25 10.5 8.75"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14.5 11.75H5M7.5 9.25 4.5 11.75 7.5 14.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconTrash() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path
+        d="M3.75 5.25h10.5M7 5.25V3.75h4v1.5M5.25 5.25l.6 9h6.3l.6-9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function IconChat() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
       <path
         d="M12 3.5c-4.97 0-9 3.36-9 7.5 0 1.83.79 3.51 2.1 4.81-.15 1.2-.66 2.36-1.55 3.29a.4.4 0 0 0 .3.68c1.87-.03 3.42-.66 4.55-1.42 1.1.4 2.32.64 3.6.64 4.97 0 9-3.36 9-7.5s-4.03-8-9-8z"
         fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function IconPencil() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M8.2 2.8l3 3L5 12H2v-3l6.2-6.2z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconBookmark() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M3.5 2.5h7v10l-3.5-2.2L3.5 12.5v-10z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconLocate() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function IconZoomIn() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M4 8h8M8 4v8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function IconZoomOut() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 8h8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconCompass() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M8 3.2l1.4 4.2L8 12.8 6.6 7.4z" fill="currentColor" opacity="0.85" />
+    </svg>
+  );
+}
+
+function IconClose() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M3.5 3.5l7 7M10.5 3.5l-7 7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
       />
     </svg>
   );
@@ -517,78 +520,10 @@ function waypointLabel(index: number, total: number): string {
   return `Waypoint ${index}`;
 }
 
-const EARTH_RADIUS_KM = 6371.0088;
-
-function haversineKm(a: [number, number], b: [number, number]): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(b[0] - a[0]);
-  const dLon = toRad(b[1] - a[1]);
-  const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
-}
-
-function pathDistanceKm(path: [number, number][]): number {
-  let total = 0;
-  for (let i = 1; i < path.length; i++) {
-    total += haversineKm(path[i - 1], path[i]);
-  }
-  return total;
-}
-
-/** Point on `path` ([lat, lon][]) at cumulative distance `distanceKm`. */
-function pointAtDistanceKm(
-  path: [number, number][],
-  distanceKm: number,
-): [number, number] | null {
-  if (path.length === 0) return null;
-  if (path.length === 1 || distanceKm <= 0) return path[0];
-  let remaining = distanceKm;
-  for (let i = 1; i < path.length; i++) {
-    const seg = haversineKm(path[i - 1], path[i]);
-    if (seg <= 0) continue;
-    if (remaining <= seg) {
-      const t = remaining / seg;
-      const [lat0, lon0] = path[i - 1];
-      const [lat1, lon1] = path[i];
-      return [lat0 + t * (lat1 - lat0), lon0 + t * (lon1 - lon0)];
-    }
-    remaining -= seg;
-  }
-  return path[path.length - 1];
-}
-
-/** Sub-polyline of `path` between two cumulative distances (inclusive). */
-function pathSliceBetweenKm(
-  path: [number, number][],
-  startKm: number,
-  endKm: number,
-): [number, number][] {
-  if (path.length < 2) return [];
-  const a = Math.min(startKm, endKm);
-  const b = Math.max(startKm, endKm);
-  const start = pointAtDistanceKm(path, a);
-  const end = pointAtDistanceKm(path, b);
-  if (!start || !end) return [];
-
-  const coords: [number, number][] = [start];
-  let cumulative = 0;
-  for (let i = 1; i < path.length; i++) {
-    cumulative += haversineKm(path[i - 1], path[i]);
-    if (cumulative > a && cumulative < b) {
-      coords.push(path[i]);
-    }
-    if (cumulative >= b) break;
-  }
-  coords.push(end);
-
-  // Drop near-duplicate consecutive vertices from float interpolation.
-  const cleaned: [number, number][] = [coords[0]];
-  for (let i = 1; i < coords.length; i++) {
-    const prev = cleaned[cleaned.length - 1];
-    if (haversineKm(prev, coords[i]) > 1e-5) cleaned.push(coords[i]);
-  }
-  return cleaned.length >= 2 ? cleaned : coords;
+/** Stable fingerprint of a waypoint set — a saved route stays "saved" only while
+ * the waypoints match what was persisted; any edit re-locks Save/Export. */
+function waypointSignature(wps: MapWaypoint[]): string {
+  return JSON.stringify(wps.map((w) => [w.lat.toFixed(5), w.lng.toFixed(5)]));
 }
 
 /** Closest point on segment AB to P, in screen/pixel space. */
@@ -684,131 +619,7 @@ function findPathSnap(
   return { lng: best.lng, lat: best.lat, pathIndex: best.pathIndex, insertAt };
 }
 
-/** Draws a round, black-and-white checkered (finish-flag style) icon for the
- * end waypoint marker, with a white stroke matching the start/via dots. */
-function buildCheckeredCircleIcon(): { width: number; height: number; data: Uint8Array } {
-  const size = 40; // paired with pixelRatio 2 below -> 20px logical marker (vs. the dots' 14px)
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const center = size / 2;
-  const strokeWidth = 3;
-  const radius = size / 2 - strokeWidth;
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(center, center, radius, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, size, size);
-  // Checker pattern smaller than the full circle -- leaves a white margin
-  // between the grid and the ring, instead of the squares running edge to
-  // edge, so the round marker itself stays the same size.
-  const squares = 3;
-  const gridSize = radius * 1.54; // ~10% larger grid -> the 3x3 reads more "zoomed in"
-  const step = gridSize / squares;
-  const gridOffset = center - gridSize / 2;
-  for (let row = 0; row < squares; row++) {
-    for (let col = 0; col < squares; col++) {
-      if ((row + col) % 2 !== 0) {
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(gridOffset + col * step, gridOffset + row * step, step, step);
-      }
-    }
-  }
-  ctx.restore();
-
-  ctx.beginPath();
-  ctx.arc(center, center, radius, 0, Math.PI * 2);
-  ctx.lineWidth = strokeWidth;
-  ctx.strokeStyle = "#ffffff";
-  ctx.stroke();
-
-  const imageData = ctx.getImageData(0, 0, size, size);
-  return { width: size, height: size, data: new Uint8Array(imageData.data.buffer) };
-}
-
-/** Draws a round "target" icon for via-waypoint markers: white border, a
- * black ring, and a white center -- three concentric filled discs, largest
- * (and lightest) drawn first so each smaller one shows only as a ring around
- * the next. */
-function buildTargetCircleIcon(): { width: number; height: number; data: Uint8Array } {
-  const size = 36; // paired with pixelRatio 2 below -> 18px logical marker
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const center = size / 2;
-  // Border / ring / center bands, weighted toward a thicker black ring so
-  // it reads clearly at the marker's small on-screen size, rather than thin
-  // accents that anti-alias away against the terrain.
-  const outerRadius = size / 2 - 1;
-  const ringOuterRadius = outerRadius * 0.7;
-  const innerRadius = outerRadius * 0.45;
-
-  const disc = (radius: number, color: string) => {
-    ctx.beginPath();
-    ctx.arc(center, center, radius, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-  };
-
-  disc(outerRadius, "#ffffff");
-  disc(ringOuterRadius, "#000000");
-  disc(innerRadius, "#ffffff");
-
-  const imageData = ctx.getImageData(0, 0, size, size);
-  return { width: size, height: size, data: new Uint8Array(imageData.data.buffer) };
-}
-
-/** Solid green start dot (matches the map's start circle: green fill, white
- * stroke) -- only used for the sidebar waypoint-list dots, since the map draws
- * the start via a circle layer rather than an icon. */
-function buildStartDotIcon(): { width: number; height: number; data: Uint8Array } {
-  const size = 32;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const center = size / 2;
-  const radius = size / 2 - 2;
-  ctx.beginPath();
-  ctx.arc(center, center, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#16a34a";
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "#ffffff";
-  ctx.stroke();
-  const imageData = ctx.getImageData(0, 0, size, size);
-  return { width: size, height: size, data: new Uint8Array(imageData.data.buffer) };
-}
-
-/** PNG data URLs for the three waypoint marker styles, built once from the same
- * canvas icons the map uses -- so the sidebar list dots are pixel-identical to
- * the on-map markers (a thinner via ring or bigger checker shows up in both). */
-let waypointDotCache: Record<"start" | "via" | "end", string> | null = null;
-function waypointDotUrls(): Record<"start" | "via" | "end", string> {
-  if (waypointDotCache) return waypointDotCache;
-  const toUrl = (icon: { width: number; height: number; data: Uint8Array }) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = icon.width;
-    canvas.height = icon.height;
-    const ctx = canvas.getContext("2d")!;
-    ctx.putImageData(
-      new ImageData(new Uint8ClampedArray(icon.data), icon.width, icon.height),
-      0,
-      0,
-    );
-    return canvas.toDataURL();
-  };
-  waypointDotCache = {
-    start: toUrl(buildStartDotIcon()),
-    via: toUrl(buildTargetCircleIcon()),
-    end: toUrl(buildCheckeredCircleIcon()),
-  };
-  return waypointDotCache;
-}
+// Waypoint marker icons live in waypointMarkers.ts (shared with route preview).
 
 /** Draws a rounded pin with a white triangular "tent" glyph for AI-suggested
  * campsite markers, on the blue accent so it reads as an app-placed suggestion
@@ -978,11 +789,6 @@ function pendingPreviewLine(
   };
 }
 
-const EMPTY_ROUTE: GeoJSON.Feature<GeoJSON.LineString> = {
-  type: "Feature",
-  properties: {},
-  geometry: { type: "LineString", coordinates: [] },
-};
 
 /** Snapshot of the last successfully-resolved route, kept alongside the
  * waypoint ids/preferences it was computed for -- lets a later removal of
@@ -1157,9 +963,10 @@ function resolveLocalRoute(
   const cached = cache.get(signature);
   if (cached) return cached;
 
-  // Undo while the new point is still waiting on /route/plan: lastResolved is
-  // already exactly this shorter list — return it even if the cache key missed.
-  // Single-point lists are not routes (truncating to one pin yielded 0 km stats).
+  // Undo while a replan is in flight: lastResolved is already exactly this
+  // waypoint list *at these coordinates* (snaps still match). Same ids at new
+  // lat/lng (e.g. after dragging a pin) must NOT reuse lastResolved — that
+  // snapped markers back to the pre-drag trail.
   if (
     lastResolved &&
     waypoints.length >= 2 &&
@@ -1168,7 +975,12 @@ function resolveLocalRoute(
     lastResolved.surfacePreference === surfacePreference &&
     lastResolved.elevationPreference === elevationPreference &&
     lastResolved.waypointIds.length === waypoints.length &&
-    waypoints.every((wp, i) => wp.id === lastResolved.waypointIds[i])
+    waypoints.every((wp, i) => wp.id === lastResolved.waypointIds[i]) &&
+    waypoints.every((wp) => {
+      const snap = lastResolved.snappedPointById[wp.id];
+      if (!snap) return false;
+      return Math.abs(wp.lat - snap[0]) < 1e-5 && Math.abs(wp.lng - snap[1]) < 1e-5;
+    })
   ) {
     return lastResolved;
   }
@@ -1241,9 +1053,20 @@ function cacheResolvedWithPrefixes(
   }
 }
 
+function editRouteHashFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/route\/([^/]+)\/edit\/?$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const urlRouteHash = editRouteHashFromPath(location.pathname);
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
+  const [mapSettled, setMapSettled] = useState(false);
+  /** True while a saved-route deep-link load (+ replan) is in flight — keeps topo cover up. */
+  const [routeRevealPending, setRouteRevealPending] = useState(false);
   const commitWaypointsRef = useRef<(updater: WaypointUpdater) => void>(() => {});
   // Last successfully-resolved route, for instant local truncation when only
   // trailing waypoints are removed (see truncateFromPrefix) -- doesn't need to
@@ -1267,6 +1090,8 @@ export default function App() {
     /** True once the pointer moved past the threshold or the hold timer fired. */
     moved: boolean;
     holdTimer: ReturnType<typeof setTimeout> | null;
+    /** Latest pointer — used to re-snap when Cmd/Ctrl is pressed mid-drag. */
+    lastPoint: { x: number; y: number; lng: number; lat: number } | null;
   } | null>(null);
   // While true, the planning effect skips network calls -- waypoint drags
   // update the marker live; any drag that actually moved replans on mouseup.
@@ -1277,6 +1102,8 @@ export default function App() {
   // Set on drag-release so the synthetic click that follows mouseup doesn't
   // also append a new end point at the drop location.
   const ignoreNextClickRef = useRef(false);
+  // Browse vs create: map clicks only place waypoints while composing.
+  const composingRef = useRef(false);
 
   const [waypoints, setWaypoints] = useState<MapWaypoint[]>([]);
   const [waypointsCollapsed, setWaypointsCollapsed] = useState(false);
@@ -1291,12 +1118,12 @@ export default function App() {
   const syncRouteForWaypointsRef = useRef<
     (next: MapWaypoint[], mode: "undo" | "edit") => void
   >(() => {});
-  const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM);
   const sport = SPORT;
   const pathPreference = PATH_PREFERENCE;
   const [surfacePreference, setSurfacePreference] = useState<SurfacePreference>("any");
   const [elevationPreference, setElevationPreference] = useState<ElevationPreference>("any");
-  const [unitPreference, setUnitPreference] = useState<DistanceUnit>("metric");
+  const unitPreference = useUnits();
+  const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM);
   const [routeGeometry, setRouteGeometry] = useState<GeoJSON.Feature<GeoJSON.LineString> | null>(null);
   const [routePath, setRoutePath] = useState<[number, number][] | null>(null);
   const [routeStats, setRouteStats] = useState<{
@@ -1311,10 +1138,8 @@ export default function App() {
   /** Distance along the route currently hovered on the terrain graph, or null. */
   const [terrainHoverKm, setTerrainHoverKm] = useState<number | null>(null);
   /** Graph selection range in profile-km, mirrored onto the trail. */
-  const [terrainSelectionKm, setTerrainSelectionKm] = useState<{
-    startKm: number;
-    endKm: number;
-  } | null>(null);
+  const [terrainSelectionKm, setTerrainSelectionKm] =
+    useState<TerrainSelectionRange | null>(null);
   // Per-waypoint (by id, not array index) snapped position -- see
   // waypointsToGeoJSON/pendingPreviewLine for why keying by id matters.
   const [snappedById, setSnappedById] = useState<SnappedById>({});
@@ -1326,6 +1151,19 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [assessment, setAssessment] = useState<SafetyAssessment | null>(null);
   const [routeTitle, setRouteTitle] = useState<string | null>(null);
+  // Saved-route state: hash of the persisted route + the waypoint signature it
+  // was saved at. Export unlocks only while the current route matches (isRouteSaved).
+  // After save, leave the editor for the route view page at `/route/{hash}`.
+  // Editor deep-links use `/route/{hash}/edit` (My Routes lives at `/routes`).
+  const [savedRouteHash, setSavedRouteHash] = useState<string | null>(null);
+  const [savedSignature, setSavedSignature] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  // The saved route whose Share dialog is open (full detail with members), or null.
+  const [shareDetail, setShareDetail] = useState<SavedRouteDetail | null>(null);
+  // Skip re-fetch when we just saved / loaded this hash ourselves.
+  const loadedHashRef = useRef<string | null>(null);
   const [campsites, setCampsites] = useState<ResolvedCampsite[]>([]);
   const [approachOptions, setApproachOptions] = useState<ApproachOption[]>([]);
   const [selectedApproachId, setSelectedApproachId] = useState<string | null>(null);
@@ -1334,6 +1172,12 @@ export default function App() {
   const [chatSending, setChatSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  // Route composer (floating panel): Create Route / edit URL / existing pins.
+  const [composing, setComposing] = useState(
+    () => editRouteHashFromPath(location.pathname) != null,
+  );
+  const [locating, setLocating] = useState(false);
+  const [pitch3d, setPitch3d] = useState(false);
   // Index of the assistant message currently being revealed word-by-word;
   // null when nothing is streaming.
   const [streamingIndex, setStreamingIndex] = useState<number | null>(null);
@@ -1354,10 +1198,124 @@ export default function App() {
     scrollTranscriptToBottom();
   }, [messages, chatSending, chatError, chatOpen, streamingIndex, campsites, approachOptions, scrollTranscriptToBottom]);
 
+  useEffect(() => {
+    composingRef.current = composing;
+  }, [composing]);
+
+  // Entering `/route/{hash}/edit` should open the composer.
+  useEffect(() => {
+    if (urlRouteHash) setComposing(true);
+  }, [urlRouteHash]);
+
   // Focus the composer whenever the panel opens.
   useEffect(() => {
     if (chatOpen) chatInputRef.current?.focus();
   }, [chatOpen]);
+
+  // A route counts as "saved" only while its waypoints still match what was
+  // persisted; editing after saving re-locks Save (and Export).
+  const currentWaypointSig = useMemo(() => waypointSignature(waypoints), [waypoints]);
+  const isRouteSaved = savedRouteHash != null && savedSignature === currentWaypointSig;
+  const canSaveRoute =
+    routePath != null && routePath.length >= 2 && routeStats != null && routeGeometry != null;
+
+  // Persist the current route so it can be revisited and exported. Waypoints are
+  // stored at their snapped (on-trail) positions. On success, leave the editor
+  // for the view page at `/route/{hash}`.
+  const handleSaveRoute = useCallback(
+    async (values: SaveRouteFormValues) => {
+      if (!routePath || routePath.length < 2 || !routeStats || !routeGeometry) {
+        throw new Error("route_incomplete");
+      }
+      setSaving(true);
+      setSaveError(null);
+      try {
+        const total = waypoints.length;
+        const named: SavedRouteWaypoint[] = waypoints.map((wp, index) => {
+          const snapped = snappedById[wp.id];
+          const [lat, lon] = snapped ?? [wp.lat, wp.lng];
+          return { lat, lon, label: waypointLabel(index, total) };
+        });
+        const saved = await saveRoute({
+          title: values.title,
+          description: values.description || null,
+          visibility: values.visibility,
+          is_favourite: values.is_favourite,
+          path: routePath,
+          geometry: routeGeometry,
+          distance_km: routeStats.distanceKm,
+          duration_hours: routeStats.durationHours,
+          elevation_gain_m: routeStats.elevationGainM,
+          elevation_loss_m: routeStats.elevationLossM,
+          elevation_profile: elevationProfile,
+          waypoints: named,
+          planned_start: rangeStart,
+          planned_end: rangeEnd,
+        });
+        setSavedRouteHash(saved.hash);
+        setSavedSignature(waypointSignature(waypoints));
+        loadedHashRef.current = saved.hash;
+        setRouteTitle(values.title);
+        setSaveDialogOpen(false);
+        navigate(`/route/${saved.hash}`, { replace: true });
+      } catch (err) {
+        console.error(err);
+        setSaveError("Couldn't save this route. Please try again.");
+        throw err;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [
+      routePath,
+      routeStats,
+      routeGeometry,
+      waypoints,
+      snappedById,
+      elevationProfile,
+      rangeStart,
+      rangeEnd,
+      navigate,
+    ],
+  );
+
+  // Open the Share dialog — needs full detail (members), so fetch it first.
+  const handleOpenShare = useCallback(async (hash: string) => {
+    setSaveError(null);
+    try {
+      setShareDetail(await getSavedRoute(hash));
+    } catch (err) {
+      console.error(err);
+      setSaveError("Couldn't open sharing for that route. Please try again.");
+    }
+  }, []);
+
+  const handleShareUpdated = useCallback((_detail: SavedRouteDetail) => {
+    // Title/visibility live on the My Routes grid; nothing to sync here.
+  }, []);
+
+  // Export the planned route as GPX so it can be loaded into Gaia/OsmAnd/Garmin
+  // for offline navigation in the field. Only offered once the route is saved.
+  // Prefer each waypoint's snapped (on-trail) position; campsites ride along.
+  const handleExportGpx = useCallback(() => {
+    const path = routePath;
+    if (!path || path.length < 2 || !isRouteSaved) return;
+    const total = waypoints.length;
+    const named: NamedPoint[] = waypoints.map((wp, index) => {
+      const snapped = snappedById[wp.id];
+      const [lat, lon] = snapped ?? [wp.lat, wp.lng];
+      return { lat, lon, name: waypointLabel(index, total) };
+    });
+    const xml = buildRouteGpx({
+      title: routeTitle,
+      path,
+      elevationProfile,
+      waypoints: named,
+      campsites,
+      startTimeIso: rangeStart,
+    });
+    downloadGpx(gpxFilename(routeTitle), xml);
+  }, [routePath, isRouteSaved, waypoints, snappedById, routeTitle, elevationProfile, campsites, rangeStart]);
 
   const commitWaypoints = useCallback((updater: WaypointUpdater) => {
     // Apply the updater against the ref (not inside setState) so history is
@@ -1411,11 +1369,92 @@ export default function App() {
     syncRouteForWaypointsRef.current(snapshot, "edit");
   }, []);
 
+  // Re-apply a saved route to the map: drop its waypoints in as a fresh baseline
+  // (which re-plans the line) and mark it saved so Export unlocks immediately.
+  const handleLoadSavedRoute = useCallback(
+    async (hash: string) => {
+      setSaveError(null);
+      setRouteRevealPending(true);
+      try {
+        const detail = await getSavedRoute(hash);
+        if (detail.waypoints.length < 2) {
+          setSaveError("That saved route is missing its waypoints.");
+          setRouteRevealPending(false);
+          return;
+        }
+        const loaded: MapWaypoint[] = detail.waypoints.map((w) => ({
+          id: crypto.randomUUID(),
+          lat: w.lat,
+          lng: w.lon,
+        }));
+        commitAiWaypoints(loaded);
+        setRouteTitle(detail.title);
+        setSavedRouteHash(hash);
+        setSavedSignature(waypointSignature(loaded));
+        loadedHashRef.current = hash;
+        setComposing(true);
+        if (detail.planned_start) setRangeStart(detail.planned_start);
+        if (detail.planned_end) setRangeEnd(detail.planned_end);
+        const instance = map.current;
+        if (instance) {
+          const bounds = new maplibregl.LngLatBounds();
+          loaded.forEach((wp) => bounds.extend([wp.lng, wp.lat]));
+          instance.fitBounds(bounds, {
+            padding: { top: 90, bottom: 90, left: 90, right: 90 },
+            maxZoom: 15,
+            duration: 0,
+          });
+        }
+      } catch (err) {
+        console.error(err);
+        setSaveError("Couldn't load that route. Please try again.");
+        setRouteRevealPending(false);
+      }
+    },
+    [commitAiWaypoints],
+  );
+
+  // Keep topo cover up through saved-route fetch + replan until the map is idle.
+  useEffect(() => {
+    if (!routeRevealPending) return;
+    if (planning) return;
+    const instance = map.current;
+    if (!instance) {
+      setRouteRevealPending(false);
+      return;
+    }
+    let cancelled = false;
+    const onIdle = () => {
+      if (cancelled) return;
+      requestAnimationFrame(() => {
+        if (!cancelled) setRouteRevealPending(false);
+      });
+    };
+    instance.once("idle", onIdle);
+    instance.triggerRepaint();
+    return () => {
+      cancelled = true;
+      instance.off("idle", onIdle);
+    };
+  }, [routeRevealPending, planning, routeGeometry]);
+
+  // Deep-link Edit → `/route/{hash}/edit`: load when the URL hash differs from
+  // what we already have on the map.
+  useEffect(() => {
+    if (!urlRouteHash) return;
+    if (loadedHashRef.current === urlRouteHash) return;
+    void handleLoadSavedRoute(urlRouteHash);
+  }, [urlRouteHash, handleLoadSavedRoute]);
+
   useEffect(() => {
     commitWaypointsRef.current = commitWaypoints;
   }, [commitWaypoints]);
 
   useEffect(() => {
+    // During an active drag the mousemove handler owns waypointsRef. Syncing
+    // from React state here races mid-drag updates and can restore pre-drag
+    // coordinates on mouseup (marker snaps back, then a stale replan runs).
+    if (draggingRef.current?.moved) return;
     waypointsRef.current = waypoints;
   }, [waypoints]);
 
@@ -1543,70 +1582,13 @@ export default function App() {
     [syncRouteForWaypoints],
   );
 
-  // Sync the terrain-graph cursor onto the drawn trail. Profile distances come
-  // from elevation samples (≤80 points); scale into the full route length so
-  // the graph's 0→end maps onto path start→end.
+  // Sync TerrainProfile hover / drag-select onto the drawn trail (shared with route preview).
   useEffect(() => {
-    const source = map.current?.getSource(TERRAIN_HOVER_SOURCE_ID) as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    if (!source) return;
-    if (terrainHoverKm == null || !routePath || routePath.length < 2) {
-      source.setData({ type: "FeatureCollection", features: [] });
-      return;
-    }
-    const profileEnd = elevationProfile[elevationProfile.length - 1]?.distance_km ?? 0;
-    const pathLen = pathDistanceKm(routePath);
-    const mappedKm =
-      profileEnd > 0 ? (terrainHoverKm / profileEnd) * pathLen : terrainHoverKm;
-    const point = pointAtDistanceKm(routePath, mappedKm);
-    if (!point) {
-      source.setData({ type: "FeatureCollection", features: [] });
-      return;
-    }
-    const [lat, lon] = point;
-    source.setData({
-      type: "FeatureCollection",
-      features: [
-        {
-          type: "Feature",
-          properties: {},
-          geometry: { type: "Point", coordinates: [lon, lat] },
-        },
-      ],
-    });
+    syncTerrainHover(map.current, routePath, elevationProfile, terrainHoverKm);
   }, [terrainHoverKm, routePath, elevationProfile]);
 
-  // Highlight the graph-selected segment on the drawn trail (blue dashes on white).
   useEffect(() => {
-    const source = map.current?.getSource(TERRAIN_SELECTION_SOURCE_ID) as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    if (!source) return;
-    if (!terrainSelectionKm || !routePath || routePath.length < 2) {
-      source.setData(EMPTY_ROUTE);
-      return;
-    }
-    const profileEnd = elevationProfile[elevationProfile.length - 1]?.distance_km ?? 0;
-    const pathLen = pathDistanceKm(routePath);
-    const scale = profileEnd > 0 ? pathLen / profileEnd : 1;
-    const slice = pathSliceBetweenKm(
-      routePath,
-      terrainSelectionKm.startKm * scale,
-      terrainSelectionKm.endKm * scale,
-    );
-    if (slice.length < 2) {
-      source.setData(EMPTY_ROUTE);
-      return;
-    }
-    source.setData({
-      type: "Feature",
-      properties: {},
-      geometry: {
-        type: "LineString",
-        coordinates: slice.map(([lat, lon]) => [lon, lat]),
-      },
-    });
+    syncTerrainSelection(map.current, routePath, elevationProfile, terrainSelectionKm);
   }, [terrainSelectionKm, routePath, elevationProfile]);
 
   // Clear the trail cursor when the terrain panel closes.
@@ -1657,6 +1639,7 @@ export default function App() {
       style: mapStyleUrl(),
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
+      maxPitch: 70,
       // We'll add a compact "i" ourselves so we can pin it bottom-left
       // (above the overlapping route footer).
       attributionControl: false,
@@ -1697,7 +1680,6 @@ export default function App() {
 
     instance.on("load", () => {
       syncZoom();
-
       instance.addSource(ROUTE_SOURCE_ID, { type: "geojson", data: EMPTY_ROUTE });
       instance.addLayer({
         id: ROUTE_SOURCE_ID,
@@ -1728,46 +1710,7 @@ export default function App() {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
-      instance.addLayer({
-        id: WAYPOINTS_DOTS_LAYER,
-        type: "circle",
-        source: WAYPOINTS_SOURCE_ID,
-        filter: ["==", ["get", "role"], "start"],
-        paint: {
-          "circle-radius": 7,
-          "circle-color": "#16a34a",
-          "circle-stroke-width": 2,
-          "circle-stroke-color": "#ffffff",
-        },
-      });
-
-      if (!instance.hasImage(WAYPOINT_VIA_ICON_ID)) {
-        instance.addImage(WAYPOINT_VIA_ICON_ID, buildTargetCircleIcon(), { pixelRatio: 2 });
-      }
-      instance.addLayer({
-        id: WAYPOINT_VIA_LAYER,
-        type: "symbol",
-        source: WAYPOINTS_SOURCE_ID,
-        filter: ["==", ["get", "role"], "via"],
-        layout: {
-          "icon-image": WAYPOINT_VIA_ICON_ID,
-          "icon-allow-overlap": true,
-        },
-      });
-
-      if (!instance.hasImage(WAYPOINT_END_ICON_ID)) {
-        instance.addImage(WAYPOINT_END_ICON_ID, buildCheckeredCircleIcon(), { pixelRatio: 2 });
-      }
-      instance.addLayer({
-        id: WAYPOINT_END_LAYER,
-        type: "symbol",
-        source: WAYPOINTS_SOURCE_ID,
-        filter: ["==", ["get", "role"], "end"],
-        layout: {
-          "icon-image": WAYPOINT_END_ICON_ID,
-          "icon-allow-overlap": true,
-        },
-      });
+      addWaypointMarkerLayers(instance);
 
       // Hover preview when the cursor is near the drawn route -- same via icon,
       // slightly transparent so it reads as "about to insert".
@@ -1786,51 +1729,8 @@ export default function App() {
         paint: { "icon-opacity": 0.7 },
       });
 
-      // Terrain-graph selection: white underlay + blue dashes on the route
-      // (under the hover dot so the cursor stays visible).
-      instance.addSource(TERRAIN_SELECTION_SOURCE_ID, {
-        type: "geojson",
-        data: EMPTY_ROUTE,
-      });
-      instance.addLayer({
-        id: TERRAIN_SELECTION_HALO_LAYER,
-        type: "line",
-        source: TERRAIN_SELECTION_SOURCE_ID,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": "#ffffff",
-          "line-width": 8,
-          "line-opacity": 0.95,
-        },
-      });
-      instance.addLayer({
-        id: TERRAIN_SELECTION_DASH_LAYER,
-        type: "line",
-        source: TERRAIN_SELECTION_SOURCE_ID,
-        layout: { "line-cap": "butt", "line-join": "round" },
-        paint: {
-          "line-color": "#1b61c9",
-          "line-width": 5,
-          "line-dasharray": [1.25, 1.25],
-        },
-      });
-
-      // Terrain-graph hover: white fill + black ring, snapped onto the route.
-      instance.addSource(TERRAIN_HOVER_SOURCE_ID, {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      instance.addLayer({
-        id: TERRAIN_HOVER_LAYER,
-        type: "circle",
-        source: TERRAIN_HOVER_SOURCE_ID,
-        paint: {
-          "circle-radius": 6,
-          "circle-color": "#ffffff",
-          "circle-stroke-width": 2,
-          "circle-stroke-color": "#181d26",
-        },
-      });
+      // Terrain-graph hover / selection (shared with route preview).
+      addTerrainOverlayLayers(instance);
 
       instance.addSource(CAMPSITES_SOURCE_ID, {
         type: "geojson",
@@ -1894,6 +1794,14 @@ export default function App() {
           "circle-stroke-color": "#ffffff",
         },
       });
+
+      // Idle = style rendered and tiles for this view loaded. No min cover delay.
+      instance.once("idle", () => {
+        requestAnimationFrame(() => {
+          if (map.current === instance) setMapSettled(true);
+        });
+      });
+      instance.triggerRepaint();
     });
 
     instance.on("zoom", syncZoom);
@@ -1951,11 +1859,77 @@ export default function App() {
         startY: event.point.y,
         moved: false,
         holdTimer: null as ReturnType<typeof setTimeout> | null,
+        lastPoint: {
+          x: event.point.x,
+          y: event.point.y,
+          lng: event.lngLat.lng,
+          lat: event.lngLat.lat,
+        },
       };
       draggingRef.current = press;
       press.holdTimer = setTimeout(() => {
         if (draggingRef.current === press && !press.moved) activateDrag(press);
       }, WAYPOINT_DRAG_HOLD_MS);
+    };
+
+    /** Place the dragged pin at `lng`/`lat` (cursor or trail-snapped). */
+    const applyDragPosition = (
+      drag: NonNullable<typeof draggingRef.current>,
+      lng: number,
+      lat: number,
+    ) => {
+      const dragged = waypointsRef.current.map((wp) =>
+        wp.id === drag.id ? { ...wp, lng, lat } : wp,
+      );
+      waypointsRef.current = dragged;
+      setWaypoints(dragged);
+      // Clear the old on-trail snap so the marker follows the cursor / path
+      // snap until mouseup commits and /route/plan runs.
+      setSnappedById((previous) => {
+        if (!(drag.id in previous)) return previous;
+        const next = { ...previous };
+        delete next[drag.id];
+        return next;
+      });
+    };
+
+    /** Snap to the current trail when nearby, unless Cmd/Ctrl is held. */
+    const resolveDragTarget = (
+      drag: NonNullable<typeof draggingRef.current>,
+      point: { x: number; y: number },
+      lngLat: { lng: number; lat: number },
+      disableSnap: boolean,
+    ): { lng: number; lat: number } => {
+      if (disableSnap) {
+        return { lng: lngLat.lng, lat: lngLat.lat };
+      }
+      const path = routePathRef.current;
+      const resolved = lastResolvedRef.current;
+      const live = waypointsRef.current;
+      if (!path || !resolved || live.length < 2) {
+        return { lng: lngLat.lng, lat: lngLat.lat };
+      }
+      const movedIdx = live.findIndex((wp) => wp.id === drag.id);
+      let pathIndexMin = 0;
+      let pathIndexMax = path.length - 2;
+      if (movedIdx > 0) {
+        pathIndexMin = resolved.pathIndexById[live[movedIdx - 1].id] ?? 0;
+      }
+      if (movedIdx >= 0 && movedIdx < live.length - 1) {
+        pathIndexMax = resolved.pathIndexById[live[movedIdx + 1].id] ?? path.length - 2;
+      }
+      const nearest = findNearestOnPath(
+        instance,
+        path,
+        point,
+        PATH_SNAP_PX,
+        pathIndexMin,
+        pathIndexMax,
+      );
+      if (!nearest) {
+        return { lng: lngLat.lng, lat: lngLat.lat };
+      }
+      return { lng: nearest.lng, lat: nearest.lat };
     };
 
     for (const layerId of WAYPOINT_HIT_LAYERS) {
@@ -1965,6 +1939,12 @@ export default function App() {
     instance.on("mousemove", (event) => {
       const drag = draggingRef.current;
       if (drag) {
+        drag.lastPoint = {
+          x: event.point.x,
+          y: event.point.y,
+          lng: event.lngLat.lng,
+          lat: event.lngLat.lat,
+        };
         const dx = event.point.x - drag.startX;
         const dy = event.point.y - drag.startY;
         if (!drag.moved) {
@@ -1972,26 +1952,21 @@ export default function App() {
           activateDrag(drag);
         }
 
-        const { lng, lat } = event.lngLat;
-        const dragged = waypointsRef.current.map((wp) =>
-          wp.id === drag.id ? { ...wp, lng, lat } : wp,
+        const disableSnap =
+          event.originalEvent.metaKey || event.originalEvent.ctrlKey;
+        const target = resolveDragTarget(
+          drag,
+          event.point,
+          event.lngLat,
+          disableSnap,
         );
-        waypointsRef.current = dragged;
-        setWaypoints(dragged);
-        // Clear the old on-trail snap so the marker follows the cursor until
-        // /route/plan returns a fresh snap for the new position.
-        setSnappedById((previous) => {
-          if (!(drag.id in previous)) return previous;
-          const next = { ...previous };
-          delete next[drag.id];
-          return next;
-        });
+        applyDragPosition(drag, target.lng, target.lat);
         return;
       }
 
       const path = routePathRef.current;
       const resolved = lastResolvedRef.current;
-      if (!path || !resolved || waypointsRef.current.length < 2) {
+      if (!composingRef.current || !path || !resolved || waypointsRef.current.length < 2) {
         clearSnapPreview();
         instance.getCanvas().style.cursor = "";
         return;
@@ -2023,6 +1998,23 @@ export default function App() {
       }
     });
 
+    const refreshDragSnapFromModifiers = (event: KeyboardEvent) => {
+      const drag = draggingRef.current;
+      if (!drag?.moved || !drag.lastPoint) return;
+      if (event.key !== "Meta" && event.key !== "Control") return;
+      // keydown of Cmd/Ctrl disables snap; keyup re-enables unless the other
+      // modifier is still held.
+      const disableSnap =
+        event.type === "keydown" ? true : event.metaKey || event.ctrlKey;
+      const target = resolveDragTarget(
+        drag,
+        { x: drag.lastPoint.x, y: drag.lastPoint.y },
+        { lng: drag.lastPoint.lng, lat: drag.lastPoint.lat },
+        disableSnap,
+      );
+      applyDragPosition(drag, target.lng, target.lat);
+    };
+
     const endWaypointPress = () => {
       const drag = draggingRef.current;
       if (!drag) return;
@@ -2041,15 +2033,20 @@ export default function App() {
       }
 
       ignoreNextClickRef.current = true;
+      const snapshot = waypointsRef.current.map((wp) => ({ ...wp }));
       suppressPlanRef.current = false;
-      // Commit into history and nudge waypoints so the planning effect runs
-      // against the drop position (signature includes coordinates).
-      commitWaypointsRef.current((previous) => previous.map((wp) => ({ ...wp })));
+      // Always replan after a drag — even an on-trail snap can change the
+      // corridor (e.g. collapsing an out-and-back loop). Snap only affects
+      // where the pin was dropped, not whether we call /route/plan.
+      commitWaypointsRef.current(() => snapshot);
     };
 
     window.addEventListener("mouseup", endWaypointPress);
+    window.addEventListener("keydown", refreshDragSnapFromModifiers);
+    window.addEventListener("keyup", refreshDragSnapFromModifiers);
 
     instance.on("click", (event) => {
+      if (!composingRef.current) return;
       if (ignoreNextClickRef.current) {
         ignoreNextClickRef.current = false;
         return;
@@ -2090,12 +2087,15 @@ export default function App() {
 
     return () => {
       window.removeEventListener("mouseup", endWaypointPress);
+      window.removeEventListener("keydown", refreshDragSnapFromModifiers);
+      window.removeEventListener("keyup", refreshDragSnapFromModifiers);
       instance.off("load", collapseAttribution);
       instance.off("sourcedata", collapseAttribution);
       instance.off("styledata", collapseAttribution);
       instance.getContainer().removeEventListener("click", onAttribClick, true);
       instance.remove();
       map.current = null;
+      setMapSettled(false);
     };
   }, []);
 
@@ -2335,7 +2335,12 @@ export default function App() {
           const live = waypointsRef.current;
           if (
             live.length !== waypoints.length ||
-            !live.every((wp, index) => wp.id === waypoints[index].id)
+            !live.every(
+              (wp, index) =>
+                wp.id === waypoints[index].id &&
+                Math.abs(wp.lat - waypoints[index].lat) < 1e-5 &&
+                Math.abs(wp.lng - waypoints[index].lng) < 1e-5,
+            )
           ) {
             return;
           }
@@ -2543,7 +2548,7 @@ export default function App() {
     });
   }
 
-  function handleClear() {
+  const handleClear = useCallback(() => {
     historyRef.current = [[]];
     historyIndexRef.current = 0;
     setHistory([[]]);
@@ -2560,7 +2565,87 @@ export default function App() {
     setRoutePath(null);
     setRouteStats(null);
     setElevationProfile([]);
-  }
+    setRouteTitle(null);
+    setSavedRouteHash(null);
+    setSavedSignature(null);
+    setCampsites([]);
+    setAssessment(null);
+    setMessages([]);
+    setSaveError(null);
+    loadedHashRef.current = null;
+    if (editRouteHashFromPath(window.location.pathname)) {
+      navigate("/", { replace: true });
+    }
+  }, [navigate]);
+
+  /** Flip start↔end (and vias) so the route is hiked the other way. */
+  const handleReverseRoute = useCallback(() => {
+    if (waypointsRef.current.length < 2) return;
+    commitWaypoints((previous) => [...previous].reverse());
+  }, [commitWaypoints]);
+
+  // "Create New Route" from My Routes: clear the editor, open composer, stay on `/`.
+  useEffect(() => {
+    const state = location.state as { clearRoute?: boolean } | null;
+    if (!state?.clearRoute) return;
+    handleClear();
+    setComposing(true);
+    navigate("/", { replace: true, state: null });
+  }, [location.state, navigate, handleClear]);
+
+  const handleCreateRoute = useCallback(() => {
+    setComposing(true);
+  }, []);
+
+  const handlePlaceSearch = useCallback((place: PlaceHit) => {
+    map.current?.flyTo({
+      center: place.center,
+      zoom: Math.max(map.current.getZoom(), 12),
+      essential: true,
+    });
+  }, []);
+
+  const handleZoomBy = useCallback((delta: number) => {
+    const instance = map.current;
+    if (!instance) return;
+    instance.zoomTo(instance.getZoom() + delta, { duration: 200 });
+  }, []);
+
+  const handleResetNorth = useCallback(() => {
+    map.current?.easeTo({ bearing: 0, duration: 350 });
+  }, []);
+
+  const handleToggle3d = useCallback(() => {
+    setPitch3d((prev) => {
+      const next = !prev;
+      map.current?.easeTo({ pitch: next ? 55 : 0, duration: 400 });
+      return next;
+    });
+  }, []);
+
+  const handleLocateMe = useCallback(() => {
+    if (!navigator.geolocation) {
+      console.error("Geolocation is not available in this browser.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const center: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+        map.current?.flyTo({
+          center,
+          zoom: Math.max(map.current.getZoom(), 13),
+          essential: true,
+        });
+      },
+      (err) => {
+        setLocating(false);
+        console.error(err);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30_000 },
+    );
+  }, []);
 
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < history.length - 1;
@@ -2570,14 +2655,189 @@ export default function App() {
   const showWaypointList = waypoints.length > 0 && !(canCollapseWaypoints && waypointsCollapsed);
 
   return (
-    <div className="app">
-      <aside className="sidebar">
-        <section className="panel-section">
-          <h2>Route</h2>
-          <p className="hint">
-            Click the map to add a waypoint.
-            {planning && " Building route…"}
-          </p>
+    <div className={`app${composing ? " is-composing" : ""}`}>
+      <div className={`map-area${terrainOpen ? " terrain-open" : ""}`}>
+        <div className="map-canvas-wrap">
+          <div id="map" ref={mapContainer} />
+          <MapLoadCover settled={mapSettled && !routeRevealPending} />
+        </div>
+
+        <div
+          className={`map-float-left${composing ? " is-hidden" : ""}`}
+          aria-hidden={composing}
+        >
+          <div className="map-search-host">
+            <MapLocationSearch onSelect={handlePlaceSearch} />
+          </div>
+          <button
+            type="button"
+            className="map-toolbar-create"
+            onClick={handleCreateRoute}
+            tabIndex={composing ? -1 : 0}
+          >
+            <IconPencil />
+            Create Route
+          </button>
+        </div>
+
+        <div
+          className={`map-edit-float${composing ? " is-open" : ""}`}
+          role="toolbar"
+          aria-label="Route editing"
+          aria-hidden={!composing}
+        >
+          <button
+            type="button"
+            className="map-edit-btn"
+            onClick={handleReverseRoute}
+            disabled={waypoints.length < 2}
+            title="Reverse route"
+            aria-label="Reverse route"
+            tabIndex={composing ? 0 : -1}
+          >
+            <IconReverse />
+          </button>
+          <button
+            type="button"
+            className="map-edit-btn"
+            onClick={undo}
+            disabled={!canUndo}
+            title="Undo (⌘Z / Ctrl+Z)"
+            aria-label="Undo"
+            tabIndex={composing ? 0 : -1}
+          >
+            <IconUndo />
+          </button>
+          <button
+            type="button"
+            className="map-edit-btn"
+            onClick={redo}
+            disabled={!canRedo}
+            title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
+            aria-label="Redo"
+            tabIndex={composing ? 0 : -1}
+          >
+            <IconRedo />
+          </button>
+          <button
+            type="button"
+            className="map-edit-btn map-edit-btn-danger"
+            onClick={handleClear}
+            disabled={waypoints.length === 0}
+            title="Clear route"
+            aria-label="Clear route"
+            tabIndex={composing ? 0 : -1}
+          >
+            <IconTrash />
+          </button>
+        </div>
+
+        <div className="map-float-right">
+          <Link to="/routes" className="map-toolbar-routes">
+            <IconBookmark />
+            My Routes
+            <span aria-hidden="true">›</span>
+          </Link>
+          <div className="zoom-badge" aria-live="polite">
+            z{zoomLevel.toFixed(1)}
+          </div>
+        </div>
+
+        <div
+          className={`map-float-controls${composing ? " is-compose-left" : ""}`}
+          aria-label="Map controls"
+        >
+          <button
+            type="button"
+            className="map-ctrl-btn"
+            onClick={handleLocateMe}
+            disabled={locating}
+            title="Where are we"
+            aria-label="Find my location"
+          >
+            <IconLocate />
+          </button>
+          <div className="map-ctrl-stack">
+            <button
+              type="button"
+              className="map-ctrl-btn"
+              onClick={() => handleZoomBy(1)}
+              title="Zoom in"
+              aria-label="Zoom in"
+            >
+              <IconZoomIn />
+            </button>
+            <button
+              type="button"
+              className="map-ctrl-btn"
+              onClick={() => handleZoomBy(-1)}
+              title="Zoom out"
+              aria-label="Zoom out"
+            >
+              <IconZoomOut />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="map-ctrl-btn"
+            onClick={handleResetNorth}
+            title="Reset north"
+            aria-label="Reset map north"
+          >
+            <IconCompass />
+          </button>
+          <button
+            type="button"
+            className={`map-ctrl-btn${pitch3d ? " is-active" : ""}`}
+            onClick={handleToggle3d}
+            title={pitch3d ? "2D view" : "3D view"}
+            aria-label={pitch3d ? "Switch to 2D view" : "Switch to 3D view"}
+            aria-pressed={pitch3d}
+          >
+            3D
+          </button>
+        </div>
+
+        <aside
+          className={`map-route-panel${composing ? " is-open" : ""}`}
+          aria-hidden={!composing}
+          ref={(el) => {
+            if (!el) return;
+            if (composing) el.removeAttribute("inert");
+            else el.setAttribute("inert", "");
+          }}
+        >
+          <header className="map-route-panel-banner">
+            <h2>Build your route</h2>
+            <button
+              type="button"
+              className="map-route-panel-close"
+              onClick={() => setComposing(false)}
+              title="Close route tools"
+              aria-label="Close route tools"
+            >
+              <IconClose />
+            </button>
+          </header>
+          <div className="map-route-panel-search">
+            {composing ? (
+              <MapLocationSearch
+                onSelect={handlePlaceSearch}
+                placeholder="Click the map or enter a start point"
+              />
+            ) : null}
+          </div>
+          <div className="map-route-panel-scroll">
+        <section className="panel-section map-route-panel-head">
+          <div className="map-route-panel-title-row">
+            {waypoints.length === 0 ? (
+              <p className="map-route-empty">
+                Drop a start on the map, then keep clicking to add the next points.
+              </p>
+            ) : (
+              <h3>Waypoints</h3>
+            )}
+          </div>
 
           {canCollapseWaypoints && (
             <button
@@ -2652,34 +2912,8 @@ export default function App() {
             </ul>
           )}
 
-          <div className="panel-actions">
-            <button
-              className="icon-btn"
-              onClick={undo}
-              disabled={!canUndo}
-              title="Undo (⌘Z / Ctrl+Z)"
-              aria-label="Undo"
-            >
-              <IconUndo />
-            </button>
-            <button
-              className="icon-btn"
-              onClick={redo}
-              disabled={!canRedo}
-              title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
-              aria-label="Redo"
-            >
-              <IconRedo />
-            </button>
-            <button
-              className="secondary"
-              onClick={handleClear}
-              disabled={waypoints.length === 0}
-            >
-              Clear
-            </button>
-          </div>
           {planError && <p className="error">{planError}</p>}
+          {saveError && <p className="error">{saveError}</p>}
         </section>
 
         <section className="panel-section">
@@ -2696,12 +2930,6 @@ export default function App() {
               onChange={setElevationPreference}
             />
           </div>
-        </section>
-
-        <section className="panel-section">
-          <h2>Map display</h2>
-          <label className="field-label">Units</label>
-          <SegmentedControl options={UNIT_OPTIONS} value={unitPreference} onChange={setUnitPreference} />
         </section>
 
         <section className="panel-section chat-section">
@@ -2724,15 +2952,8 @@ export default function App() {
             Ask Talos
           </button>
         </section>
-      </aside>
-
-      <div className={`map-area${terrainOpen ? " terrain-open" : ""}`}>
-        <div className="map-canvas-wrap">
-          <div id="map" ref={mapContainer} />
-          <div className="zoom-badge" aria-live="polite">
-            z{zoomLevel.toFixed(1)}
           </div>
-        </div>
+        </aside>
 
         {/* Single morphing shell: bubble → panel (sibling of footer for z-index). */}
         <div
@@ -2943,31 +3164,92 @@ export default function App() {
               </span>
               <span className="detail-label">Est. moving time</span>
             </div>
-            <button
-              type="button"
-              className={`terrain-toggle ${terrainOpen ? "open" : ""}`}
-              onClick={() => setTerrainOpen((open) => !open)}
-              aria-expanded={terrainOpen}
-              aria-controls="terrain-panel"
-            >
-              Show terrain
-              <svg
-                className="terrain-chevron"
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                aria-hidden="true"
+            <div className="route-detail-actions">
+              <button
+                type="button"
+                className={`route-save ${isRouteSaved ? "is-saved" : ""}`}
+                onClick={() => {
+                  if (!canSaveRoute || isRouteSaved || saving) return;
+                  setSaveError(null);
+                  setSaveDialogOpen(true);
+                }}
+                disabled={!canSaveRoute || isRouteSaved || saving}
+                title={
+                  isRouteSaved
+                    ? "This route is saved"
+                    : "Save this route to revisit and export it later"
+                }
               >
-                <path
-                  d="M2.5 4.5L6 8l3.5-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+                {saving ? "Saving…" : isRouteSaved ? "✓ Saved" : "Save route"}
+              </button>
+              <button
+                type="button"
+                className="route-export"
+                onClick={handleExportGpx}
+                disabled={!isRouteSaved}
+                title={
+                  isRouteSaved
+                    ? "Download this route as a GPX file for Gaia GPS, OsmAnd, Garmin, Komoot, etc."
+                    : "Save the route first to export it as GPX"
+                }
+              >
+                <svg
+                  className="route-export-icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7 1.5v7.2m0 0L4.4 6.1M7 8.7l2.6-2.6M2.3 10.2v1.3a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1v-1.3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Export GPX
+              </button>
+              <button
+                type="button"
+                className="route-export"
+                onClick={() => savedRouteHash && handleOpenShare(savedRouteHash)}
+                disabled={!isRouteSaved || !savedRouteHash}
+                title={
+                  isRouteSaved
+                    ? "Share this route or change its visibility"
+                    : "Save the route first to share it"
+                }
+              >
+                Share
+              </button>
+              <button
+                type="button"
+                className={`terrain-toggle ${terrainOpen ? "open" : ""}`}
+                onClick={() => setTerrainOpen((open) => !open)}
+                aria-expanded={terrainOpen}
+                aria-controls="terrain-panel"
+              >
+                Show terrain
+                <svg
+                  className="terrain-chevron"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.5 4.5L6 8l3.5-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
           </div>
           <div
             className={`terrain-panel ${terrainOpen ? "open" : ""}`}
@@ -2987,6 +3269,21 @@ export default function App() {
           </div>
         </div>
       </div>
+      <ShareDialog
+        open={shareDetail !== null}
+        route={shareDetail}
+        onClose={() => setShareDetail(null)}
+        onUpdated={handleShareUpdated}
+      />
+      <SaveRouteDialog
+        open={saveDialogOpen}
+        defaultTitle={routeTitle}
+        busy={saving}
+        onClose={() => {
+          if (!saving) setSaveDialogOpen(false);
+        }}
+        onSave={handleSaveRoute}
+      />
     </div>
   );
 }

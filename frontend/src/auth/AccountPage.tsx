@@ -7,9 +7,16 @@ import PasswordDialog from "../PasswordDialog";
 import EmailDialog from "../EmailDialog";
 import openCenteredPopup from "./openCenteredPopup";
 import WipeCopy from "../WipeCopy";
+import { SegmentedControl } from "../controls";
+import type { DistanceUnit } from "../types";
 import { useAuth } from "./AuthContext";
 
 type Section = "profile" | "settings";
+
+const UNIT_OPTIONS: { value: DistanceUnit; label: string }[] = [
+  { value: "metric", label: "Metric" },
+  { value: "imperial", label: "Imperial" },
+];
 
 const LINK_ERRORS: Record<string, string> = {
   google: "Couldn't link Google. Please try again.",
@@ -28,12 +35,13 @@ function sectionFromParams(params: URLSearchParams): Section {
 }
 
 export default function AccountPage() {
-  const { user, logout, refresh } = useAuth();
+  const { user, logout, refresh, setUnits } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const section = sectionFromParams(params);
 
   const [busy, setBusy] = useState(false);
+  const [unitsBusy, setUnitsBusy] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
@@ -48,6 +56,22 @@ export default function AccountPage() {
 
   const hasPassword = Boolean(user?.has_password);
   const googleLinked = Boolean(user?.google_linked);
+  const unitsPref: DistanceUnit =
+    user?.units_pref === "imperial" ? "imperial" : "metric";
+
+  async function onUnitsChange(next: DistanceUnit) {
+    if (next === unitsPref || unitsBusy) return;
+    setUnitsBusy(true);
+    setBanner(null);
+    try {
+      await setUnits(next);
+    } catch (err) {
+      console.error(err);
+      setBanner("Couldn't update units. Please try again.");
+    } finally {
+      setUnitsBusy(false);
+    }
+  }
 
   useEffect(() => {
     void refresh();
@@ -275,7 +299,23 @@ export default function AccountPage() {
             ) : (
               <section className="account-panel account-panel-wide">
                 <h1 className="account-heading">Settings</h1>
-                <p className="account-lede">Sign-in methods and account security.</p>
+                <p className="account-lede">
+                  Sign-in methods, display units, and account security.
+                </p>
+
+                <div className="account-card">
+                  <h2 className="account-card-title">Units</h2>
+                  <p className="account-hint account-hint-tight">
+                    Distance and elevation across the map, My Routes, and route pages.
+                  </p>
+                  <div className={`account-units${unitsBusy ? " is-busy" : ""}`}>
+                    <SegmentedControl
+                      options={UNIT_OPTIONS}
+                      value={unitsPref}
+                      onChange={onUnitsChange}
+                    />
+                  </div>
+                </div>
 
                 <div className="account-card">
                   <h2 className="account-card-title">Account</h2>

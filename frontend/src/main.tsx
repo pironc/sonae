@@ -6,6 +6,7 @@ import Landing from "./Landing";
 import AuthPage from "./auth/AuthPage";
 import VerifyEmailPage from "./auth/VerifyEmailPage";
 import OAuthPopupCallback from "./auth/OAuthPopupCallback";
+import PublicRoutePage from "./PublicRoutePage";
 import { AuthProvider } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
 import { isAppHost } from "./hosts";
@@ -23,6 +24,8 @@ const appRoutes = (
     <Route path="/verify-email" element={<VerifyEmailPage />} />
     {/* Popup finisher for Google linking — posts the result to the opener. */}
     <Route path="/oauth/callback" element={<OAuthPopupCallback />} />
+    {/* Public shared-route view — no session needed for public routes. */}
+    <Route path="/r/:hash" element={<PublicRoutePage />} />
     <Route
       path="/*"
       element={

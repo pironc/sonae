@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Talos topo live preview</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #6b6560;
+      --canvas: #f3f1ec;
+      --hairline: #e0dbd3;
+      --panel: #fff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+    }
+    #map { position: absolute; inset: 0; background: var(--canvas); }
+    .leaflet-tile-pane { opacity: 0.22; }
+    .leaflet-control-attribution { font-size: 10px !important; }
+    #contourCanvas {
+      position: absolute;
+      z-index: 450;
+      pointer-events: none;
+    }
+    .panel {
+      position: absolute;
+      z-index: 1000;
+      left: 12px;
+      top: 12px;
+      width: min(380px, calc(100vw - 24px));
+      background: var(--panel);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 14px 16px 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+    }
+    h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+    .hint {
+      margin: 0 0 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .server-hint {
+      margin: 0 0 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f7f4ee;
+      border: 1px solid var(--hairline);
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 6px 10px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      align-items: baseline;
+    }
+    .row span { color: var(--muted); }
+    .row code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      word-break: break-all;
+    }
+    .aspect, .actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .actions { margin-bottom: 0; }
+    button {
+      border: 1px solid var(--hairline);
+      background: #fff;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.is-on, button.primary {
+      border-color: #1a1a1a;
+      background: #1a1a1a;
+      color: #fff;
+    }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .toast {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 1.3em;
+    }
+    .log {
+      margin-top: 12px;
+      max-height: 160px;
+      overflow: auto;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #1a1a1a;
+      color: #e8e3d9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log .err { color: #f0a0a0; }
+    .log .ok { color: #a8d4a8; }
+    .log .dim { color: #8a857c; }
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #bbb;
+      vertical-align: middle;
+    }
+    .status-dot.ok { background: #6a9a6a; }
+    .status-dot.busy { background: #c4a878; animation: pulse 0.9s ease infinite; }
+    .status-dot.err { background: #c45c5c; }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <canvas id="contourCanvas" aria-hidden="true"></canvas>
+  <aside class="panel">
+    <h1>Topo preview</h1>
+    <p class="hint">
+      Pan/zoom to frame a region, then press <strong>Generate</strong> — contours
+      are not auto-fetched. <strong>Bake into app</strong> writes the loading-cover asset.
+    </p>
+    <p class="server-hint" id="serverHint">
+      python3 frontend/scripts/topo_preview_server.py
+    </p>
+    <div class="aspect">
+      <button type="button" id="lock32" class="is-on">Lock 3:2</button>
+      <button type="button" id="unlock">Free viewport</button>
+      <button type="button" id="toggleBase" class="is-on">Basemap dim</button>
+    </div>
+    <div class="row"><span>North</span><code id="latMax">—</code></div>
+    <div class="row"><span>South</span><code id="latMin">—</code></div>
+    <div class="row"><span>West</span><code id="lonMin">—</code></div>
+    <div class="row"><span>East</span><code id="lonMax">—</code></div>
+    <div class="row"><span>Elev</span><code id="elev">—</code></div>
+    <div class="row"><span>Status</span><code id="statusLine"><span class="status-dot" id="dot"></span><span id="statusText">idle</span></code></div>
+    <div class="actions">
+      <button type="button" class="primary" id="generate">Generate</button>
+      <button type="button" id="bake">Bake into app</button>
+      <button type="button" id="copyBounds">Copy bounds</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="log" id="log" aria-live="polite"><span class="dim">Log — generate to see progress / errors</span></div>
+  </aside>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    const API = "";
+    const FILL = "#f3f1ec";
+    const STROKE_SOFT = "#e8e3d9";
+    const STROKE_INDEX = "#dbd4c8";
+    const ASPECT = 1200 / 800;
+    const START = { lat: 42.16, lon: 80.16, zoom: 9 };
+
+    const map = L.map("map", { worldCopyJump: true, zoomControl: true }).setView(
+      [START.lat, START.lon],
+      START.zoom,
+    );
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap · SRTM via AWS",
+    }).addTo(map);
+
+    const rect = L.rectangle(
+      [[42.01144, 79.85939], [42.31027, 80.46409]],
+      { color: "#c4a878", weight: 2, fillOpacity: 0, interactive: false },
+    ).addTo(map);
+
+    const canvas = document.getElementById("contourCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let lockAspect = true;
+    let fetchAbort = null;
+    let lastTopo = null;
+    let reqId = 0;
+    let generating = false;
+
+    function pad(n, d = 5) {
+      return Number(n).toFixed(d);
+    }
+
+    function logLine(msg, kind) {
+      const el = document.getElementById("log");
+      const t = new Date().toLocaleTimeString();
+      const line = document.createElement("div");
+      if (kind) line.className = kind;
+      line.textContent = `[${t}] ${msg}`;
+      if (el.querySelector(".dim") && el.children.length === 1) el.innerHTML = "";
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+      console[kind === "err" ? "error" : "log"](msg);
+    }
+
+    function boundsFromCenter(lat, lon, latSpan) {
+      const lonSpan =
+        (latSpan * ASPECT) / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+      return {
+        latMin: lat - latSpan / 2,
+        latMax: lat + latSpan / 2,
+        lonMin: lon - lonSpan / 2,
+        lonMax: lon + lonSpan / 2,
+      };
+    }
+
+    function currentBounds() {
+      if (!lockAspect) {
+        const b = map.getBounds();
+        return {
+          latMin: b.getSouth(),
+          latMax: b.getNorth(),
+          lonMin: b.getWest(),
+          lonMax: b.getEast(),
+        };
+      }
+      const c = map.getCenter();
+      const latSpan = (360 / Math.pow(2, map.getZoom())) * 0.85;
+      return boundsFromCenter(c.lat, c.lng, latSpan);
+    }
+
+    function setStatus(kind, text) {
+      document.getElementById("dot").className =
+        "status-dot" + (kind ? " " + kind : "");
+      document.getElementById("statusText").textContent = text;
+    }
+
+    function toast(msg) {
+      document.getElementById("toast").textContent = msg;
+    }
+
+    function placeCanvas(b) {
+      const mapEl = document.getElementById("map");
+      const topLeft = map.latLngToContainerPoint([b.latMax, b.lonMin]);
+      const botRight = map.latLngToContainerPoint([b.latMin, b.lonMax]);
+      const x = Math.min(topLeft.x, botRight.x);
+      const y = Math.min(topLeft.y, botRight.y);
+      const w = Math.abs(botRight.x - topLeft.x);
+      const h = Math.abs(botRight.y - topLeft.y);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.style.left = mapEl.offsetLeft + x + "px";
+      canvas.style.top = mapEl.offsetTop + y + "px";
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w, h };
+    }
+
+    function paintTopo(topo, w, h) {
+      ctx.fillStyle = FILL;
+      ctx.fillRect(0, 0, w, h);
+      if (!topo || !topo.paths) return;
+      const scale = Math.max(w / topo.vw, h / topo.vh);
+      const ox = (w - topo.vw * scale) / 2;
+      const oy = (h - topo.vh * scale) / 2;
+      const base = Math.max(0.9, Math.min(w, h) / 700);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const strokePath = (path) => {
+        if (path.length < 2) return;
+        ctx.beginPath();
+        for (let i = 0; i < path.length; i++) {
+          const x = ox + path[i][0] * topo.vw * scale;
+          const y = oy + path[i][1] * topo.vh * scale;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      };
+      ctx.strokeStyle = STROKE_SOFT;
+      ctx.lineWidth = base * 0.9;
+      for (const item of topo.paths) {
+        if (!item.w) strokePath(item.p);
+      }
+      ctx.strokeStyle = STROKE_INDEX;
+      ctx.lineWidth = base * 1.15;
+      for (const item of topo.paths) {
+        if (item.w) strokePath(item.p);
+      }
+    }
+
+    function refreshUi() {
+      const b = currentBounds();
+      rect.setBounds([[b.latMin, b.lonMin], [b.latMax, b.lonMax]]);
+      document.getElementById("latMax").textContent = pad(b.latMax);
+      document.getElementById("latMin").textContent = pad(b.latMin);
+      document.getElementById("lonMin").textContent = pad(b.lonMin);
+      document.getElementById("lonMax").textContent = pad(b.lonMax);
+      const size = placeCanvas(b);
+      if (lastTopo) paintTopo(lastTopo, size.w, size.h);
+      else {
+        ctx.fillStyle = FILL;
+        ctx.fillRect(0, 0, size.w, size.h);
+      }
+      return b;
+    }
+
+    async function fetchContours() {
+      const b = refreshUi();
+      const id = ++reqId;
+      if (fetchAbort) fetchAbort.abort();
+      fetchAbort = new AbortController();
+      generating = true;
+      document.getElementById("generate").disabled = true;
+      setStatus("busy", "generating…");
+      const q = new URLSearchParams({
+        lat_min: pad(b.latMin),
+        lat_max: pad(b.latMax),
+        lon_min: pad(b.lonMin),
+        lon_max: pad(b.lonMax),
+        preview: "1",
+      });
+      logLine(
+        `Generate preview ${pad(b.latMin)},${pad(b.lonMin)} → ${pad(b.latMax)},${pad(b.lonMax)}`,
+      );
+      const t0 = performance.now();
+      try {
+        const res = await fetch(API + "/api/contours?" + q, {
+          signal: fetchAbort.signal,
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`Non-JSON response (${res.status}): ${text.slice(0, 240)}`);
+        }
+        if (id !== reqId) return;
+        if (!res.ok) throw new Error(data.traceback || data.error || res.statusText);
+        lastTopo = data;
+        const ms = Math.round(performance.now() - t0);
+        document.getElementById("elev").textContent =
+          Math.round(data.zmin) + "–" + Math.round(data.zmax) + " m · " +
+          data.paths.length + " paths";
+        const size = placeCanvas(b);
+        paintTopo(data, size.w, size.h);
+        setStatus("ok", "ready");
+        toast("");
+        logLine(
+          `OK ${ms}ms — ${data.paths.length} paths, elev ${Math.round(data.zmin)}–${Math.round(data.zmax)} m`,
+          "ok",
+        );
+      } catch (err) {
+        if (err.name === "AbortError") {
+          logLine("Aborted", "dim");
+          return;
+        }
+        setStatus("err", "failed");
+        const msg = String(err.message || err);
+        toast(msg);
+        logLine(msg, "err");
+        if (msg.includes("Failed to fetch")) {
+          document.getElementById("serverHint").style.display = "";
+          document.getElementById("serverHint").style.borderColor = "#c45c5c";
+          logLine("Is topo_preview_server.py running on :8765?", "err");
+        }
+      } finally {
+        if (id === reqId) {
+          generating = false;
+          document.getElementById("generate").disabled = false;
+        }
+      }
+    }
+
+    document.getElementById("lock32").addEventListener("click", () => {
+      lockAspect = true;
+      document.getElementById("lock32").classList.add("is-on");
+      document.getElementById("unlock").classList.remove("is-on");
+      refreshUi();
+      logLine("Frame locked 3:2 — press Generate when ready", "dim");
+    });
+    document.getElementById("unlock").addEventListener("click", () => {
+      lockAspect = false;
+      document.getElementById("unlock").classList.add("is-on");
+      document.getElementById("lock32").classList.remove("is-on");
+      refreshUi();
+      logLine("Free viewport — press Generate when ready", "dim");
+    });
+    document.getElementById("toggleBase").addEventListener("click", (e) => {
+      const on = e.currentTarget.classList.toggle("is-on");
+      document.querySelector(".leaflet-tile-pane").style.opacity = on ? "0.22" : "0";
+    });
+    document.getElementById("generate").addEventListener("click", () => fetchContours());
+    document.getElementById("copyBounds").addEventListener("click", async () => {
+      const b = currentBounds();
+      const payload = {
+        lat_min: Number(pad(b.latMin)),
+        lat_max: Number(pad(b.latMax)),
+        lon_min: Number(pad(b.lonMin)),
+        lon_max: Number(pad(b.lonMax)),
+      };
+      await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+      toast("Bounds copied");
+      logLine("Bounds copied to clipboard", "dim");
+    });
+    document.getElementById("bake").addEventListener("click", async () => {
+      const b = currentBounds();
+      const body = {
+        lat_min: Number(pad(b.latMin)),
+        lat_max: Number(pad(b.latMax)),
+        lon_min: Number(pad(b.lonMin)),
+        lon_max: Number(pad(b.lonMax)),
+      };
+      setStatus("busy", "baking…");
+      document.getElementById("bake").disabled = true;
+      document.getElementById("generate").disabled = true;
+      logLine(`Bake full asset ${body.lat_min},${body.lon_min} → ${body.lat_max},${body.lon_max}`);
+      const t0 = performance.now();
+      try {
+        const res = await fetch(API + "/api/bake", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`Non-JSON response (${res.status}): ${text.slice(0, 240)}`);
+        }
+        if (!res.ok) throw new Error(data.traceback || data.error || res.statusText);
+        const ms = Math.round(performance.now() - t0);
+        setStatus("ok", "baked");
+        toast(`Wrote topo-paths.json (${data.paths} paths). Reload the app.`);
+        logLine(
+          `Baked OK ${ms}ms — ${data.paths} paths, ${Math.round(data.zmin)}–${Math.round(data.zmax)} m`,
+          "ok",
+        );
+        if (data.wrote) logLine(JSON.stringify(data.wrote), "dim");
+      } catch (err) {
+        setStatus("err", "bake failed");
+        const msg = String(err.message || err);
+        toast(msg);
+        logLine(msg, "err");
+      } finally {
+        document.getElementById("bake").disabled = false;
+        document.getElementById("generate").disabled = false;
+      }
+    });
+
+    map.on("move", refreshUi);
+    window.addEventListener("resize", () => refreshUi());
+
+    fetch(API + "/api/health")
+      .then((r) => {
+        if (!r.ok) throw new Error("bad health");
+        document.getElementById("serverHint").style.display = "none";
+        setStatus("ok", "server up — press Generate");
+        logLine("Server connected — frame the map, then Generate", "ok");
+        refreshUi();
+      })
+      .catch(() => {
+        setStatus("err", "start server");
+        logLine("Server not reachable on :8765", "err");
+        logLine("python3 frontend/scripts/topo_preview_server.py", "dim");
+        refreshUi();
+      });
+  </script>
+</body>
+</html>

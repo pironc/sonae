@@ -81,7 +81,8 @@ One primary action per view/dialog. Prefer existing classes over new ones.
 
 ## Control patterns
 - **2 mutually-exclusive choices → `SegmentedControl`** (hairline-bordered toggle;
-  active option = near-black fill). Currently: Sport, Units.
+  active option = near-black fill). Currently: Units (Settings only).
+  Prefer `Dropdown` for 3+ options.
 - **3+ choices, or options that need caveat subtext → `Dropdown`** (custom
   component, not a native `<select>`; menu items can carry a muted caveat line).
   Currently: Surface, Elevation. Triggers are borderless (transparent + soft
@@ -91,19 +92,33 @@ One primary action per view/dialog. Prefer existing classes over new ones.
   where a custom control is feasible.
 
 ## Layout
-- **Product chrome:** `AppNav` is a full-width top bar (logo, Map / Profile tabs with
-  active underline, avatar). Map is a tab — not a sidebar-branded “main” product.
-  Authenticated views render inside `AppShell`, which crossfades Map and Profile panes
-  without remounting the map.
-- **Map view:** The sidebar is a fixed left column (`flex: 0 0 20%`, `min-width: 320px`,
-  `max-width: 440px`) and is the **only** scrollable region on that view; the map fills
-  the rest. A Strava-style route detail bar docks below the map canvas (not over it),
-  with an optional expandable terrain elevation profile. The one allowed floating
-  overlay is the compact Talos chat panel / launcher bubble in the bottom-right of the
-  map canvas — don't add other floating panels.
+- **Product chrome:** `AppNav` is a full-width top bar (logo, Map / Routes / Profile
+  tabs with active underline, avatar). Map covers `/` and `/route/:hash/edit`;
+  **Routes** covers My Routes (`/routes`) and the route **view** page
+  (`/route/:hash`). Profile is `/account`. Authenticated views render inside
+  `AppShell`, which crossfades panes without remounting the map.
+- **Map view:** Full-bleed MapLibre canvas under a floating toolbar (location search,
+  **Create Route**, **My Routes**) and left map controls (locate me, zoom ±, reset
+  north, 3D pitch). Route tools (waypoints, prefs, Ask Talos dates) open as a
+  floating panel when composing — not a permanent left column. A Strava-style route
+  detail bar docks below the map canvas, with an optional expandable terrain profile.
+  The other allowed floating overlay is the Talos chat panel in the bottom-right.
+  Map clicks only place waypoints while **Create Route** / edit mode is active.
+  Distance/elevation **units** live in Profile → Settings (`units_pref`), not on the map.
+- **Route view (`/route/:hash`):** Wide canvas shell (~1120px) with breadcrumb
+  title (**My Routes / {name}** — the name is the page `h1`), left meta column
+  (Edit + overflow menu, stats, creator), right map + elevation with a favourite
+  **star** over the terrain graph (owners). Saving from the map opens
+  `SaveRouteDialog` (name, description, privacy, favourite) before `POST /api/routes`.
+  Edit goes to `/route/:hash/edit`. No photo collage until route media exists.
+- **My Routes (`/routes`):** Wide soft-canvas shell (~1120px) with page title, primary
+  **Create New Route** CTA, search toolbar, and a responsive card grid
+  (thumbnail polyline, date, title, distance/time/gain). Cards open the view page.
+  Units come from account Settings — no per-page toggle.
 - **Profile / Settings:** Wide centered shell (~1120px) with side breathing room, left
-  sub-nav (Profile, Settings, Sign out). Identity on Profile; password + Google
-  connections on Settings. Sign out uses `--danger` and a confirm dialog.
+  sub-nav (Profile, Settings, Sign out). Identity on Profile; **Units**
+  (metric/imperial), password + Google connections on Settings. Sign out uses
+  `--danger` and a confirm dialog.
 - Prefer opacity/fade transitions for page panes (avoid `transform` on ancestors of
   `position: fixed` modals). Honor `prefers-reduced-motion`.
 
@@ -127,6 +142,9 @@ State changes **transition**, they don't snap. A new element that abruptly pops 
 | **AppShell panes** | Map ↔ Profile crossfade | Keep MapLibre mounted; opacity/fade only. |
 | **Chat reply** | `StreamingText` word-by-word | **~8ms/word**, `setInterval` (not rAF — rAF freezes in hidden tabs). |
 | **Row status flash** | Settings Password/Email value via `WipeCopy` | After dialog closes: “Updated” / “Link sent” ~2s, then wipe back to dots/address (`animateInitial={false}` on the steady value). |
+| **Route fetch skeleton** | Static `.skeleton-bone` chrome + topo `MapLoadCover` (centered round spinner on the map) | Bones use `--surface-strong` / app radii. Cover stays until **route loaded and map idle** — no bone shimmer, no traveler highlights, no min display time. Spinner is part of `MapLoadCover` so editor / view / public share all get it. |
+| **My Routes loading** | Spinner beside “My Routes”; refresh icon when idle | Click refresh to reload the list. |
+| **My Routes thumb** | Baked MapTiler terrain image via `/api/routes/{hash}/thumbnail`, else SVG polyline | No waypoint markers. Bake on save stitches free-tier outdoor-v2 **raster tiles** + route line (`MAPTILER_API_KEY` server-side). Soft-fail → SVG. |
 
 **WipeCopy rules:** Key on the displayed string (or `errorGen`). Identical copy twice
 must not re-wipe. `animateInitial={false}` for status already known on load (password

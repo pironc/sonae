@@ -89,6 +89,11 @@ services:
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Talos}
       APP_BASE_URL: ${APP_BASE_URL:-}
       EMAIL_CHANGE_TTL_MINUTES: ${EMAIL_CHANGE_TTL_MINUTES:-120}
+      # Same key as the frontend basemap — used to bake My Routes thumbnails
+      # (stitches outdoor-v2 raster tiles + route line; free-tier compatible).
+      MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
+      # Comma-separated emails that can open /admin and wipe the DB.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     ports:
       - "8000:8000"
     healthcheck:

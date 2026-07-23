@@ -14,7 +14,7 @@ Instead of relying on regional city-level weather reports, which average atmosph
 
 ## 2. Technical Stack
 
-* **Runtime Environment:** Python 3.10+ (FastAPI).
+* **Runtime Environment:** Python 3.11+ (FastAPI; Docker uses `python:3.11-slim`).
 * **Routing Engine:** Pluggable `RoutingProvider` (`backend/app/routing/`) — [Valhalla](https://valhalla.github.io/valhalla/) by default via FOSSGIS's free public instance (foot/bicycle costing with sac_scale-based hiking-difficulty awareness, no signup, a fair-use rate limit far more generous than commercial free tiers), with [openrouteservice](https://openrouteservice.org/) available as an alternative. Both are global coverage, no local OSM data or routing-graph build. Self-hosting the equivalent for the whole planet needs a 64-128GB+ RAM server just for the one-time graph build, which is why this project uses hosted routing instead.
 * **Mapping Interface:** React, TypeScript, and MapLibre GL JS with a [MapTiler Cloud Outdoor v2](https://www.maptiler.com/) basemap (`frontend/src/mapConfig.ts`). No self-hosted vector tiles, Martin, or local terrain-tile pipeline.
 * **Primary Data Sources:** The configured routing provider (built from OpenStreetMap data on their end), Open-Meteo for elevation/weather, MapTiler Cloud for map rendering, plus Overpass + Nominatim for chat-time OSM access discovery and place geocoding (no curated trail gazetteer).
@@ -384,15 +384,17 @@ password identity's `provider_subject`). If another Talos user already owns that
 address, the link fails with `email_taken`. Email *change* stays blocked while
 Google is linked (UI: locked Edit + “managed by Google”).
 
-`UserOut` includes `google_linked`, `has_password`, `google_oauth_enabled`. Campsite-style
+`UserOut` includes `google_linked`, `has_password`, `google_oauth_enabled`, and
+`is_admin` (true when the email is in `ADMIN_EMAILS`). Campsite-style
 rule for OAuth: never trust client-invented identity; the server resolves Google subject
 → user row.
 
 Frontend:
 
 * Root domain → static `Landing`; `app.*` → `AuthProvider` + `RequireAuth` + `AppShell`.
-* `AppNav`: Map (`/`) and Profile (`/account`) tabs. Profile page splits **Profile**
-  (identity) vs **Settings** (password + Google) via `?section=`; Sign out is
+* `AppNav`: Map (`/`), Routes, Profile (`/account`), and **Admin** (only when
+  `user.is_admin`). Profile page splits **Profile**
+  (identity) vs **Settings** (units, password + Google) via `?section=`; Sign out is
   danger-styled and confirm-gated (`ConfirmDialog`).
 * Dual panes in `AppShell` crossfade Map↔Profile without remounting MapLibre.
 * **UI design** (buttons, morphs, form/error banners, modal overlays): operative
@@ -402,6 +404,51 @@ Frontend:
 
 See `.env.example` for `COOKIE_*`, `SESSION_TTL_DAYS`, and `GOOGLE_*`. Local OAuth
 prefers `app.talos.localhost` + `COOKIE_DOMAIN=.talos.localhost` (see `CLAUDE.md`).
+
+---
+
+## 5c. Admin wipe
+
+Env `ADMIN_EMAILS` (comma-separated). Empty → no Admin tab / API. Matching users
+get `is_admin` on `/me`. Router: `backend/app/routers/admin.py` (`/api/admin`).
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/admin/stats` | Collection counts. Non-admin → **404**. |
+| `POST /api/admin/wipe` | `{ password }`. Deletes all routes + every user except the caller. Password step-up required. |
+
+UI: `/admin` (`AdminPage.tsx`), nav tab only when `user.is_admin`.
+
+---
+
+## 5d. Saved routes & sharing
+
+A planned route can be saved to the user's account, revisited from **My Routes**,
+exported as GPX, and shared. This wires the existing `routes` + `route_permissions`
+tables (migration `0002`) to the UI; migration `0003` adds a `route_visibility` enum
+column (`private`/`public`/`shared`, default `private`). The saved entity is a
+**"Route"** — Talos has no GPS recording, so the `activities` table remains
+schema-only. Router: `backend/app/routers/saved_routes.py`, mounted `/api/routes`
+(session-cookie auth).
+
+| Route | Role |
+| --- | --- |
+| `POST /api/routes` | Save the current route (title, description, visibility, favourite from Save dialog). Full render payload → `routes.meta`; scalars mirrored. Mints `public_hash`. Best-effort terrain thumb bake → `routes.thumbnail`. |
+| `GET /api/routes` | List the caller's saved routes (summaries), favourites first then newest. Summaries include `description`, `is_favourite`, `duration_hours`, downsampled `path`, `has_thumbnail`. |
+| `GET /api/routes/{hash}/thumbnail` | Baked card image. Same visibility gate as get; 404 when denied/missing. |
+| `GET /api/routes/{hash}` | **Optional-auth, visibility-gated.** `private` → owner only; `public` → anyone (no session); `shared` → owner + `route_permissions` viewers. Denied → **404, never 403**. |
+| `PATCH /api/routes/{hash}` | Owner-only. Update `title`, `description`, `visibility`, and/or `is_favourite` (no thumbnail rebake). |
+| `POST /api/routes/{hash}/share` | Owner-only. Add a member **by email** (`user_not_found` / `cannot_share_with_self`). A `private` route auto-promotes to `shared`. |
+| `DELETE /api/routes/{hash}/share?email=` | Owner-only. Remove a member. |
+| `DELETE /api/routes/{hash}` | Owner-only. 204. |
+
+Frontend URL model (Strava-style My Routes):
+- **`/routes`** — My Routes grid (`MyRoutesPage.tsx`, `RouteCard`, `RouteThumb`); nav tab **Routes**; map sidebar links here via **View My Routes**. List loading uses a centered spinner (no card skeleton). Cards use baked thumbnails when `has_thumbnail`, else SVG path (no waypoint markers).
+- **`/route/{hash}`** — **view** page (`RouteDetailPage.tsx`): breadcrumb, meta sidebar (stats, creator, Saved/Edit), read-only map + elevation. Saving from the editor opens this view. Detail includes `owner_display_name`. Fetch/map loading uses a **static sidebar skeleton + topo cover + centered spinner** until the route is loaded and MapLibre is idle (no artificial min delay).
+- **`/route/{hash}/edit`** — map **editor** with that route loaded. Create New Route clears the editor and goes to `/`. Loading a saved route re-shows the topo cover until replan + idle.
+- GPX export (`frontend/src/gpx.ts`, GPX 1.1 with interpolated per-point elevation); Share on the view overflow menu + card menus + editor bar; `ShareDialog.tsx`.
+- Public read-only page **`/r/:hash`** (`PublicRoutePage.tsx`, registered in `main.tsx` outside `RequireAuth`) — simpler share landing; same topo-cover-until-idle pattern.
+- Reusable `Dropdown`/`SegmentedControl`/`InfoTip` live in `frontend/src/controls.tsx`.
 
 ---
 

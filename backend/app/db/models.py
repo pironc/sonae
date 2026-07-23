@@ -8,9 +8,10 @@ Design notes
   identity can point at the same user.
 * Sessions are server-side and opaque: only the SHA-256 hash of the cookie
   token is stored, never the token itself.
-* Geospatial/social tables (`routes`, `route_permissions`, `activities`,
-  `follows`, `photos`) are the schema foundation for later phases -- they exist
-  now so the design is coherent, but nothing wires them to the UI yet.
+* `routes` is wired to the UI (save / list / load / delete via
+  `routers/saved_routes.py`); every saved route is `private` for now. The rest
+  of the social foundation (`route_permissions` sharing, `activities`,
+  `follows`, `photos`) is schema-only until later phases.
 """
 
 from __future__ import annotations
@@ -29,7 +30,9 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -49,6 +52,12 @@ class PermissionRole(str, enum.Enum):
     owner = "owner"
     editor = "editor"
     viewer = "viewer"
+
+
+class RouteVisibility(str, enum.Enum):
+    private = "private"
+    public = "public"
+    shared = "shared"
 
 
 def _pk() -> Mapped[uuid.UUID]:
@@ -182,6 +191,18 @@ class Route(Base):
     # Short, non-enumerable code for /r/{public_hash} share links (B-tree).
     public_hash: Mapped[str] = mapped_column(String(12), unique=True, index=True, nullable=False)
     title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # private (owner only) / public (anyone with the hash) / shared (owner +
+    # route_permissions members).
+    visibility: Mapped[RouteVisibility] = mapped_column(
+        SAEnum(RouteVisibility, name="route_visibility", create_type=False),
+        nullable=False,
+        default=RouteVisibility.private,
+        server_default="private",
+    )
+    is_favourite: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # Planned line with elevation (Z). GiST index created explicitly in the
     # migration; distance predicates cast to ::geography for metres.
     path = mapped_column(
@@ -191,6 +212,10 @@ class Route(Base):
     elevation_gain_m: Mapped[float | None] = mapped_column(Float, nullable=True)
     # Flexible cache: checkpoint timeline, weather snapshot, ChatTurn assessment.
     meta: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Baked My Routes card preview (MapTiler outdoor tiles + polyline, no waypoints).
+    # Deferred so list/detail payloads don't pull tens of KB per row.
+    thumbnail: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True, nullable=True)
+    thumbnail_content_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = _updated()
 

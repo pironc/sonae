@@ -25,11 +25,13 @@ User-facing setup and deployment instructions live in `README.md`. Read those fo
 
 ### Backend (Python/FastAPI) — from `backend/`
 ```
-python3 -m venv .venv && source .venv/bin/activate
+python3.11 -m venv .venv && source .venv/bin/activate   # Python 3.11+ required
 pip install -r requirements.txt
 uvicorn app.main:app --reload   # dev server on :8000
 ```
-No test suite or linter is configured yet.
+**Python 3.11+ is required** (Docker uses `python:3.11-slim`). The code uses `X | None`
+union syntax with `from __future__ import annotations` throughout, so it will not even
+import on 3.9/3.10. No test suite or linter is configured yet.
 
 ### Frontend (React/TS/Vite) — from `frontend/`
 ```
@@ -186,76 +188,63 @@ foot-hiking when not preferring trails; `surface_preference` → unmapped no-op)
 
 The map uses [MapTiler Cloud Outdoor v2](https://www.maptiler.com/) — not self-hosted
 tiles. `MAPTILER_API_KEY` in `.env` is passed as a Docker build arg and baked into the
-frontend bundle as `VITE_MAPTILER_API_KEY`. There is no Martin/tiles service, no
-mbtiles ETL step, and no local terrain-tile pipeline. For the Vite dev server (which
-doesn't read the root `.env`), the key lives in `frontend/.env.local` (gitignored) as
-`VITE_MAPTILER_API_KEY=…`; `.claude/launch.json` defines the `frontend-dev` config
-that runs it.
+frontend bundle as `VITE_MAPTILER_API_KEY`, and is also passed to the **backend** for
+baking My Routes thumbnails (stitches free-tier outdoor-v2 **raster tiles** + route
+line — MapTiler Static Maps needs a paid plan and is not used). There is no Martin/tiles
+service, no mbtiles ETL step, and no local terrain-tile pipeline. For the Vite dev
+server (which doesn't read the root `.env`), the key lives in `frontend/.env.local`
+(gitignored) as `VITE_MAPTILER_API_KEY=…`; `.claude/launch.json` defines the
+`frontend-dev` config that runs it.
 
 ### Frontend layout & UI system (`frontend/src/`)
 
 Authenticated product chrome lives in **`AppShell`** (`AppShell.tsx`): persistent
-`AppNav` (logo + **Map** / **Profile** tabs + avatar) over dual crossfading panes so
-the MapLibre map stays mounted when switching to Profile (route state/tiles survive).
-Map is one product tab, not a special “home” destination. Prefer
-`http://app.talos.localhost:8080` with `./dev.sh` (see auth notes below).
+`AppNav` (logo + **Map** / **Routes** / **Profile** tabs + avatar) over crossfading
+panes so the MapLibre map stays mounted when switching to My Routes or Profile
+(route state/tiles survive). Map covers `/` and `/route/{hash}/edit`; route **view**
+is `/route/{hash}`; My Routes is `/routes`. Prefer `http://app.talos.localhost:8080`
+with `./dev.sh` (see auth notes below).
 
-**Map tab** (`App.tsx` + `styles.css`) — three zones under the top nav:
+**Map tab** (`App.tsx` + `styles.css`) — full-bleed map under product nav:
 
-- **Left sidebar** (fixed 20% column, min 320px — the only scrollable region on the
-  map view): Route (waypoint list with per-role dots, undo/redo, clear; the list gets a
-  Collapse/Expand chevron — `.waypoint-collapse` — once it grows to ≥7 waypoints, and
-  auto-expands again when it drops below that), Preferences (custom `Dropdown`s for
-  **surface and elevation only** — `path_preference` is currently a fixed
-  `most_popular` module constant in `App.tsx` with no UI control; the backend still
-  accepts all three), Map display (metric/imperial `SegmentedControl`), and Ask Talos
-  (the `DateRangePicker` day strip — expands
-  notch-style into a month grid — plus an "Ask Talos" button — always clickable
-  (opens chat; sending still needs a route). Independent of whether trip dates are
-  filled in yet).
-- **Map area** (remaining 80%): MapLibre canvas with route/waypoint/campsite layers,
-  optional coloured **approach** lines (car town→parking picker), a live zoom badge
-  (`.zoom-badge`, `aria-live`) over the canvas, and a Strava-style **route detail bar**
-  docked *below* the canvas (distance, elevation gain/loss, est. moving time;
-  unit-aware). The detail bar has a **"Show terrain"** toggle (`terrainOpen`) that
-  slides open a **terrain profile** (`TerrainProfile.tsx`) — hidden by default, not
-  always visible. The profile draws trail segments dotted and road segments solid when
-  Valhalla edge attribution is available, and is **interactive**: hovering shows a
-  crosshair + distance/elevation tooltip mirrored as a dot on the route
-  (`TERRAIN_HOVER` layers), and click-dragging selects a stretch, highlighted on the
-  map as blue dashes on a white halo (`TERRAIN_SELECTION` layers) with a
-  distance/gain/loss readout. Map clicks append a new end (checkered marker from the
-  first paint, not a white via). Hovering near the drawn route snaps a via preview
-  onto the trail — click inserts an intermediate waypoint there. Any waypoint
-  (start/via/end) can be click-and-dragged (hold or move past a small threshold);
-  release re-runs `/route/plan`. A short click on the start marker places a new end
-  instead of moving the start.
-- **Floating chat** (bottom-right of the map canvas): a launcher bubble opens a
-  compact panel (~380×500) — header with minimize, scrollable transcript, composer.
-  Works for planning *before* a route exists (intake + proposed waypoints) as well as
-  analysing an on-map path. Enter sends (Shift+Enter for a newline). Replies reveal
-  word-by-word via `StreamingText` (~8ms/word) with auto-scroll; while waiting,
-  `ThinkingIndicator` cycles shimmering phrases. Failures show a human-written error
-  (the raw error goes to `console.error`) with a Retry button that re-delivers the
-  same conversation (the user message stays in the transcript, so no duplication).
-  The transcript also embeds two structured lists when the reply carries them: a
-  **"Suggested camps"** list (resolved campsites with per-item ETA) and a
-  **"Start from"** approach list (car town→parking options — colour swatch + drive
-  minutes + elevation, hovering an item syncs the map highlight). When a planning
-  reply returns `suggested_waypoints`, `commitAiWaypoints` replaces the route as a
-  **fresh undo baseline** (Cmd+Z won't peel back past the AI route) and the map
-  `fitBounds` to the new path.
+- **Floating toolbar** (top of map): MapTiler place search, **Create Route** (opens
+  the composer; map clicks place waypoints only while composing), **My Routes** →
+  `/routes`. No Segments / Heatmaps.
+- **Map controls** (left): locate-me (browser geolocation), zoom ±, reset north,
+  3D pitch toggle.
+- **Route composer** (floating left panel when composing / editing): waypoint list
+  with per-role dots, undo/redo, clear; Collapse/Expand once ≥7 waypoints;
+  Preferences (`Dropdown`s for surface and elevation — `path_preference` stays a
+  fixed `most_popular` constant); Ask Talos dates + button. Units are account-wide
+  (Profile → Settings), not on the map.
+- **Map canvas**: route/waypoint/campsite layers, optional coloured approach lines,
+  route detail bar below (Save → view page `/route/{hash}`; Share + Export once
+  saved; Show terrain). Interactive terrain profile as before. Chat bubble
+  bottom-right.
+
+**Route view** (`/route/{hash}`, `RouteDetailPage.tsx`) — read-only detail: large
+breadcrumb title (My Routes / name), Edit + overflow sidebar, map + elevation with
+favourite star on the graph. **Edit** opens `/route/{hash}/edit`.
+
+**My Routes tab** (`/routes`, `MyRoutesPage.tsx`) — Strava-like card grid of saved
+routes (baked MapTiler terrain thumbnail when available, else SVG path; date, title,
+distance/time/gain). Create New Route clears the map editor; opening a card goes to
+the **view** page `/route/{hash}`. List fetch shows a **spinner beside the title**
+(refresh icon when idle).
 
 **Profile tab** (`/account`, `auth/AccountPage.tsx`) — wide Strava-like shell
 (~1120px max, side breathing room) with a left sub-nav:
 
 - **Profile** — display name, email, avatar initial (identity only).
-- **Settings** — password set/change, Google connect/disconnect (`?section=settings`).
+- **Settings** — units (metric/imperial), password set/change, Google
+  connect/disconnect (`?section=settings`). Units persist on `profiles.units_pref`
+  via `PATCH /api/auth/units` and drive formatting everywhere (`useUnits`).
 - **Sign out** — danger-colored; opens `ConfirmDialog` before clearing the session.
 
-Sub-section switches animate (fade/slide); Map↔Profile crossfade via `AppShell` panes.
-Login/register share `AuthPage.tsx` (unified card). Landing vs app host split is in
-`hosts.ts` (root domain → marketing `Landing`; `app.*` → gated product).
+Sub-section switches animate (fade/slide); Map ↔ Routes ↔ Profile crossfade via
+`AppShell` panes. Login/register share `AuthPage.tsx` (unified card). Landing vs
+app host split is in `hosts.ts` (root domain → marketing `Landing`; `app.*` →
+gated product).
 
 Visual language is the **DESIGN-airtable** light editorial system — tokens live in
 `styles.css` `:root`. The operative guide is the project skill
@@ -289,11 +278,15 @@ each morph appears/timing, form/error/modal rules) lives in
 ### Auth (`backend/app/auth/`, `frontend/src/auth/`)
 
 Session cookies (not JWTs) via Postgres-backed users. Router prefix `/api/auth`:
-`register` / `login` / `logout` / `me`, `password` (set or change), `email` +
+`register` / `login` / `logout` / `me`, `units` (PATCH metric/imperial on the
+profile), `password` (set or change), `email` +
 `email/verify` (email change, below), Google OAuth (`google/login`,
 `google/callback`, `google/finish`, `google/link/start`, `google/unlink`). `/me` (and
-login/register) expose `google_linked`, `has_password`, `google_oauth_enabled`.
+login/register) expose `units_pref`, `google_linked`, `has_password`,
+`google_oauth_enabled`.
 Frontend gate: `RequireAuth` + `AuthProvider`; avatar in `AppNav` → `/account`.
+Display units are read via `useUnits()` from the session user — not local toggles
+on the map or My Routes.
 
 **Google linking is popup-based with password step-up** (it does *not* redirect the
 account page). Flow: `PasswordConfirmDialog` collects the password; `POST
@@ -332,6 +325,94 @@ back to the origin derived from `GOOGLE_REDIRECT_URI`. Frontend: `EmailDialog`
 closes on success and flashes “Link sent” on the Settings email row (same
 pattern as password “Updated”); `/verify-email` → `VerifyEmailPage` completes
 the change.
+
+### Admin wipe (`backend/app/routers/admin.py`, `frontend/src/AdminPage.tsx`)
+
+Gated by env `ADMIN_EMAILS` (comma-separated; empty disables everything). Matching
+accounts get `is_admin` on `/api/auth/me`, an **Admin** nav tab, and `/admin`.
+Non-admins hitting `/api/admin/*` get **404** (not 403).
+
+- `GET /api/admin/stats` — row counts for users, routes, permissions, sessions,
+  activities, follows, photos.
+- `POST /api/admin/wipe` — password step-up. Deletes
+  **all** routes (including the admin's) and every user **except** the caller;
+  also clears activities/follows/photos/route_permissions. Keeps the admin's
+  profile + auth identities so they can keep signed in.
+
+### Saved routes & sharing (`backend/app/routers/saved_routes.py`, `frontend/src/`)
+
+A planned route can be **saved** to the user's account, revisited from **My Routes**,
+and **shared**. This wires the pre-existing `routes` + `route_permissions` tables
+(the geo/social foundation from migration `0002`) to the UI — it is *not* a new
+schema. The saved entity is called a **"Route"** in the UI (Talos has no GPS
+recording, so nothing is a Strava-style recorded "activity"; the `activities`
+table stays schema-only).
+
+Router mounted at `/api/routes` (session-cookie auth, like `/api/auth`):
+- `POST /api/routes` — persist the current route (from `SaveRouteDialog`: title,
+  description, visibility, favourite). The full render payload (path,
+  geometry, elevation profile, waypoints, planned dates) goes into `routes.meta`
+  (JSONB); `title`/`description`/`is_favourite`/`distance_m`/`elevation_gain_m`
+  are mirrored to scalar columns for cheap list queries. Mints a 12-char
+  `public_hash`. Best-effort **bakes a terrain thumbnail** by stitching MapTiler
+  outdoor-v2 raster tiles and drawing the route line into `routes.thumbnail` /
+  `thumbnail_content_type`; soft-fails if the key is missing or tile fetch fails.
+- `GET /api/routes` — the caller's saved routes (summaries), newest first. Each
+  summary includes `duration_hours`, a downsampled `path` (≤80 pts, SVG fallback),
+  and `has_thumbnail` — no per-row detail fetch; thumbnail bytes stay deferred.
+- `GET /api/routes/{hash}/thumbnail` — baked image bytes; same visibility gate as
+  get (404 when denied or missing). `Cache-Control` public for public routes.
+- `GET /api/routes/{hash}` — **optional-auth, visibility-gated**: `private` → owner
+  only; `public` → anyone (no session needed — this is what the `/r/{hash}` page hits);
+  `shared` → owner + `route_permissions` viewers. Denied always returns **404, never
+  403**, so a hash never leaks existence. Response carries `is_owner` and a `members`
+  list that is **masked (empty) for non-owners**.
+- `PATCH /api/routes/{hash}` — owner-only; update `title`, `description`,
+  `visibility`, and/or `is_favourite` (does **not** rebake the thumbnail).
+  Favourites sort first on `GET /api/routes`.
+- `POST /api/routes/{hash}/share` — owner-only; add a member **by email** (must be an
+  existing Talos user → `user_not_found`; self → `cannot_share_with_self`). Sharing a
+  `private` route auto-promotes it to `shared` so the member can actually see it.
+- `DELETE /api/routes/{hash}/share?email=` — owner-only; remove a member.
+- `DELETE /api/routes/{hash}` — owner-only.
+
+Migration `0003_route_visibility` adds the `route_visibility` enum
+(`private`/`public`/`shared`) column to `routes` (default `private`). Migration
+`0004_route_thumbnail` adds `thumbnail` (BYTEA, deferred) + `thumbnail_content_type`.
+Migration `0005_route_description_favourite` adds `description` (TEXT) +
+`is_favourite` (bool).
+
+Frontend URL model (Strava-style):
+- **`/routes`** — **My Routes** grid (`MyRoutesPage.tsx` + `RouteCard` /
+  `RouteThumb`): search, Create New Route, card menu (share/delete). Cards prefer
+  the baked thumbnail image; SVG path fallback when `has_thumbnail` is false.
+  Favourites sort first. Nav tab **Routes**; sidebar on the map has a **View My
+  Routes** link (the old inline "Saved routes" list is gone).
+- **`/route/{hash}`** — **view** page (`RouteDetailPage.tsx`): large breadcrumb
+  title (My Routes / name), meta sidebar (Edit + overflow, stats, creator),
+  read-only map + elevation with favourite star over the graph. **Saving** from
+  the map opens `SaveRouteDialog` then leaves the editor for this view. While
+  the route fetch **or** map settle is in flight, the page shows a **static
+  layout skeleton** plus the **topo map cover**; the cover lifts only when the
+  route is loaded **and** MapLibre is idle (no min delay, no traveler animation).
+- **`/route/{hash}/edit`** — map **editor** with that saved route loaded (same
+  `App.tsx` as `/`). Edit CTA on the view page; Create New Route clears and goes
+  to `/`.
+- **GPX export** (`frontend/src/gpx.ts`) — self-contained GPX 1.1 builder (track with
+  per-point elevation interpolated from the terrain profile + `<wpt>` markers).
+  **Export is gated on the route being saved** in the editor (`isRouteSaved`); the
+  view page always allows export. Share lives on the view overflow menu + My Routes
+  cards + editor detail bar.
+- Public read-only page **`/r/:hash`** (`PublicRoutePage.tsx`, registered in `main.tsx`
+  *outside* `RequireAuth`): simpler share landing for public links; 404s to a friendly
+  "not available" for private/unknown hashes. Loading uses the same pattern
+  (static chrome bones + topo cover until route loaded and map idle; brand mark
+  stays real).
+- `Dropdown`/`SegmentedControl`/`InfoTip` were extracted from `App.tsx` into
+  `frontend/src/controls.tsx` so `ShareDialog`/`PublicRoutePage`/`MyRoutesPage` can
+  reuse them without a circular import — import controls from there, not from `App.tsx`.
+- **AppShell** keeps Map + route view + My Routes + Profile mounted after first visit
+  so MapLibre isn't torn down when switching tabs.
 
 ### Inference provider abstraction (`backend/app/inference/`)
 
@@ -391,6 +472,16 @@ Frontend nginx resolves `backend` at request time (`resolver 127.0.0.11` in
 
 ### Known non-obvious constraints
 
+- A FastAPI route with `status_code=204` must **not** carry a `-> None` return
+  annotation in any router module that has `from __future__ import annotations` (they
+  all do). Under PEP 563 the annotation becomes the string `"None"`, which FastAPI reads
+  as a declared response body and rejects at import time with `AssertionError: Status
+  code 204 must not have a response body`. Leave 204 handlers un-annotated (see
+  `delete_route` in `saved_routes.py`).
+- Saved-route access control returns **404 for denied**, never 403 — a valid `public_hash`
+  must not be distinguishable from a missing one. `GET /api/routes/{hash}` uses
+  `get_current_user_optional` (public routes need no session); the `members` list is
+  omitted for non-owners. Keep it that way (`saved_routes.py`).
 - `meteorology.py` deliberately does **not** pass `elevation=` to Open-Meteo's forecast
   endpoint. It fetches the model's native grid temperature/elevation and applies the
   lapse-rate formula itself — passing `elevation=` would make Open-Meteo downscale
@@ -469,9 +560,9 @@ Frontend nginx resolves `backend` at request time (`resolver 127.0.0.11` in
   `google/finish`. Vite's `/api` proxy must preserve the public `Host`
   (`changeOrigin: false` + `X-Forwarded-Host` in `vite.config.ts`); nginx uses
   `$http_host`. Leaving `GOOGLE_CLIENT_*` blank disables the button (503).
-- **AppShell panes:** Map and Profile stay dual-mounted after Profile is first
-  visited so MapLibre isn't torn down on tab switch. Don't "simplify" back to
-  separate route remounts without an intentional map-state persistence plan.
+- **AppShell panes:** Map (editor), route view, My Routes, and Profile stay mounted
+  after first visit so MapLibre isn't torn down on tab switch. Don't "simplify"
+  back to separate route remounts without an intentional map-state persistence plan.
 
 ## Reference docs
 

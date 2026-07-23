@@ -106,6 +106,23 @@ class Settings(BaseSettings):
     # How long an email-change confirmation link stays valid.
     email_change_ttl_minutes: int = 120
 
+    # MapTiler Cloud — same key as the frontend basemap. Used server-side to bake
+    # My Routes card thumbnails by stitching outdoor-v2 raster tiles + drawing the
+    # route line (Static Maps needs a paid plan; we deliberately avoid it).
+    maptiler_api_key: str | None = None
+
+    # Comma-separated emails allowed to use /admin and wipe endpoints.
+    # Empty → admin UI/API disabled for everyone.
+    admin_emails: str = ""
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        return {
+            part.strip().lower()
+            for part in self.admin_emails.split(",")
+            if part.strip()
+        }
+
 
 @lru_cache
 def get_settings() -> Settings:

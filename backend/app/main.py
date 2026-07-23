@@ -3,7 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth.router import router as auth_router
 from app.config import get_settings
+from app.routers.admin import router as admin_router
 from app.routers.routes import router
+from app.routers.saved_routes import router as saved_routes_router
 
 settings = get_settings()
 
@@ -21,3 +23,5 @@ app.add_middleware(
 
 app.include_router(router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(saved_routes_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
