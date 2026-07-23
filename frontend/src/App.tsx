@@ -21,15 +21,12 @@ import type {
   PathPreference,
   ResolvedCampsite,
   SafetyAssessment,
-  SavedRouteDetail,
   SavedRouteWaypoint,
   SportType,
   SurfacePreference,
 } from "./types";
 import { formatDistance, formatDuration, formatElevation } from "./units";
-import { buildRouteGpx, downloadGpx, gpxFilename, type NamedPoint } from "./gpx";
 import { Dropdown, type PrefOption } from "./controls";
-import ShareDialog from "./ShareDialog";
 import SaveRouteDialog, { type SaveRouteFormValues } from "./SaveRouteDialog";
 import { useUnits } from "./auth/useUnits";
 import {
@@ -521,7 +518,7 @@ function waypointLabel(index: number, total: number): string {
 }
 
 /** Stable fingerprint of a waypoint set — a saved route stays "saved" only while
- * the waypoints match what was persisted; any edit re-locks Save/Export. */
+ * the waypoints match what was persisted; any edit re-locks Save. */
 function waypointSignature(wps: MapWaypoint[]): string {
   return JSON.stringify(wps.map((w) => [w.lat.toFixed(5), w.lng.toFixed(5)]));
 }
@@ -1152,16 +1149,14 @@ export default function App() {
   const [assessment, setAssessment] = useState<SafetyAssessment | null>(null);
   const [routeTitle, setRouteTitle] = useState<string | null>(null);
   // Saved-route state: hash of the persisted route + the waypoint signature it
-  // was saved at. Export unlocks only while the current route matches (isRouteSaved).
-  // After save, leave the editor for the route view page at `/route/{hash}`.
-  // Editor deep-links use `/route/{hash}/edit` (My Routes lives at `/routes`).
+  // was saved at. After save, leave the editor for the route view page at
+  // `/route/{hash}`. Editor deep-links use `/route/{hash}/edit`
+  // (My Routes lives at `/routes`).
   const [savedRouteHash, setSavedRouteHash] = useState<string | null>(null);
   const [savedSignature, setSavedSignature] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
-  // The saved route whose Share dialog is open (full detail with members), or null.
-  const [shareDetail, setShareDetail] = useState<SavedRouteDetail | null>(null);
   // Skip re-fetch when we just saved / loaded this hash ourselves.
   const loadedHashRef = useRef<string | null>(null);
   const [campsites, setCampsites] = useState<ResolvedCampsite[]>([]);
@@ -1213,13 +1208,13 @@ export default function App() {
   }, [chatOpen]);
 
   // A route counts as "saved" only while its waypoints still match what was
-  // persisted; editing after saving re-locks Save (and Export).
+  // persisted; editing after saving re-locks Save.
   const currentWaypointSig = useMemo(() => waypointSignature(waypoints), [waypoints]);
   const isRouteSaved = savedRouteHash != null && savedSignature === currentWaypointSig;
   const canSaveRoute =
     routePath != null && routePath.length >= 2 && routeStats != null && routeGeometry != null;
 
-  // Persist the current route so it can be revisited and exported. Waypoints are
+  // Persist the current route so it can be revisited later. Waypoints are
   // stored at their snapped (on-trail) positions. On success, leave the editor
   // for the view page at `/route/{hash}`.
   const handleSaveRoute = useCallback(
@@ -1279,44 +1274,6 @@ export default function App() {
     ],
   );
 
-  // Open the Share dialog — needs full detail (members), so fetch it first.
-  const handleOpenShare = useCallback(async (hash: string) => {
-    setSaveError(null);
-    try {
-      setShareDetail(await getSavedRoute(hash));
-    } catch (err) {
-      console.error(err);
-      setSaveError("Couldn't open sharing for that route. Please try again.");
-    }
-  }, []);
-
-  const handleShareUpdated = useCallback((_detail: SavedRouteDetail) => {
-    // Title/visibility live on the My Routes grid; nothing to sync here.
-  }, []);
-
-  // Export the planned route as GPX so it can be loaded into Gaia/OsmAnd/Garmin
-  // for offline navigation in the field. Only offered once the route is saved.
-  // Prefer each waypoint's snapped (on-trail) position; campsites ride along.
-  const handleExportGpx = useCallback(() => {
-    const path = routePath;
-    if (!path || path.length < 2 || !isRouteSaved) return;
-    const total = waypoints.length;
-    const named: NamedPoint[] = waypoints.map((wp, index) => {
-      const snapped = snappedById[wp.id];
-      const [lat, lon] = snapped ?? [wp.lat, wp.lng];
-      return { lat, lon, name: waypointLabel(index, total) };
-    });
-    const xml = buildRouteGpx({
-      title: routeTitle,
-      path,
-      elevationProfile,
-      waypoints: named,
-      campsites,
-      startTimeIso: rangeStart,
-    });
-    downloadGpx(gpxFilename(routeTitle), xml);
-  }, [routePath, isRouteSaved, waypoints, snappedById, routeTitle, elevationProfile, campsites, rangeStart]);
-
   const commitWaypoints = useCallback((updater: WaypointUpdater) => {
     // Apply the updater against the ref (not inside setState) so history is
     // pushed exactly once per user action. Mutating historyRef inside a
@@ -1370,7 +1327,7 @@ export default function App() {
   }, []);
 
   // Re-apply a saved route to the map: drop its waypoints in as a fresh baseline
-  // (which re-plans the line) and mark it saved so Export unlocks immediately.
+  // (which re-plans the line) and mark it saved so Save stays unlocked.
   const handleLoadSavedRoute = useCallback(
     async (hash: string) => {
       setSaveError(null);
@@ -3177,52 +3134,10 @@ export default function App() {
                 title={
                   isRouteSaved
                     ? "This route is saved"
-                    : "Save this route to revisit and export it later"
+                    : "Save this route to revisit it later"
                 }
               >
                 {saving ? "Saving…" : isRouteSaved ? "✓ Saved" : "Save route"}
-              </button>
-              <button
-                type="button"
-                className="route-export"
-                onClick={handleExportGpx}
-                disabled={!isRouteSaved}
-                title={
-                  isRouteSaved
-                    ? "Download this route as a GPX file for Gaia GPS, OsmAnd, Garmin, Komoot, etc."
-                    : "Save the route first to export it as GPX"
-                }
-              >
-                <svg
-                  className="route-export-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 14 14"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M7 1.5v7.2m0 0L4.4 6.1M7 8.7l2.6-2.6M2.3 10.2v1.3a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1v-1.3"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                Export GPX
-              </button>
-              <button
-                type="button"
-                className="route-export"
-                onClick={() => savedRouteHash && handleOpenShare(savedRouteHash)}
-                disabled={!isRouteSaved || !savedRouteHash}
-                title={
-                  isRouteSaved
-                    ? "Share this route or change its visibility"
-                    : "Save the route first to share it"
-                }
-              >
-                Share
               </button>
               <button
                 type="button"
@@ -3269,12 +3184,6 @@ export default function App() {
           </div>
         </div>
       </div>
-      <ShareDialog
-        open={shareDetail !== null}
-        route={shareDetail}
-        onClose={() => setShareDetail(null)}
-        onUpdated={handleShareUpdated}
-      />
       <SaveRouteDialog
         open={saveDialogOpen}
         defaultTitle={routeTitle}

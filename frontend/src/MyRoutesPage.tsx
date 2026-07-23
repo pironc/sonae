@@ -37,30 +37,6 @@ export default function MyRoutesPage() {
     }
   }, [pathname, reload]);
 
-  // ⌥R / Alt+R refreshes the list without a full page reload.
-  useEffect(() => {
-    const onRoutes = pathname === "/routes" || pathname.startsWith("/routes/");
-    if (!onRoutes) return;
-    function onKey(event: KeyboardEvent) {
-      if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
-      if (event.key !== "r" && event.key !== "R") return;
-      if (event.repeat || event.isComposing) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      event.preventDefault();
-      if (!refreshing) reload();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pathname, reload, refreshing]);
-
   const routes = state.status === "ready" ? state.routes : [];
   const filtered = query.trim()
     ? routes.filter((r) =>
@@ -112,7 +88,7 @@ export default function MyRoutesPage() {
               type="button"
               className="my-routes-refresh"
               aria-label="Refresh routes"
-              title="Refresh routes (⌥R)"
+              title="Refresh routes"
               aria-busy={listBusy}
               onClick={() => {
                 if (!listBusy) reload();
