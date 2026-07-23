@@ -212,11 +212,12 @@ that both are third-party services rather than unlimited self-hosted infrastruct
 graph build) — though Valhalla's fair-use rate limit (100 calls/sec) is generous enough
 that this rarely matters in practice.
 
-By default, hazard analysis runs on a small local model via a bundled
-[Ollama](https://ollama.com) container — nothing leaves your machine and no API key is
-needed. To use Anthropic, OpenAI, or Gemini instead, or point at a bigger model running
-elsewhere on your network, edit `.env` (see the comments in `.env.example`) and
-re-run `docker compose up --build`.
+By default, hazard analysis uses [Gemini](https://aistudio.google.com/apikey)
+(`LLM_PROVIDER=gemini`). Set `GEMINI_API_KEY` in `.env`. For a fully local model,
+set `LLM_PROVIDER=ollama` and start Compose with the `ollama` profile
+(`COMPOSE_PROFILES=ollama` or `docker compose --profile ollama up --build`) so the
+bundled Ollama containers run and pull the model. Anthropic and OpenAI work the
+same way as Gemini (API key in `.env`, no Ollama profile).
 
 Equivalent manual command (what `deploy.sh` runs):
 
@@ -233,7 +234,8 @@ See `.env.example` for the full list. The essentials:
 | `MAPTILER_API_KEY` | MapTiler basemap (required). Baked into the frontend at build time as `VITE_MAPTILER_API_KEY`. |
 | `ROUTING_PROVIDER` | `valhalla` (default, free public instance, no signup) or `ors`. |
 | `ORS_API_KEY` | Only used when `ROUTING_PROVIDER=ors`. Free signup, no payment info. |
-| `LLM_PROVIDER` | `ollama` (default), `anthropic`, `openai`, or `gemini`. |
+| `LLM_PROVIDER` | `gemini` (default), `anthropic`, `openai`, or `ollama`. |
+| `COMPOSE_PROFILES` | Set to `ollama` only when `LLM_PROVIDER=ollama` (starts the bundled Ollama services). |
 | `ORS_BASE_URL` | Only when pointing at a different ORS instance (e.g. self-hosted) instead of the hosted API. |
 | `COOKIE_DOMAIN` / `COOKIE_SECURE` | Session cookie scope. Use `.talos.localhost` with `./dev.sh` so landing and `app.*` share login. |
 | `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Optional Sign in with Google. Leave blank to disable (the sign-in button still shows but returns 503; the account "Connect" control reads "Unavailable"). Redirect must match Google Console exactly (localhost for local http). |

@@ -6,9 +6,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Inference provider: "ollama" (local/LAN model, default), "anthropic",
-    # "openai", or "gemini".
-    llm_provider: str = "ollama"
+    # Inference provider: "gemini" (default), "anthropic", "openai", or
+    # "ollama" (local/LAN — enable Compose profile `ollama` for the bundled
+    # containers).
+    llm_provider: str = "gemini"
 
     ollama_base_url: str = "http://ollama:11434"
     ollama_model: str = "llama3.2:3b"

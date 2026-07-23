@@ -20,8 +20,11 @@ User-facing setup and deployment instructions live in `README.md`. Read those fo
 - `./dev.sh` — same stack with bind-mounted source + uvicorn `--reload` / Vite HMR
   (`docker-compose.dev.yml`). Prefer this while iterating on backend/frontend.
 - `docker compose logs -f backend` (or `frontend`/`ollama`) — tail one service's logs
-- `docker compose down -v` — tear down and wipe the `ollama_models` volume, forcing the
-  local model to re-download on the next `up`
+- `docker compose --profile ollama up` — also start the bundled Ollama services
+  (needed only when `LLM_PROVIDER=ollama`; or set `COMPOSE_PROFILES=ollama` in `.env`)
+- `docker compose down -v` — tear down and wipe volumes (including `ollama_models`
+  if that profile was used), forcing a local model re-download on the next
+  ollama-profile `up`
 
 ### Backend (Python/FastAPI) — from `backend/`
 ```
@@ -462,12 +465,14 @@ box on the LAN" is just an `OLLAMA_BASE_URL` change, not a code change.
 
 ### Docker Compose startup order (`docker-compose.yml`)
 
-`db` (Postgres) + `ollama` (healthcheck: `ollama list`) → `ollama-init` (one-shot
-`ollama pull`, waits for `ollama` healthy) → `backend` (waits for `db` healthy and
-`ollama-init` to *complete*) → `frontend` (nginx on :8080, proxies `/api/*` to
-`backend`). Both routing (hosted ORS API) and the map basemap (MapTiler) are external
-services, so there's no local OSM/routing-graph pipeline blocking startup — first `up`
-is fast except for the Ollama model pull (and a cold Postgres volume).
+`db` (Postgres, healthcheck) → `backend` (waits for `db` healthy) → `frontend`
+(nginx on :8080, proxies `/api/*` to `backend`). The bundled `ollama` +
+`ollama-init` services are behind Compose profile `ollama` and only run when
+that profile is enabled (`LLM_PROVIDER=ollama`); otherwise the backend does not
+wait on them. Both routing (hosted Valhalla/ORS) and the map basemap (MapTiler)
+are external, so there's no local OSM/routing-graph pipeline blocking startup —
+first `up` is fast (aside from an optional Ollama model pull when that profile
+is on, and a cold Postgres volume).
 
 Frontend nginx resolves `backend` at request time (`resolver 127.0.0.11` in
 `frontend/nginx.conf`) so it can start before the backend is healthy.

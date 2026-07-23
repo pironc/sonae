@@ -1,5 +1,11 @@
 services:
+  # Local LLM — opt-in via Compose profile `ollama`. Cloud providers
+  # (gemini / anthropic / openai) do not need these services; skip the profile
+  # so they never start or block `backend`. Enable with:
+  #   docker compose --profile ollama up --build
+  #   # or COMPOSE_PROFILES=ollama in `.env`
   ollama:
+    profiles: ["ollama"]
     image: ollama/ollama:latest
     volumes:
       - ollama_models:/root/.ollama
@@ -11,6 +17,7 @@ services:
     restart: unless-stopped
 
   ollama-init:
+    profiles: ["ollama"]
     image: ollama/ollama:latest
     depends_on:
       ollama:
@@ -42,10 +49,11 @@ services:
     depends_on:
       ollama-init:
         condition: service_completed_successfully
+        required: false
       db:
         condition: service_healthy
     environment:
-      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

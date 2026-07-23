@@ -18,7 +18,10 @@ Instead of relying on regional city-level weather reports, which average atmosph
 * **Routing Engine:** Pluggable `RoutingProvider` (`backend/app/routing/`) — [Valhalla](https://valhalla.github.io/valhalla/) by default via FOSSGIS's free public instance (pedestrian costing with sac_scale-based hiking-difficulty awareness, no signup, a fair-use rate limit far more generous than commercial free tiers), with [openrouteservice](https://openrouteservice.org/) available as an alternative. Both are global coverage, no local OSM data or routing-graph build. Self-hosting the equivalent for the whole planet needs a 64-128GB+ RAM server just for the one-time graph build, which is why this project uses hosted routing instead.
 * **Mapping Interface:** React, TypeScript, and MapLibre GL JS with a [MapTiler Cloud Outdoor v2](https://www.maptiler.com/) basemap (`frontend/src/mapConfig.ts`). No self-hosted vector tiles, Martin, or local terrain-tile pipeline.
 * **Primary Data Sources:** The configured routing provider (built from OpenStreetMap data on their end), Open-Meteo for elevation/weather, MapTiler Cloud for map rendering, plus Overpass + Nominatim for chat-time OSM access discovery and place geocoding (no curated trail gazetteer).
-* **Inference Layer:** Provider-agnostic. A local model served via [Ollama](https://ollama.com) is the default (runs on the same machine, or on a separate box on the local network by pointing `OLLAMA_BASE_URL` at it). Anthropic Claude, OpenAI, and Gemini are supported as drop-in alternatives behind the same interface, selected via `LLM_PROVIDER`.
+* **Inference Layer:** Provider-agnostic. Gemini is the Compose default
+  (`LLM_PROVIDER=gemini`). Anthropic Claude, OpenAI, and a local
+  [Ollama](https://ollama.com) model are drop-in alternatives behind the same
+  interface. Bundled Ollama containers only start with Compose profile `ollama`.
 * **Auth:** Session-cookie accounts (Postgres) under `/api/auth` — email/password register & login, optional Google OAuth link/unlink, password set/change. Landing host vs `app.*` product host (`frontend/src/hosts.ts`); product chrome is `AppShell` (persistent Map / Routes / Profile tabs, plus a route-view pane and an Admin tab when `is_admin`; the map pane stays mounted across switches).
 
 ---
