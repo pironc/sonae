@@ -1,12 +1,14 @@
 import type {
   ChatMessage,
   ElevationPreference,
+  ElevationSample,
   RouteChatResponse,
   RoutePlanResponse,
   RouteVisibility,
   SaveRouteRequest,
   SavedRouteDetail,
   SavedRouteSummary,
+  SavedRouteWaypoint,
   SurfacePreference,
   Waypoint,
 } from "./types";
@@ -112,6 +114,16 @@ export async function updateSavedRoute(
     description?: string | null;
     visibility?: RouteVisibility;
     is_favourite?: boolean;
+    path?: [number, number][];
+    geometry?: GeoJSON.Feature<GeoJSON.LineString>;
+    distance_km?: number;
+    duration_hours?: number | null;
+    elevation_gain_m?: number | null;
+    elevation_loss_m?: number | null;
+    elevation_profile?: ElevationSample[];
+    waypoints?: SavedRouteWaypoint[];
+    planned_start?: string | null;
+    planned_end?: string | null;
   },
 ): Promise<SavedRouteDetail> {
   const response = await fetch(`/api/routes/${encodeURIComponent(hash)}`, {

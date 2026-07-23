@@ -23,17 +23,23 @@ const PRIVACY_OPTIONS: {
   { value: "private", label: "Only you" },
 ];
 
-/** Collect title, description, privacy, and favourite before POST /api/routes.
+/** Collect title, description, privacy, and favourite before save.
  *  Mirrors Strava's Save route modal; Edit route just dismisses. */
 export default function SaveRouteDialog({
   open,
   defaultTitle,
+  defaultDescription = null,
+  defaultVisibility = "private",
+  defaultFavourite = false,
   busy,
   onClose,
   onSave,
 }: {
   open: boolean;
   defaultTitle: string | null;
+  defaultDescription?: string | null;
+  defaultVisibility?: SaveRouteFormValues["visibility"];
+  defaultFavourite?: boolean;
   busy: boolean;
   onClose: () => void;
   onSave: (values: SaveRouteFormValues) => void | Promise<void>;
@@ -58,9 +64,9 @@ export default function SaveRouteDialog({
   useEffect(() => {
     if (!open) return;
     setTitle((defaultTitle || "").trim());
-    setDescription("");
-    setVisibility("private");
-    setFavourite(false);
+    setDescription((defaultDescription || "").trim());
+    setVisibility(defaultVisibility);
+    setFavourite(defaultFavourite);
     setTitleInvalid(false);
     inFlightRef.current = false;
     resetError();
@@ -70,7 +76,14 @@ export default function SaveRouteDialog({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, defaultTitle, resetError]);
+  }, [
+    open,
+    defaultTitle,
+    defaultDescription,
+    defaultVisibility,
+    defaultFavourite,
+    resetError,
+  ]);
 
   if (!open) return null;
 

@@ -527,11 +527,12 @@ body,
 }
 
 .map-route-panel-banner {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  /* Title-only height — the close control is absolutely positioned so it
+     never stretches this bar or shifts Build/Modify padding. */
   padding: 14px var(--pad-x) 10px;
   border-bottom: 1px solid var(--hairline);
 }
@@ -542,6 +543,33 @@ body,
   font-weight: 500;
   color: var(--ink);
   letter-spacing: -0.01em;
+  line-height: 1.25;
+  /* Reserve room so a long title doesn't run under the close hit target. */
+  padding-right: 32px;
+}
+
+.map-route-panel-close {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--pad-x) - 4px);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.map-route-panel-close:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 
 .map-route-panel-search {
@@ -568,6 +596,36 @@ body,
   flex-direction: column;
   /* Keep prefs / Ask Talos above the map stats bar when composing. */
   padding-bottom: var(--map-bottom-chrome);
+}
+
+/* Edit deep-link: header + search stay; body is a spinner until route idle. */
+.map-route-panel-loading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 24px var(--pad-x);
+}
+
+.map-route-panel-spinner {
+  display: block;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--surface-strong);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-route-panel-spinner {
+    animation: none;
+    border-color: var(--ink);
+    border-top-color: var(--surface-strong);
+    opacity: 0.55;
+  }
 }
 
 .map-route-panel-title-row {
@@ -612,26 +670,6 @@ body,
   .route-footer {
     transition: none;
   }
-}
-
-.map-route-panel-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.map-route-panel-close:hover {
-  background: var(--surface-soft);
-  color: var(--ink);
 }
 
 .map-route-panel-head {
@@ -920,6 +958,85 @@ body,
   inset: 0;
   z-index: 1;
   background: #f3f1ec;
+}
+
+/* Start-pin click: End here / Delete end — anchored to the click. */
+.map-start-menu-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: default;
+}
+
+.map-start-menu {
+  position: absolute;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 28px rgba(24, 29, 38, 0.16);
+  transform: translate(-50%, 10px);
+  animation: map-start-menu-in 0.16s ease both;
+}
+
+.map-start-menu-item {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.map-start-menu-item:hover {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.map-start-menu-item:active {
+  background: var(--surface-pressed);
+}
+
+.map-start-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.map-start-menu-item.is-danger:hover {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+@keyframes map-start-menu-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-start-menu {
+    animation: none;
+  }
 }
 
 .map-area.terrain-open {
@@ -1725,6 +1842,20 @@ button:disabled {
   border-radius: 50%;
   animation: btn-spin 0.7s linear infinite;
   pointer-events: none;
+  /* Match map chrome: center in the visible canvas (panel / footer insets). */
+  transition:
+    left var(--map-chrome-ms, 150ms) var(--map-chrome-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    top var(--map-chrome-ms, 150ms) var(--map-chrome-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Main map only: visible band is above the route footer (+ terrain when open). */
+.app .map-load-cover-spinner {
+  top: calc(50% - var(--map-bottom-chrome) / 2);
+}
+
+/* Visible map is the band right of the compose panel — not the full canvas. */
+.app.is-composing .map-load-cover-spinner {
+  left: calc(50% + var(--map-route-panel-width) / 2);
 }
 
 .map-load-cover.is-done {
@@ -2099,10 +2230,13 @@ button:disabled {
   transition: color 0.12s ease;
 }
 
-.my-routes-refresh svg {
+.my-routes-refresh svg,
+.my-routes-refresh-icon {
   display: block;
   width: 22px;
   height: 22px;
+  transform-origin: 50% 50%;
+  transition: transform 400ms ease;
 }
 
 .my-routes-refresh:hover {
@@ -2111,6 +2245,13 @@ button:disabled {
 
 .my-routes-refresh:active {
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-routes-refresh svg,
+  .my-routes-refresh-icon {
+    transition: none;
+  }
 }
 
 .my-routes-list-spinner {

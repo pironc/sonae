@@ -13,6 +13,7 @@ export default function AppNav() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const mapActive = pathname === "/" || /^\/route\/[^/]+\/edit\/?$/.test(pathname);
+  const onEditPath = /^\/route\/[^/]+\/edit\/?$/.test(pathname);
   const routesActive =
     pathname === "/routes" ||
     pathname.startsWith("/routes/") ||
@@ -76,6 +77,9 @@ export default function AppNav() {
           <NavLink
             to="/"
             end
+            // Leaving `/route/{hash}/edit` via Map should wipe the editor back
+            // to a fresh `/` (no compose panel, route, or chat) — App reads this.
+            state={onEditPath ? { resetMap: true } : undefined}
             data-nav-tab="map"
             className={() => (mapActive ? "app-nav-tab is-active" : "app-nav-tab")}
           >

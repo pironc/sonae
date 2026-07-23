@@ -1,6 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  createBrowserRouter,
+} from "react-router-dom";
 import AppShell from "./AppShell";
 import Landing from "./Landing";
 import AuthPage from "./auth/AuthPage";
@@ -16,26 +22,25 @@ import "./styles.css";
 // /login and /register both render AuthPage so React reconciles (no remount)
 // and the card shell stays mounted while mode copy morphs.
 // Map + Profile share AppShell so the map stays mounted across tab switches.
-const appRoutes = (
-  <Routes>
-    <Route path="/login" element={<AuthPage />} />
-    <Route path="/register" element={<AuthPage />} />
-    {/* Public: reachable from an email link, possibly without a session. */}
-    <Route path="/verify-email" element={<VerifyEmailPage />} />
-    {/* Popup finisher for Google linking — posts the result to the opener. */}
-    <Route path="/oauth/callback" element={<OAuthPopupCallback />} />
-    {/* Public shared-route view — no session needed for public routes. */}
-    <Route path="/r/:hash" element={<PublicRoutePage />} />
-    <Route
-      path="/*"
-      element={
-        <RequireAuth>
-          <AppShell />
-        </RequireAuth>
-      }
-    />
-  </Routes>
-);
+// Data router so edit-mode can useBlocker for unsaved-change guards.
+const appRouter = createBrowserRouter([
+  { path: "/login", element: <AuthPage /> },
+  { path: "/register", element: <AuthPage /> },
+  // Public: reachable from an email link, possibly without a session.
+  { path: "/verify-email", element: <VerifyEmailPage /> },
+  // Popup finisher for Google linking — posts the result to the opener.
+  { path: "/oauth/callback", element: <OAuthPopupCallback /> },
+  // Public shared-route view — no session needed for public routes.
+  { path: "/r/:hash", element: <PublicRoutePage /> },
+  {
+    path: "/*",
+    element: (
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
+    ),
+  },
+]);
 
 const landingRoutes = (
   <Routes>
@@ -47,8 +52,12 @@ const landingRoutes = (
 // touch the session (no /api/auth/me), so it can never flash between states.
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter>
-      {isAppHost() ? <AuthProvider>{appRoutes}</AuthProvider> : landingRoutes}
-    </BrowserRouter>
+    {isAppHost() ? (
+      <AuthProvider>
+        <RouterProvider router={appRouter} />
+      </AuthProvider>
+    ) : (
+      <BrowserRouter>{landingRoutes}</BrowserRouter>
+    )}
   </React.StrictMode>,
 );

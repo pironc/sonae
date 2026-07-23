@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class SurfacePreference(str, Enum):
@@ -354,12 +354,39 @@ class SavedRouteDetail(SavedRouteSummary):
 
 
 class UpdateRouteRequest(BaseModel):
-    """Patch a saved route's metadata (owner only)."""
+    """Patch a saved route (owner only).
+
+    Metadata-only fields may be sent alone (title / description / visibility /
+    favourite). When `path` is set, the full render payload is replaced
+    (geometry, stats, profile, waypoints, dates) and the thumbnail is rebaked.
+    """
 
     title: str | None = None
     description: str | None = None
     visibility: Literal["private", "public", "shared"] | None = None
     is_favourite: bool | None = None
+    path: list[tuple[float, float]] | None = Field(
+        default=None, min_length=2, description="Route line as [lat, lon] pairs."
+    )
+    geometry: dict | None = Field(
+        default=None, description="GeoJSON Feature<LineString> as rendered."
+    )
+    distance_km: float | None = None
+    duration_hours: float | None = None
+    elevation_gain_m: float | None = None
+    elevation_loss_m: float | None = None
+    elevation_profile: list[ElevationSample] | None = None
+    waypoints: list[SavedRouteWaypoint] | None = None
+    planned_start: datetime | None = None
+    planned_end: datetime | None = None
+
+    @model_validator(mode="after")
+    def _full_replace_requires_geometry(self) -> UpdateRouteRequest:
+        if self.path is None:
+            return self
+        if self.geometry is None or self.distance_km is None:
+            raise ValueError("geometry and distance_km are required when path is set")
+        return self
 
 class ShareMemberRequest(BaseModel):
     """Add a member (by email) to a shared route."""

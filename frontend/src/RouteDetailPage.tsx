@@ -46,6 +46,7 @@ export default function RouteDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [favouriteBusy, setFavouriteBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [terrainHoverKm, setTerrainHoverKm] = useState<number | null>(null);
   const [terrainSelectionKm, setTerrainSelectionKm] =
@@ -257,8 +258,8 @@ export default function RouteDetailPage() {
   }
 
   async function handleToggleFavourite() {
-    if (!detail?.is_owner || busy) return;
-    setBusy(true);
+    if (!detail?.is_owner || favouriteBusy || busy) return;
+    setFavouriteBusy(true);
     try {
       const next = await updateSavedRoute(detail.hash, {
         is_favourite: !detail.is_favourite,
@@ -267,7 +268,7 @@ export default function RouteDetailPage() {
     } catch (err) {
       console.error(err);
     } finally {
-      setBusy(false);
+      setFavouriteBusy(false);
     }
   }
 
@@ -358,7 +359,7 @@ export default function RouteDetailPage() {
                       ? "Remove from favourites"
                       : "Add to favourites"
                   }
-                  disabled={busy}
+                  disabled={favouriteBusy || busy}
                   onClick={handleToggleFavourite}
                 >
                   <StarIcon filled={detail.is_favourite} />

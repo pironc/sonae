@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, undefer
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth import service as auth_service
 from app.auth.deps import get_current_user, get_current_user_optional
@@ -319,6 +320,37 @@ async def update_route(
         route.visibility = RouteVisibility(payload.visibility)
     if payload.is_favourite is not None:
         route.is_favourite = bool(payload.is_favourite)
+
+    # Full geometry replace (edit-in-map → Save): refresh meta, scalars, thumbnail.
+    if payload.path is not None:
+        assert payload.geometry is not None and payload.distance_km is not None
+        meta = dict(route.meta or {})
+        meta.update(
+            {
+                "path": [list(p) for p in payload.path],
+                "geometry": payload.geometry,
+                "duration_hours": payload.duration_hours,
+                "elevation_loss_m": payload.elevation_loss_m,
+                "elevation_profile": [
+                    s.model_dump() for s in (payload.elevation_profile or [])
+                ],
+                "waypoints": [w.model_dump() for w in (payload.waypoints or [])],
+                "planned_start": (
+                    payload.planned_start.isoformat() if payload.planned_start else None
+                ),
+                "planned_end": (
+                    payload.planned_end.isoformat() if payload.planned_end else None
+                ),
+            }
+        )
+        route.meta = meta
+        flag_modified(route, "meta")
+        route.distance_m = payload.distance_km * 1000.0
+        route.elevation_gain_m = payload.elevation_gain_m
+        baked = await bake_route_thumbnail(payload.path)
+        if baked:
+            route.thumbnail, route.thumbnail_content_type = baked
+
     await db.commit()
     await db.refresh(route)
     return _detail(

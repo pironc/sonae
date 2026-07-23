@@ -1,13 +1,15 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useBlocker, useLocation, useNavigate } from "react-router-dom";
 import {
   getSavedRoute,
   planRoute,
   saveRoute,
   sendChatMessage,
+  updateSavedRoute,
 } from "./api";
+import ConfirmDialog from "./ConfirmDialog";
 import DateRangePicker from "./DateRangePicker";
 import LogoMark from "./LogoMark";
 import MapLocationSearch, { type PlaceHit } from "./MapLocationSearch";
@@ -19,6 +21,7 @@ import type {
   ElevationPreference,
   ElevationSample,
   ResolvedCampsite,
+  RouteVisibility,
   SafetyAssessment,
   SavedRouteWaypoint,
   SurfacePreference,
@@ -71,11 +74,20 @@ const PATH_SNAP_PX = 22;
 // we don't stack a via on top of start/end.
 const PATH_SNAP_WAYPOINT_CLEAR_PX = 28;
 // Mouse must move at least this far before a waypoint mousedown counts as a drag
-// (below that, release is a click -- on the start marker that places an end).
+// (below that, release is a click -- on the start marker that opens the
+// End here / Delete end menu when a route already exists).
 const WAYPOINT_DRAG_THRESHOLD_PX = 4;
 // Or hold this long without moving: also starts a drag (click-and-hold to move
 // the start without needing an initial nudge).
 const WAYPOINT_DRAG_HOLD_MS = 200;
+/** Canvas cursor while a path-snap (insert via / close on start) is armed.
+ *  Custom + so it reads clearly on every OS — `copy` is often a plain arrow. */
+const SNAP_ADD_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">` +
+    `<circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#181d26" stroke-width="1.5"/>` +
+    `<path d="M12 7v10M7 12h10" fill="none" stroke="#181d26" stroke-width="2" stroke-linecap="round"/>` +
+    `</svg>`,
+)}") 12 12, crosshair`;
 
 // Hiking is the only supported activity, and routing is always trail-biased, so
 // there's no activity or path-preference picker. Valhalla routes trail-first by
@@ -536,6 +548,8 @@ interface PathSnapCandidate {
   pathIndex: number;
   /** Splice index into the waypoints array (always a via slot, never past end). */
   insertAt: number;
+  /** `close-start` = set / manage the end on the start pin (loop). */
+  kind?: "via" | "close-start";
 }
 
 /** Nearest point on the route polyline within `maxPx` of the cursor.
@@ -602,7 +616,31 @@ function findPathSnap(
   }
   insertAt = Math.max(1, Math.min(insertAt, waypoints.length - 1));
 
-  return { lng: best.lng, lat: best.lat, pathIndex: best.pathIndex, insertAt };
+  return {
+    lng: best.lng,
+    lat: best.lat,
+    pathIndex: best.pathIndex,
+    insertAt,
+    kind: "via",
+  };
+}
+
+/** Cursor near the start pin: offer closing the route on start (End here menu).
+ *  Same clear radius that suppresses ordinary via snaps on top of markers. */
+function findStartCloseSnap(
+  mapInstance: maplibregl.Map,
+  point: { x: number; y: number },
+  waypoints: MapWaypoint[],
+  snappedById: SnappedById,
+): PathSnapCandidate | null {
+  if (waypoints.length < 2) return null;
+  const start = waypoints[0];
+  const [lng, lat] = displayPosition(start, snappedById);
+  const screen = mapInstance.project([lng, lat]);
+  if (Math.hypot(screen.x - point.x, screen.y - point.y) > PATH_SNAP_WAYPOINT_CLEAR_PX) {
+    return null;
+  }
+  return { lng, lat, pathIndex: 0, insertAt: -1, kind: "close-start" };
 }
 
 // Waypoint marker icons live in waypointMarkers.ts (shared with route preview).
@@ -1013,15 +1051,44 @@ function editRouteHashFromPath(pathname: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+/** Fingerprint of editable route state — used to detect unsaved edits on `/edit`. */
+function editDirtyKey(
+  waypoints: MapWaypoint[],
+  snappedById: SnappedById,
+  surfacePreference: SurfacePreference,
+  elevationPreference: ElevationPreference,
+  rangeStart: string | null,
+  rangeEnd: string | null,
+): string {
+  const pts = waypoints
+    .map((wp) => {
+      const snap = snappedById[wp.id];
+      if (snap) return `${snap[0].toFixed(5)},${snap[1].toFixed(5)}`;
+      return `${wp.lat.toFixed(5)},${wp.lng.toFixed(5)}`;
+    })
+    .join(";");
+  return [
+    surfacePreference,
+    elevationPreference,
+    rangeStart ?? "",
+    rangeEnd ?? "",
+    pts,
+  ].join("|");
+}
+
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const urlRouteHash = editRouteHashFromPath(location.pathname);
+  const isEditing = urlRouteHash != null;
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [mapSettled, setMapSettled] = useState(false);
-  /** True while a saved-route deep-link load (+ replan) is in flight — keeps topo cover up. */
-  const [routeRevealPending, setRouteRevealPending] = useState(false);
+  /** True while a saved-route deep-link load (+ replan) is in flight — keeps
+   *  topo cover up and shows a spinner in the compose panel. */
+  const [routeRevealPending, setRouteRevealPending] = useState(
+    () => editRouteHashFromPath(location.pathname) != null,
+  );
   const commitWaypointsRef = useRef<(updater: WaypointUpdater) => void>(() => {});
   // Last successfully-resolved route, for instant local truncation when only
   // trailing waypoints are removed (see truncateFromPrefix) -- doesn't need to
@@ -1036,6 +1103,8 @@ export default function App() {
   const snappedByIdRef = useRef<SnappedById>({});
   const routePathRef = useRef<[number, number][] | null>(null);
   const pathSnapRef = useRef<PathSnapCandidate | null>(null);
+  /** Opens the start-pin choice menu from one-shot map listeners. */
+  const openStartEndMenuRef = useRef<(clientX: number, clientY: number) => void>(() => {});
   const draggingRef = useRef<{
     id: string;
     /** True when this drag started on the route's start waypoint. */
@@ -1047,6 +1116,9 @@ export default function App() {
     holdTimer: ReturnType<typeof setTimeout> | null;
     /** Latest pointer — used to re-snap when Cmd/Ctrl is pressed mid-drag. */
     lastPoint: { x: number; y: number; lng: number; lat: number } | null;
+    /** Screen position for the start-end menu if the press stays a click. */
+    clientX: number;
+    clientY: number;
   } | null>(null);
   // While true, the planning effect skips network calls -- waypoint drags
   // update the marker live; any drag that actually moved replans on mouseup.
@@ -1109,6 +1181,23 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  /** Prefill Save dialog when updating an existing `/route/{hash}/edit` route. */
+  const [saveDefaults, setSaveDefaults] = useState<{
+    description: string | null;
+    visibility: "private" | "public";
+    is_favourite: boolean;
+    /** Keep `shared` on update unless the user picks Everyone. */
+    preserveShared: boolean;
+  } | null>(null);
+  /** Choice menu when clicking near / on the start pin (End here / Delete end). */
+  const [startEndMenu, setStartEndMenu] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  /** Baseline fingerprint after an edit-route load — dirty when current differs. */
+  const [editBaseline, setEditBaseline] = useState<string | null>(null);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  /** Skip one SPA navigation block (post-save / confirmed discard). */
+  const skipLeaveBlockRef = useRef(false);
   // Skip re-fetch when we just saved / loaded this hash ourselves.
   const loadedHashRef = useRef<string | null>(null);
   const [campsites, setCampsites] = useState<ResolvedCampsite[]>([]);
@@ -1147,9 +1236,40 @@ export default function App() {
 
   useEffect(() => {
     composingRef.current = composing;
+    if (!composing) setStartEndMenu(null);
   }, [composing]);
 
-  // Entering `/route/{hash}/edit` should open the composer.
+  openStartEndMenuRef.current = (clientX, clientY) => {
+    const wrap = mapContainer.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    setStartEndMenu({
+      x: clientX - rect.left,
+      y: clientY - rect.top,
+    });
+  };
+
+  const handleEndHereAtStart = useCallback(() => {
+    setStartEndMenu(null);
+    commitWaypointsRef.current((previous) => {
+      if (previous.length < 2) return previous;
+      const [lng, lat] = displayPosition(previous[0], snappedByIdRef.current);
+      const next = [...previous];
+      const end = next[next.length - 1];
+      next[next.length - 1] = { ...end, lng, lat };
+      return next;
+    });
+  }, []);
+
+  const handleDeleteEndPoint = useCallback(() => {
+    setStartEndMenu(null);
+    commitWaypointsRef.current((previous) => {
+      if (previous.length < 2) return previous;
+      return previous.slice(0, -1);
+    });
+  }, []);
+
+  // Entering `/route/{hash}/edit` should open the composer and keep it open.
   useEffect(() => {
     if (urlRouteHash) setComposing(true);
   }, [urlRouteHash]);
@@ -1159,13 +1279,85 @@ export default function App() {
     if (chatOpen) chatInputRef.current?.focus();
   }, [chatOpen]);
 
-  // Persist is offered whenever a complete route is on the map.
+  // Persist is offered whenever a complete route is on the map. In edit mode,
+  // Save stays off until the hiker changes something (and while the route loads).
+  const editFingerprint = useMemo(
+    () =>
+      editDirtyKey(
+        waypoints,
+        snappedById,
+        surfacePreference,
+        elevationPreference,
+        rangeStart,
+        rangeEnd,
+      ),
+    [
+      waypoints,
+      snappedById,
+      surfacePreference,
+      elevationPreference,
+      rangeStart,
+      rangeEnd,
+    ],
+  );
+
+  const isDirty =
+    isEditing && editBaseline != null && editFingerprint !== editBaseline;
+
   const canSaveRoute =
-    routePath != null && routePath.length >= 2 && routeStats != null && routeGeometry != null;
+    routePath != null &&
+    routePath.length >= 2 &&
+    routeStats != null &&
+    routeGeometry != null &&
+    !routeRevealPending &&
+    (!isEditing || isDirty);
+
+  // Capture baseline once the edit deep-link has finished loading onto the map.
+  useEffect(() => {
+    if (!isEditing) {
+      setEditBaseline(null);
+      return;
+    }
+    if (routeRevealPending) return;
+    if (editBaseline != null) return;
+    if (waypoints.length < 2) return;
+    setEditBaseline(editFingerprint);
+  }, [
+    isEditing,
+    routeRevealPending,
+    editBaseline,
+    editFingerprint,
+    waypoints.length,
+  ]);
+
+  // Tab close / refresh — browser-native “leave site?” when edits are unsaved.
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [isDirty]);
+
+  const leaveBlocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (skipLeaveBlockRef.current) {
+      skipLeaveBlockRef.current = false;
+      return false;
+    }
+    if (!isDirty) return false;
+    return currentLocation.pathname !== nextLocation.pathname;
+  });
+
+  useEffect(() => {
+    if (leaveBlocker.state === "blocked") setLeaveConfirmOpen(true);
+  }, [leaveBlocker.state]);
 
   // Persist the current route so it can be revisited later. Waypoints are
-  // stored at their snapped (on-trail) positions. On success, leave the editor
-  // for the view page at `/route/{hash}`.
+  // stored at their snapped (on-trail) positions. Editing `/route/{hash}/edit`
+  // updates that hash; a fresh compose creates a new route. On success, leave
+  // the editor for the view page at `/route/{hash}`.
   const handleSaveRoute = useCallback(
     async (values: SaveRouteFormValues) => {
       if (!routePath || routePath.length < 2 || !routeStats || !routeGeometry) {
@@ -1180,10 +1372,14 @@ export default function App() {
           const [lat, lon] = snapped ?? [wp.lat, wp.lng];
           return { lat, lon, label: waypointLabel(index, total) };
         });
-        const saved = await saveRoute({
+        const visibility: RouteVisibility =
+          saveDefaults?.preserveShared && values.visibility === "private"
+            ? "shared"
+            : values.visibility;
+        const body = {
           title: values.title,
           description: values.description || null,
-          visibility: values.visibility,
+          visibility,
           is_favourite: values.is_favourite,
           path: routePath,
           geometry: routeGeometry,
@@ -1195,10 +1391,17 @@ export default function App() {
           waypoints: named,
           planned_start: rangeStart,
           planned_end: rangeEnd,
-        });
+        };
+        const editingHash = editRouteHashFromPath(location.pathname);
+        const saved = editingHash
+          ? await updateSavedRoute(editingHash, body)
+          : await saveRoute(body);
         loadedHashRef.current = saved.hash;
         setRouteTitle(values.title);
         setSaveDialogOpen(false);
+        // Leaving `/edit` for the view page — don't trip the unsaved guard.
+        skipLeaveBlockRef.current = true;
+        setEditBaseline(null);
         navigate(`/route/${saved.hash}`, { replace: true });
       } catch (err) {
         console.error(err);
@@ -1218,6 +1421,8 @@ export default function App() {
       rangeStart,
       rangeEnd,
       navigate,
+      location.pathname,
+      saveDefaults,
     ],
   );
 
@@ -1293,6 +1498,12 @@ export default function App() {
         }));
         commitAiWaypoints(loaded);
         setRouteTitle(detail.title);
+        setSaveDefaults({
+          description: detail.description,
+          visibility: detail.visibility === "public" ? "public" : "private",
+          is_favourite: detail.is_favourite,
+          preserveShared: detail.visibility === "shared",
+        });
         loadedHashRef.current = hash;
         setComposing(true);
         if (detail.planned_start) setRangeStart(detail.planned_start);
@@ -1341,7 +1552,15 @@ export default function App() {
   }, [routeRevealPending, planning, routeGeometry]);
 
   // Deep-link Edit → `/route/{hash}/edit`: load when the URL hash differs from
-  // what we already have on the map.
+  // what we already have on the map. Layout effect arms the panel spinner
+  // before paint so waypoints/prefs never flash empty mid-load.
+  useLayoutEffect(() => {
+    if (!urlRouteHash) return;
+    if (loadedHashRef.current === urlRouteHash) return;
+    setEditBaseline(null);
+    setRouteRevealPending(true);
+  }, [urlRouteHash]);
+
   useEffect(() => {
     if (!urlRouteHash) return;
     if (loadedHashRef.current === urlRouteHash) return;
@@ -1736,9 +1955,10 @@ export default function App() {
       const role = feature?.properties?.role as string | undefined;
       const isStart = role === "start";
       // Don't steal the map's click yet -- a short press on the start marker
-      // should place an end. Drag only starts after move or hold.
+      // opens End here / Delete end. Drag only starts after move or hold.
       event.preventDefault();
       clearSnapPreview();
+      const oe = event.originalEvent;
       const press = {
         id,
         isStart,
@@ -1752,6 +1972,8 @@ export default function App() {
           lng: event.lngLat.lng,
           lat: event.lngLat.lat,
         },
+        clientX: oe.clientX,
+        clientY: oe.clientY,
       };
       draggingRef.current = press;
       press.holdTimer = setTimeout(() => {
@@ -1858,8 +2080,22 @@ export default function App() {
         instance.getCanvas().style.cursor = "";
         return;
       }
-      // Prefer grabbing an existing waypoint over inserting a new via on top.
+      // Prefer grabbing an existing via/end over inserting. Near the start pin,
+      // show the via-style + preview (close-loop) instead of a plain grab-only
+      // hover — cursor stays grab on the marker itself, + only for free snap.
       const hits = instance.queryRenderedFeatures(event.point, { layers: WAYPOINT_HIT_LAYERS });
+      const startClose = findStartCloseSnap(
+        instance,
+        event.point,
+        waypointsRef.current,
+        snappedByIdRef.current,
+      );
+      if (startClose) {
+        setSnapPreview(startClose);
+        instance.getCanvas().style.cursor =
+          hits.length > 0 ? "grab" : SNAP_ADD_CURSOR;
+        return;
+      }
       if (hits.length > 0) {
         clearSnapPreview();
         instance.getCanvas().style.cursor = "grab";
@@ -1875,7 +2111,7 @@ export default function App() {
         PATH_SNAP_PX,
       );
       setSnapPreview(snap);
-      instance.getCanvas().style.cursor = snap ? "copy" : "";
+      instance.getCanvas().style.cursor = snap ? SNAP_ADD_CURSOR : "";
     });
 
     instance.on("mouseleave", () => {
@@ -1911,11 +2147,27 @@ export default function App() {
       instance.getCanvas().style.cursor = "";
 
       if (!drag.moved) {
-        // Short click on start: let the following map `click` place an end.
-        // Short click on via/end: swallow the synthetic click so we don't
-        // stack a new point on the marker.
+        // Short click on start (or end stacked on start): End here / Delete end.
+        // Short click on via/end elsewhere: swallow so we don't stack a point.
         suppressPlanRef.current = false;
-        if (!drag.isStart) ignoreNextClickRef.current = true;
+        ignoreNextClickRef.current = true;
+        const live = waypointsRef.current;
+        if (live.length >= 2) {
+          const isEnd = live[live.length - 1].id === drag.id;
+          if (drag.isStart || isEnd) {
+            const close =
+              drag.lastPoint &&
+              findStartCloseSnap(
+                instance,
+                { x: drag.lastPoint.x, y: drag.lastPoint.y },
+                live,
+                snappedByIdRef.current,
+              );
+            if (close) {
+              openStartEndMenuRef.current(drag.clientX, drag.clientY);
+            }
+          }
+        }
         return;
       }
 
@@ -1939,15 +2191,26 @@ export default function App() {
         return;
       }
       const hits = instance.queryRenderedFeatures(event.point, { layers: WAYPOINT_HIT_LAYERS });
-      // Via/end markers absorb clicks. A click on (or near) the start marker
-      // places a new end at the click location instead of being swallowed.
+      // Via/end markers absorb clicks. Start is handled on mouseup (menu).
       if (hits.length > 0) {
         const onlyStart = hits.every((f) => f.properties?.role === "start");
         if (!onlyStart) return;
+        // Start hit without a prior press menu (e.g. keyboard): still open menu.
+        if (waypointsRef.current.length >= 2) {
+          const oe = event.originalEvent;
+          openStartEndMenuRef.current(oe.clientX, oe.clientY);
+        }
+        return;
       }
 
       const snap = pathSnapRef.current;
       if (snap) {
+        if (snap.kind === "close-start") {
+          const oe = event.originalEvent;
+          openStartEndMenuRef.current(oe.clientX, oe.clientY);
+          clearSnapPreview();
+          return;
+        }
         // Id is fixed outside the updater so a Strict Mode double-invoke
         // can't invent two different via points for one click.
         const viaId = crypto.randomUUID();
@@ -2012,6 +2275,15 @@ export default function App() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [redo, undo]);
+
+  useEffect(() => {
+    if (!startEndMenu) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setStartEndMenu(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [startEndMenu]);
 
   useEffect(() => {
     const source = map.current?.getSource(WAYPOINTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -2433,15 +2705,43 @@ export default function App() {
     setRouteStats(null);
     setElevationProfile([]);
     setRouteTitle(null);
+    setSaveDefaults(null);
+    setStartEndMenu(null);
     setCampsites([]);
     setAssessment(null);
     setMessages([]);
     setSaveError(null);
     loadedHashRef.current = null;
+    setEditBaseline(null);
     if (editRouteHashFromPath(window.location.pathname)) {
+      skipLeaveBlockRef.current = true;
       navigate("/", { replace: true });
     }
   }, [navigate]);
+
+  const requestClear = useCallback(() => {
+    if (isEditing && isDirty) {
+      setLeaveConfirmOpen(true);
+      return;
+    }
+    handleClear();
+  }, [isEditing, isDirty, handleClear]);
+
+  const confirmDiscardEdits = useCallback(() => {
+    setLeaveConfirmOpen(false);
+    if (leaveBlocker.state === "blocked") {
+      leaveBlocker.proceed?.();
+      return;
+    }
+    // Trash while editing with unsaved changes — drop the draft and leave.
+    skipLeaveBlockRef.current = true;
+    handleClear();
+  }, [leaveBlocker, handleClear]);
+
+  const cancelDiscardEdits = useCallback(() => {
+    setLeaveConfirmOpen(false);
+    if (leaveBlocker.state === "blocked") leaveBlocker.reset?.();
+  }, [leaveBlocker]);
 
   /** Flip start↔end (and vias) so the route is hiked the other way. */
   const handleReverseRoute = useCallback(() => {
@@ -2450,9 +2750,35 @@ export default function App() {
   }, [commitWaypoints]);
 
   // "Create New Route" from My Routes: clear the editor, open composer, stay on `/`.
+  // Map tab from `/route/{hash}/edit`: wipe back to a fresh idle map (no compose).
   useEffect(() => {
-    const state = location.state as { clearRoute?: boolean } | null;
-    if (!state?.clearRoute) return;
+    const state = location.state as {
+      clearRoute?: boolean;
+      resetMap?: boolean;
+    } | null;
+    if (!state?.clearRoute && !state?.resetMap) return;
+
+    if (state.resetMap) {
+      handleClear();
+      setComposing(false);
+      setChatOpen(false);
+      setChatInput("");
+      setChatError(null);
+      setChatSending(false);
+      setStreamingIndex(null);
+      setRangeStart(null);
+      setRangeEnd(null);
+      setSurfacePreference("any");
+      setElevationPreference("any");
+      setApproachOptions([]);
+      setSelectedApproachId(null);
+      setHoveredApproachId(null);
+      setSaveDialogOpen(false);
+      setLeaveConfirmOpen(false);
+      navigate("/", { replace: true, state: null });
+      return;
+    }
+
     handleClear();
     setComposing(true);
     navigate("/", { replace: true, state: null });
@@ -2525,6 +2851,39 @@ export default function App() {
         <div className="map-canvas-wrap">
           <div id="map" ref={mapContainer} />
           <MapLoadCover settled={mapSettled && !routeRevealPending} />
+          {startEndMenu ? (
+            <>
+              <button
+                type="button"
+                className="map-start-menu-backdrop"
+                aria-label="Dismiss"
+                onClick={() => setStartEndMenu(null)}
+              />
+              <div
+                className="map-start-menu"
+                style={{ left: startEndMenu.x, top: startEndMenu.y }}
+                role="menu"
+                aria-label="Start waypoint"
+              >
+                <button
+                  type="button"
+                  className="map-start-menu-item"
+                  role="menuitem"
+                  onClick={handleEndHereAtStart}
+                >
+                  End here
+                </button>
+                <button
+                  type="button"
+                  className="map-start-menu-item is-danger"
+                  role="menuitem"
+                  onClick={handleDeleteEndPoint}
+                >
+                  Delete end point
+                </button>
+              </div>
+            </>
+          ) : null}
         </div>
 
         <div
@@ -2587,7 +2946,7 @@ export default function App() {
           <button
             type="button"
             className="map-edit-btn map-edit-btn-danger"
-            onClick={handleClear}
+            onClick={requestClear}
             disabled={waypoints.length === 0}
             title="Clear route"
             aria-label="Clear route"
@@ -2604,7 +2963,11 @@ export default function App() {
               setSaveDialogOpen(true);
             }}
             disabled={!canSaveRoute || saving}
-            title="Save this route to revisit it later"
+            title={
+              isEditing && !isDirty
+                ? "Save becomes available after you change the route"
+                : "Save this route to revisit it later"
+            }
             tabIndex={composing ? 0 : -1}
           >
             Save
@@ -2687,16 +3050,18 @@ export default function App() {
           }}
         >
           <header className="map-route-panel-banner">
-            <h2>Build your route</h2>
-            <button
-              type="button"
-              className="map-route-panel-close"
-              onClick={() => setComposing(false)}
-              title="Close route tools"
-              aria-label="Close route tools"
-            >
-              <IconClose />
-            </button>
+            <h2>{isEditing ? "Modify your route" : "Build your route"}</h2>
+            {isEditing ? null : (
+              <button
+                type="button"
+                className="map-route-panel-close"
+                onClick={() => setComposing(false)}
+                title="Close route tools"
+                aria-label="Close route tools"
+              >
+                <IconClose />
+              </button>
+            )}
           </header>
           <div className="map-route-panel-search">
             {composing ? (
@@ -2707,6 +3072,17 @@ export default function App() {
             ) : null}
           </div>
           <div className="map-route-panel-scroll">
+          {routeRevealPending ? (
+            <div
+              className="map-route-panel-loading"
+              role="status"
+              aria-live="polite"
+              aria-label="Loading route"
+            >
+              <span className="map-route-panel-spinner" aria-hidden="true" />
+            </div>
+          ) : (
+            <>
         <section className="panel-section map-route-panel-head">
           <div className="map-route-panel-title-row">
             {waypoints.length === 0 ? (
@@ -2831,6 +3207,8 @@ export default function App() {
             Ask Talos
           </button>
         </section>
+            </>
+          )}
           </div>
         </aside>
 
@@ -3092,11 +3470,23 @@ export default function App() {
       <SaveRouteDialog
         open={saveDialogOpen}
         defaultTitle={routeTitle}
+        defaultDescription={saveDefaults?.description ?? null}
+        defaultVisibility={saveDefaults?.visibility ?? "private"}
+        defaultFavourite={saveDefaults?.is_favourite ?? false}
         busy={saving}
         onClose={() => {
           if (!saving) setSaveDialogOpen(false);
         }}
         onSave={handleSaveRoute}
+      />
+      <ConfirmDialog
+        open={leaveConfirmOpen}
+        title="Discard changes?"
+        body="You have unsaved edits to this route. Leave anyway and lose them?"
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onCancel={cancelDiscardEdits}
+        onConfirm={confirmDiscardEdits}
       />
     </div>
   );
