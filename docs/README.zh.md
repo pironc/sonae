@@ -38,7 +38,7 @@
 * **大气层解析：** 提取低层和中层云量比例，以预测云层逆温、步道雾气和能见度窗口。
 * **几何降采样：** 实现路径压缩，以优化空间坐标负载并尽量减少第三方 API 的速率限制。
 * **结构化负载约束：** 每一轮聊天都受模式约束（`ChatTurn`）：一段对话式叙述，外加可选的路线标题、危险评估、建议航点和营地建议，由模型根据对话需要填充。
-* **账户：** 邮箱/密码登录（可选 Google），「个人资料」页显示身份信息，「设置」页管理密码与 Google 绑定。顶部为 Map / Profile 导航；切换标签时地图保持挂载。
+* **账户：** 邮箱/密码登录（可选 Google），「个人资料」页显示身份信息，「设置」页管理密码与 Google 绑定/解绑。绑定 Google 时会采用 Google 已验证邮箱作为账户地址；仅在未绑定 Google 时才允许更改邮箱（验证链接）。登录与账户弹窗共用同一套校验：红色字段边框 + 在字段上方以 morph 展开的错误横幅（无遮罩闪烁；失败时保留密码）。产品使用顶部 Map / Profile 导航；切换标签时地图保持挂载。
 
 ## 系统架构
 
@@ -163,7 +163,7 @@ flowchart TD
 
 ## 一键部署（推荐）
 
-整个技术栈（前端、后端、本地 LLM）都打包在 Docker Compose 中——无需在本地安装 Python/Node。
+整个技术栈（前端、后端、用于账户/会话的 Postgres、本地 LLM）都打包在 Docker Compose 中——无需在本地安装 Python/Node。
 地图瓦片和路线规划是托管服务（MapTiler、Valhalla），因此没有 OSM 数据提取需要下载，也没有路线图需要构建。
 
 **前提条件：** 带有 Compose v2 的 [Docker](https://docs.docker.com/get-docker/)（近期的 Docker
@@ -180,7 +180,8 @@ cd talos
 路线规划默认使用 Valhalla 的免费公共实例（无需注册），危险分析默认使用本地 Ollama 模型，因此其余一切都已有可用的默认值。
 再次运行 `./deploy.sh` 以启动技术栈。
 
-启动后打开 [http://localhost:8080](http://localhost:8080)。首次启动会拉取一个本地 LLM 模型（几 GB）——这是唯一较慢的步骤。
+启动后打开 [http://localhost:8080](http://localhost:8080)（或在使用共享 cookie / Google OAuth 时，用 `./dev.sh` 访问
+[http://app.talos.localhost:8080](http://app.talos.localhost:8080)——参见 `.env.example` 中的 `COOKIE_DOMAIN`）。首次启动会拉取一个本地 LLM 模型（几 GB）——这是唯一较慢的步骤。
 后续运行会复用缓存的模型并在几秒内启动。
 
 **在此模式下，编辑不会实时生效。** `./deploy.sh` 会将后端和静态前端打包进镜像，因此代码更改只有在再次
@@ -198,7 +199,7 @@ cd talos
 不过 Valhalla 的合理使用速率限制（100 次/秒）足够宽松，实践中很少会成为问题。
 
 默认情况下，危险分析通过内置的 [Ollama](https://ollama.com) 容器在一个小型本地模型上运行——任何数据都不会离开你的机器，也不需要 API 密钥。
-若要改用 Anthropic 或 OpenAI，或指向运行在你网络其他位置的更大模型，请编辑 `.env`（参见 `.env.example` 中的注释）并重新运行
+若要改用 Anthropic、OpenAI 或 Gemini，或指向运行在你网络其他位置的更大模型，请编辑 `.env`（参见 `.env.example` 中的注释）并重新运行
 `docker compose up --build`。
 
 等效的手动命令（`deploy.sh` 所运行的）：
@@ -219,7 +220,9 @@ docker compose up --build
 | `LLM_PROVIDER` | `ollama`（默认）、`anthropic`、`openai` 或 `gemini`。 |
 | `ORS_BASE_URL` | 仅当指向不同的 ORS 实例（例如自托管）而非托管 API 时使用。 |
 | `COOKIE_DOMAIN` / `COOKIE_SECURE` | 会话 cookie 作用域。与 `./dev.sh` 一起使用时设为 `.talos.localhost`，以便落地页与 `app.*` 共享登录。 |
-| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | 可选的 Google 登录。留空即禁用。重定向 URI 必须与 Google Console 完全一致。 |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | 可选的 Google 登录。留空即禁用（登录按钮仍会显示但返回 503；账户页的「连接」控件显示「Unavailable」）。重定向 URI 必须与 Google Console 完全一致（本地 http 使用 localhost）。 |
+| `APP_BASE_URL` | 用于邮箱更改链接（`/verify-email`）的公共应用源。与 `./dev.sh` 一起使用时设为 `http://app.talos.localhost:8080`。未设置时回退到 `GOOGLE_REDIRECT_URI` 的源。 |
+| `SMTP_*` / `BREVO_API_KEY` | 可选的 Brevo（或其他）SMTP，用于邮箱更改确认。未设置或发送失败时，后端会**将链接写入日志**——适合本地开发。 |
 
 ### 故障排除
 
@@ -245,7 +248,8 @@ docker compose up --build
 ### 前提条件
 - **macOS 或 Linux 环境**（针对 Apple Silicon 优化）
 - 后端使用 **Python 3.11+**，前端使用 **Node.js v20+**
-- 本地安装 **[Ollama](https://ollama.com)**（或一个 Anthropic/OpenAI API 密钥）
+- 本地安装 **[Ollama](https://ollama.com)**（或一个 Anthropic / OpenAI / Gemini API 密钥）
+- 若未使用 Compose 的 `db` 服务，需要 **Postgres**（含 PostGIS）——账户/会话所必需
 
 ### 克隆仓库：
 
@@ -260,7 +264,10 @@ cd talos
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env  # edit as needed
+cp ../.env.example .env  # 配置从相对 backend/ 的 ./.env 加载，因此复制到此处
+# 以原生方式运行 Ollama（无 Docker）？默认 OLLAMA_BASE_URL 指向
+# Docker `ollama` 服务主机名，在此无法解析——请设为 localhost：
+echo "OLLAMA_BASE_URL=http://localhost:11434" >> .env
 uvicorn app.main:app --reload
 ```
 
@@ -280,6 +287,15 @@ https://cloud.maptiler.com/account/keys/ 获取免费 API 密钥。（Docker 构
 路线规划默认使用 [Valhalla](https://valhalla.github.io/valhalla/) 的免费公共实例——无需注册或密钥。
 设置 `ROUTING_PROVIDER=ors` 加上 `ORS_API_KEY`（在 https://openrouteservice.org/dev/#/signup
 免费注册）即可改用 openrouteservice。两种方式都不需要本地路线数据或图构建。
+
+## 前端设计（贡献者）
+
+视觉语言以及 **按钮 / morph 动效 / 表单错误 / 弹窗** 已为代理与人工贡献者记录在
+[`.claude/skills/talos-design/SKILL.md`](../.claude/skills/talos-design/SKILL.md)
+（设计令牌、按钮层级、每种 morph 如何出现、`AuthField` /
+`FormErrorBanner` / `WipeCopy`、确认遮罩）。该文件夹是设计系统的归属地——请保持在
+`.claude/skills/` 下，以便工具能将其作为 skill 加载；不要在仓库根目录再复制一套设计文档。
+同一 UI 的工程上下文见 `CLAUDE.md`。
 
 ## 许可证
 

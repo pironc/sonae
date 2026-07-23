@@ -38,7 +38,7 @@ Un planificateur d'itinéraires de montagne qui met en correspondance des tracé
 * **Analyse des couches atmosphériques :** Extrait les fractions de nuages de niveaux bas et moyen pour prédire les inversions nuageuses, le brouillard sur le sentier et les fenêtres de visibilité.
 * **Sous-échantillonnage géométrique :** Met en œuvre une compression de tracé pour optimiser les charges utiles de coordonnées spatiales et minimiser les limites de débit des API tierces.
 * **Application d'une charge utile structurée :** Chaque tour de chat est lié à un schéma (`ChatTurn`) : un récit conversationnel plus un titre d'itinéraire optionnel, une évaluation des dangers, des waypoints proposés et des suggestions de campement que le modèle remplit selon les besoins de la conversation.
-* **Comptes :** Connexion e-mail/mot de passe (Google optionnel), onglet Profil pour l'identité et Paramètres pour le mot de passe et la liaison Google. Navigation supérieure Map / Profile ; la carte reste active lors du changement d'onglet.
+* **Comptes :** Connexion e-mail/mot de passe (Google optionnel), onglet Profil pour l'identité et Paramètres pour le mot de passe et la liaison/déliaison Google. Lier Google adopte l'e-mail vérifié Google comme adresse du compte ; le changement d'e-mail (lien de vérification) n'est autorisé que lorsque Google n'est pas lié. Auth et dialogues de compte partagent le même motif de validation : bordures rouges des champs + un bandeau d'erreur qui apparaît en morph au-dessus des champs (pas de clignotement de l'overlay ; le mot de passe est conservé en cas d'échec). Le produit utilise une navigation supérieure Map / Profile ; la carte reste active lors du changement d'onglet.
 
 ## Architecture du système
 
@@ -169,10 +169,10 @@ Le modèle est contraint de renvoyer un schéma JSON prévisible que l'applicati
 
 ## Déploiement en un clic (recommandé)
 
-L'ensemble de la stack (frontend, backend, LLM local) est empaqueté dans Docker Compose —
-aucune installation locale de Python/Node requise. Les tuiles de carte et le routage sont
-des services hébergés (MapTiler, Valhalla), il n'y a donc aucun extrait OSM à télécharger
-ni graphe de routage à construire.
+L'ensemble de la stack (frontend, backend, Postgres pour les comptes/sessions, LLM local)
+est empaqueté dans Docker Compose — aucune installation locale de Python/Node requise.
+Les tuiles de carte et le routage sont des services hébergés (MapTiler, Valhalla), il n'y
+a donc aucun extrait OSM à télécharger ni graphe de routage à construire.
 
 **Prérequis :** [Docker](https://docs.docker.com/get-docker/) avec Compose v2 (fourni avec
 les versions récentes de Docker Desktop / Docker Engine).
@@ -190,9 +190,12 @@ défaut l'instance publique gratuite de Valhalla (sans inscription) et l'analyse
 utilise par défaut un modèle Ollama local, donc tout le reste a déjà une valeur par défaut
 fonctionnelle. Exécutez `./deploy.sh` à nouveau pour démarrer la stack.
 
-Ouvrez [http://localhost:8080](http://localhost:8080) une fois prête. Le premier démarrage
-télécharge un modèle LLM local (quelques Go) — c'est la seule étape lente. Les exécutions
-suivantes réutilisent le modèle en cache et démarrent en quelques secondes.
+Ouvrez [http://localhost:8080](http://localhost:8080) une fois prête (ou
+[http://app.talos.localhost:8080](http://app.talos.localhost:8080) avec `./dev.sh` lorsque
+vous utilisez des cookies partagés / Google OAuth — voir `COOKIE_DOMAIN` dans
+`.env.example`). Le premier démarrage télécharge un modèle LLM local (quelques Go) — c'est
+la seule étape lente. Les exécutions suivantes réutilisent le modèle en cache et démarrent
+en quelques secondes.
 
 **Les modifications ne sont pas en direct dans ce mode.** `./deploy.sh` compile le backend
 et un frontend statique dans des images, donc les changements de code n'apparaissent
@@ -218,9 +221,9 @@ cela importe rarement en pratique.
 
 Par défaut, l'analyse des dangers s'exécute sur un petit modèle local via un conteneur
 [Ollama](https://ollama.com) inclus — rien ne quitte votre machine et aucune clé API n'est
-nécessaire. Pour utiliser Anthropic ou OpenAI à la place, ou pointer vers un modèle plus
-grand tournant ailleurs sur votre réseau, modifiez `.env` (voir les commentaires dans
-`.env.example`) et relancez `docker compose up --build`.
+nécessaire. Pour utiliser Anthropic, OpenAI ou Gemini à la place, ou pointer vers un
+modèle plus grand tournant ailleurs sur votre réseau, modifiez `.env` (voir les
+commentaires dans `.env.example`) et relancez `docker compose up --build`.
 
 Commande manuelle équivalente (ce que `deploy.sh` exécute) :
 
@@ -240,7 +243,9 @@ Voir `.env.example` pour la liste complète. L'essentiel :
 | `LLM_PROVIDER` | `ollama` (par défaut), `anthropic`, `openai` ou `gemini`. |
 | `ORS_BASE_URL` | Uniquement pour pointer vers une instance ORS différente (p. ex. auto-hébergée) au lieu de l'API hébergée. |
 | `COOKIE_DOMAIN` / `COOKIE_SECURE` | Portée du cookie de session. Utilisez `.talos.localhost` avec `./dev.sh` pour partager la connexion entre la landing et `app.*`. |
-| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Connexion Google optionnelle. Laisser vide pour désactiver. L'URI de redirection doit correspondre exactement à la Google Console. |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Connexion Google optionnelle. Laisser vide pour désactiver (le bouton de connexion reste visible mais renvoie 503 ; le contrôle « Connecter » du compte affiche « Unavailable »). La redirection doit correspondre exactement à la Google Console (localhost pour le http local). |
+| `APP_BASE_URL` | Origine publique de l'app pour les liens de changement d'e-mail (`/verify-email`). Avec `./dev.sh`, utilisez `http://app.talos.localhost:8080`. Si non défini, reprend l'origine de `GOOGLE_REDIRECT_URI`. |
+| `SMTP_*` / `BREVO_API_KEY` | SMTP Brevo (ou autre) optionnel pour la confirmation de changement d'e-mail. Si non configuré ou si l'envoi échoue, le backend **journalise le lien** — adapté au développement local. |
 
 ### Dépannage
 
@@ -271,7 +276,8 @@ pour itérer sur le code backend ou frontend avec rechargement à chaud.
 ### Prérequis
 - **Environnement macOS ou Linux** (optimisé pour Apple Silicon)
 - **Python 3.11+** pour le backend, **Node.js v20+** pour le frontend
-- **[Ollama](https://ollama.com)** installé localement (ou une clé API Anthropic/OpenAI)
+- **[Ollama](https://ollama.com)** installé localement (ou une clé API Anthropic / OpenAI / Gemini)
+- **Postgres** (avec PostGIS) si vous n'utilisez pas le service `db` de Compose — requis pour les comptes/sessions
 
 ### Cloner le dépôt :
 
@@ -286,7 +292,10 @@ cd talos
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env  # edit as needed
+cp ../.env.example .env  # la configuration charge ./.env relatif à backend/, donc copiez-le ici
+# Vous lancez Ollama en natif (sans Docker) ? Le OLLAMA_BASE_URL par défaut pointe vers le
+# hostname du service Docker `ollama`, qui ne se résout pas ici — définissez-le sur localhost :
+echo "OLLAMA_BASE_URL=http://localhost:11434" >> .env
 uvicorn app.main:app --reload
 ```
 
@@ -310,6 +319,17 @@ Le routage utilise par défaut l'instance publique gratuite de
 `ROUTING_PROVIDER=ors` plus `ORS_API_KEY` (inscription gratuite sur
 https://openrouteservice.org/dev/#/signup) pour utiliser openrouteservice à la place.
 Aucune donnée de routage locale ni construction de graphe nécessaire dans les deux cas.
+
+## Design frontend (contributeurs)
+
+Le langage visuel et les **boutons / morphs / erreurs de formulaire / modales** sont
+documentés pour les agents et les humains dans
+[`.claude/skills/talos-design/SKILL.md`](../.claude/skills/talos-design/SKILL.md)
+(tokens, hiérarchie des boutons, apparition de chaque morph, `AuthField` /
+`FormErrorBanner` / `WipeCopy`, overlays de confirmation). Ce dossier est le foyer
+du système de design — gardez-le sous `.claude/skills/` pour que les outils puissent
+le charger comme skill ; ne dupliquez pas une seconde racine de design à la racine du
+dépôt. Le contexte d'ingénierie de la même UI se trouve dans `CLAUDE.md`.
 
 ## Licence
 

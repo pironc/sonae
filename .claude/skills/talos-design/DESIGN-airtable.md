@@ -548,7 +548,11 @@ Product UI screenshots inside demo-card grids retain native aspect ratios (typic
 
 - The exact hex values of pastel demo-grid surfaces (`{colors.signature-peach}`, `{colors.signature-mint}`, `{colors.signature-yellow}`, `{colors.signature-mustard}`) are inferred from screenshot pixel sampling. Some product launches may swap these surfaces seasonally.
 - Hover behavior across all components is not documented (per global no-hover policy).
-- Animation and transition timings are not in scope.
-- Form validation states beyond `text-input-focus` are not extracted — error and success states for inputs would need a dedicated form page to confirm.
+- Animation and transition timings are not in scope for this Airtable extraction.
+  **Talos** product motion (WipeCopy, error-banner morph, modal enter) is specified
+  in `SKILL.md` in this folder — follow that for app UI work.
+- Form validation states beyond `text-input-focus` are not extracted from Airtable.
+  **Talos** forms use `AuthField` + `FormErrorBanner` as documented in `SKILL.md`
+  (do not treat this gap as permission to invent a second error pattern).
 - The pricing comparison table's checkmark glyph and column-divider widths are described structurally but not formalized as tokens.
 - The CSS variable `--theme_button-background-primary: #1b61c9` exists at `:root` but is not used as the primary CTA color anywhere on the marketing site. It maps to the link/info color role instead. Documented here so future extractions don't re-trip over the misleading variable name.

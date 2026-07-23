@@ -376,8 +376,13 @@ Accounts are **session cookies** (not JWTs), stored against Postgres users
 | `POST /email` | Start email change — re-auths with current password, emails a signed expiring confirmation link to the *new* address (nothing mutated yet). Blocked when Google is linked. |
 | `POST /email/verify` | Apply the email change from the signed token (no session — token carries `user_id`+`new_email`, works on any device) |
 | `GET /google/login`, `/google/callback`, `/google/finish` | OAuth (optional; disabled if `GOOGLE_CLIENT_*` blank) |
-| `POST /google/link/start` | Password step-up: re-verifies current password and mints a short-lived signed link-intent token *before* any OAuth window opens (frontend `PasswordConfirmDialog` → popup) |
+| `POST /google/link/start` | Password step-up: re-verifies current password and mints a short-lived signed link-intent token *before* any OAuth window opens (frontend `PasswordConfirmDialog` → centered popup via `openCenteredPopup`) |
 | `POST /google/unlink` | Disconnect Google — requires `has_password` **and** a correct current-password step-up |
+
+Linking Google **adopts Google's verified email** as `User.email` (and syncs the
+password identity's `provider_subject`). If another Talos user already owns that
+address, the link fails with `email_taken`. Email *change* stays blocked while
+Google is linked (UI: locked Edit + “managed by Google”).
 
 `UserOut` includes `google_linked`, `has_password`, `google_oauth_enabled`. Campsite-style
 rule for OAuth: never trust client-invented identity; the server resolves Google subject
@@ -390,6 +395,10 @@ Frontend:
   (identity) vs **Settings** (password + Google) via `?section=`; Sign out is
   danger-styled and confirm-gated (`ConfirmDialog`).
 * Dual panes in `AppShell` crossfade Map↔Profile without remounting MapLibre.
+* **UI design** (buttons, morphs, form/error banners, modal overlays): operative
+  guide is `.claude/skills/talos-design/SKILL.md` — `AuthField` + `FormErrorBanner`
+  above fields, `WipeCopy` for changing text, `EmailDialog` as the account-modal
+  reference, static confirm backdrop (never `disabled={busy}` on it).
 
 See `.env.example` for `COOKIE_*`, `SESSION_TTL_DAYS`, and `GOOGLE_*`. Local OAuth
 prefers `app.talos.localhost` + `COOKIE_DOMAIN=.talos.localhost` (see `CLAUDE.md`).

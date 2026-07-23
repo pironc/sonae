@@ -38,7 +38,7 @@ Un planificador de rutas de montaña que mapea trayectos geográficos con métri
 * **Análisis de Capas Atmosféricas:** Extrae las fracciones de nubosidad de niveles bajo y medio para predecir inversiones de nubes, niebla en el sendero y ventanas de visibilidad.
 * **Reducción de Muestreo Geométrico:** Implementa compresión de trayectos para optimizar las cargas de coordenadas espaciales y minimizar los límites de tasa de las API de terceros.
 * **Cumplimiento de Carga Útil Estructurada:** Cada turno del chat está ligado a un esquema (`ChatTurn`): una narrativa conversacional más un título de ruta opcional, una evaluación de riesgos, waypoints propuestos y sugerencias de campamento que el modelo rellena según lo requiera la conversación.
-* **Cuentas:** Inicio de sesión con correo/contraseña (Google opcional), pestaña Perfil para la identidad y Ajustes para contraseña y vincular/desvincular Google. Navegación superior Map / Profile; el mapa sigue activo al cambiar de pestaña.
+* **Cuentas:** Inicio de sesión con correo/contraseña (Google opcional), pestaña Perfil para la identidad y Ajustes para contraseña y vincular/desvincular Google. Vincular Google adopta el correo verificado de Google como dirección de la cuenta; el cambio de correo (enlace de verificación) solo se permite cuando Google no está vinculado. Auth y diálogos de cuenta comparten el mismo patrón de validación: bordes rojos en los campos + un banner de error que aparece con morph encima de los campos (sin parpadeo del overlay; la contraseña se conserva si falla). El producto usa una navegación superior Map / Profile; el mapa sigue activo al cambiar de pestaña.
 
 ## Arquitectura del Sistema
 
@@ -169,10 +169,10 @@ El modelo está restringido a devolver un esquema JSON predecible que la aplicac
 
 ## Despliegue con un clic (recomendado)
 
-Todo el stack (frontend, backend, LLM local) está empaquetado en Docker Compose — no se
-necesita instalar Python/Node localmente. Las teselas del mapa y el enrutamiento son
-servicios alojados (MapTiler, Valhalla), así que no hay ningún extracto de OSM que
-descargar ni grafo de rutas que construir.
+Todo el stack (frontend, backend, Postgres para cuentas/sesiones, LLM local) está
+empaquetado en Docker Compose — no se necesita instalar Python/Node localmente. Las
+teselas del mapa y el enrutamiento son servicios alojados (MapTiler, Valhalla), así que
+no hay ningún extracto de OSM que descargar ni grafo de rutas que construir.
 
 **Requisitos previos:** [Docker](https://docs.docker.com/get-docker/) con Compose v2
 (incluido en las versiones recientes de Docker Desktop / Docker Engine).
@@ -190,9 +190,11 @@ instancia pública gratuita de Valhalla (sin registro) y el análisis de riesgos
 defecto un modelo local de Ollama, así que todo lo demás ya tiene un valor por defecto
 funcional. Ejecuta `./deploy.sh` de nuevo para iniciar el stack.
 
-Abre [http://localhost:8080](http://localhost:8080) cuando esté listo. El primer inicio
-descarga un modelo LLM local (varios GB) — ese es el único paso lento. Las siguientes
-ejecuciones reutilizan el modelo en caché y arrancan en segundos.
+Abre [http://localhost:8080](http://localhost:8080) cuando esté listo (o
+[http://app.talos.localhost:8080](http://app.talos.localhost:8080) con `./dev.sh` cuando
+uses cookies compartidas / Google OAuth — consulta `COOKIE_DOMAIN` en `.env.example`). El
+primer inicio descarga un modelo LLM local (varios GB) — ese es el único paso lento. Las
+siguientes ejecuciones reutilizan el modelo en caché y arrancan en segundos.
 
 **Las ediciones no son en vivo en este modo.** `./deploy.sh` compila el backend y un
 frontend estático en imágenes, así que los cambios de código solo aparecen tras otro
@@ -217,8 +219,8 @@ esto rara vez importe en la práctica.
 
 Por defecto, el análisis de riesgos se ejecuta en un modelo local pequeño a través de un
 contenedor [Ollama](https://ollama.com) incluido — nada sale de tu máquina y no se
-necesita ninguna clave de API. Para usar Anthropic u OpenAI en su lugar, o apuntar a un
-modelo más grande que se ejecute en otra parte de tu red, edita `.env` (consulta los
+necesita ninguna clave de API. Para usar Anthropic, OpenAI o Gemini en su lugar, o apuntar
+a un modelo más grande que se ejecute en otra parte de tu red, edita `.env` (consulta los
 comentarios en `.env.example`) y vuelve a ejecutar `docker compose up --build`.
 
 Comando manual equivalente (lo que ejecuta `deploy.sh`):
@@ -239,7 +241,9 @@ Consulta `.env.example` para la lista completa. Las esenciales:
 | `LLM_PROVIDER` | `ollama` (por defecto), `anthropic`, `openai` o `gemini`. |
 | `ORS_BASE_URL` | Solo al apuntar a una instancia de ORS diferente (p. ej. autoalojada) en lugar de la API alojada. |
 | `COOKIE_DOMAIN` / `COOKIE_SECURE` | Ámbito de la cookie de sesión. Usa `.talos.localhost` con `./dev.sh` para compartir el login entre la landing y `app.*`. |
-| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Google opcional. Déjalos en blanco para desactivar. La URI de redirección debe coincidir exactamente con Google Console. |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Inicio de sesión opcional con Google. Déjalos en blanco para desactivar (el botón de inicio de sesión sigue visible pero responde 503; el control «Conectar» de la cuenta muestra «Unavailable»). La redirección debe coincidir exactamente con Google Console (localhost para http local). |
+| `APP_BASE_URL` | Origen público de la app para enlaces de cambio de correo (`/verify-email`). Con `./dev.sh` usa `http://app.talos.localhost:8080`. Si no está definido, toma el origen de `GOOGLE_REDIRECT_URI`. |
+| `SMTP_*` / `BREVO_API_KEY` | SMTP opcional de Brevo (u otro) para la confirmación de cambio de correo. Si no está configurado o el envío falla, el backend **registra el enlace** en el log — válido para desarrollo local. |
 
 ### Solución de problemas
 
@@ -271,7 +275,8 @@ iterar sobre el código del backend o del frontend con recarga en caliente.
 ### Requisitos previos
 - **Entorno macOS o Linux** (optimizado para Apple Silicon)
 - **Python 3.11+** para el backend, **Node.js v20+** para el frontend
-- **[Ollama](https://ollama.com)** instalado localmente (o una clave de API de Anthropic/OpenAI)
+- **[Ollama](https://ollama.com)** instalado localmente (o una clave de API de Anthropic / OpenAI / Gemini)
+- **Postgres** (con PostGIS) si no usas el servicio `db` de Compose — necesario para cuentas/sesiones
 
 ### Clonar el repositorio:
 
@@ -286,7 +291,10 @@ cd talos
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env  # edit as needed
+cp ../.env.example .env  # la configuración carga ./.env relativo a backend/, así que cópialo aquí
+# ¿Ejecutas Ollama de forma nativa (sin Docker)? El OLLAMA_BASE_URL por defecto apunta al
+# hostname del servicio Docker `ollama`, que aquí no se resuelve — configúralo a localhost:
+echo "OLLAMA_BASE_URL=http://localhost:11434" >> .env
 uvicorn app.main:app --reload
 ```
 
@@ -310,6 +318,17 @@ El enrutamiento usa por defecto la instancia pública gratuita de
 `ROUTING_PROVIDER=ors` más `ORS_API_KEY` (registro gratuito en
 https://openrouteservice.org/dev/#/signup) para usar openrouteservice en su lugar. No se
 necesitan datos de rutas locales ni construcción de grafo en ningún caso.
+
+## Diseño frontend (contribuidores)
+
+El lenguaje visual y **botones / morphs / errores de formulario / modales** están
+documentados para agentes y humanos en
+[`.claude/skills/talos-design/SKILL.md`](../.claude/skills/talos-design/SKILL.md)
+(tokens, jerarquía de botones, cómo aparece cada morph, `AuthField` /
+`FormErrorBanner` / `WipeCopy`, overlays de confirmación). Esa carpeta es el hogar
+del sistema de diseño — mantenla bajo `.claude/skills/` para que las herramientas
+puedan cargarla como skill; no dupliques una segunda raíz de diseño en la raíz del
+repo. El contexto de ingeniería de la misma UI vive en `CLAUDE.md`.
 
 ## Licencia
 

@@ -258,86 +258,33 @@ Login/register share `AuthPage.tsx` (unified card). Landing vs app host split is
 `hosts.ts` (root domain → marketing `Landing`; `app.*` → gated product).
 
 Visual language is the **DESIGN-airtable** light editorial system — tokens live in
-`styles.css` `:root`; the project skill `.claude/skills/talos-design/SKILL.md` is the
-operative guide and should be loaded before any styling work. Never hardcode hexes or
-use native `<select>`s. Destructive actions use `--danger` (e.g. Sign out); blue
-(`--link`) stays for links only.
+`styles.css` `:root`. The operative guide is the project skill
+`.claude/skills/talos-design/SKILL.md` (load it before any styling / form / dialog
+work). It covers tokens **and** the required form/error/modal motion rules
+(`AuthField`, `FormErrorBanner`, `WipeCopy`, confirm overlays). Keep the skill
+there — do not move it to the repo root (agent discovery expects
+`.claude/skills/`). Never hardcode hexes or use native `<select>`s. Destructive
+actions use `--danger` (e.g. Sign out); blue (`--link`) stays for links only.
 
-### UI motion & transitions (things morph in, they don't pop)
+### UI motion & form errors (summary — full rules in the design skill)
 
-The UI's feel is that state changes **transition/morph** rather than snap — honor
-this whenever you add or touch a component; a new element that abruptly pops in (or
-shifts the layout around it) reads as a bug here, not a shortcut.
+State changes **morph**, they don't pop. Canonical detail (button hierarchy, how
+each morph appears/timing, form/error/modal rules) lives in
+`.claude/skills/talos-design/SKILL.md`. In short:
 
-- **Any on-screen text that changes must wipe left→right** via `WipeCopy`
-  (`frontend/src/WipeCopy.tsx`) — titles, subtitles, button labels (including
-  busy↔idle), error banner copy, dialog body copy that swaps between states,
-  and live status lines that change after an action (e.g. Google Connected ↔
-  Not connected, Password row “Updated”). Key it on the displayed string (or a
-  stable gen that bumps only when the message actually changes) so identical
-  copy set twice does not re-wipe. The clock is `--auth-wipe-ms` (set on
-  `.auth-card` / `.confirm-dialog` / `.account-modal` / `.account-page`). Do not
-  swap text with a plain ternary that pops.
-  **Reload / first paint:** status values that are already known on load
-  (password dots, Google Connected) must use `animateInitial={false}` so they
-  do not wipe on refresh — only a later `morphKey` change animates. Static
-  chrome that never morphs should not use `WipeCopy` at all.
-- **Every validated form field is the same component.** The sign-in/up screen is the
-  reference for field chrome; **`EmailDialog` is the reference for account-modal
-  validation checks**. New forms/dialogs must behave identically. Build fields with
-  `AuthField` (`frontend/src/AuthField.tsx`) — label + red required `*`,
-  `aria-invalid` red border, and `aria-describedby` pointing at the error banner —
-  and errors with `FormErrorBanner` + `useFormErrorBanner`. `AuthPage` predates the
-  extraction and inlines the same markup; keep it in sync. Clear a field's red only
-  when its value becomes valid (not on every keystroke).
-- **Account-modal checks (copy `EmailDialog`)** — on submit, validate **all**
-  fields in one client-side pass before any API call; light every invalid field
-  red and set one banner message (priority order for the message, all bad fields
-  highlighted). Enter in an input must submit via `submitFormOnEnter` (same path
-  as the primary CTA — needed for `type="email"`). Own `busy`/`error` inside the
-  dialog (`useFormErrorBanner`); never drive banner open/close from parent prop
-  churn. If a banner is already open, skip the busy/spinner on retry so the dialog
-  does not flash. Banner opens once; a later different message only wipes text
-  (`errorGen`) — never clear `error` to `null` mid-submit then re-set it (that
-  collapses and re-opens the slot). Reset banner state on open, not per-submit.
-- **Form errors** (login/register + the account dialogs) render through the shared
-  `FormErrorBanner` (`frontend/src/FormErrorBanner.tsx`). It sits **above** the
-  fields, never below, and animates open via the `.auth-error-slot` grid-rows morph
-  (`grid-template-rows: 0fr → 1fr`) + the banner's opacity/margin transition, so
-  surfacing an error grows the form *downward* instead of nudging the submit button.
-  The message text wipes in via `WipeCopy`. Do **not** reintroduce a static
-  `.auth-error.is-static` block inside a form/dialog — that static variant is only
-  for the top-of-page account banner. Always validate and surface issues in this
-  banner *before* the dialog transitions/closes on success, and validate obvious
-  problems (empty/invalid fields) **client-side** so they show a red field
-  (`aria-invalid="true"`) + message instead of a confusing server error.
-- **Modals** (`ConfirmDialog`, `PasswordDialog`, `EmailDialog`, `PasswordConfirmDialog`
-  — the step-up prompt for Google link/unlink) share the `.confirm-dialog` shell
-  and the near-black primary CTA; they set `--auth-wipe-ms` so changing text wipes
-  on the same clock as the auth screen. Use `useConfirmEnter(open)` for a one-shot
-  card entrance (`.is-entering` → cleared on a timer). **Never animate the gray
-  `.confirm-backdrop`**, and **never `disabled={busy}` it** — the global
-  `button:disabled { opacity: 0.4 }` would fade the dimmer to ~40% while the API
-  runs, then snap it back when busy clears (reads as the gray blinking off/on on
-  “Current password is incorrect”). Guard dismiss with `if (!busy) onClose()`
-  instead; keep `.confirm-backdrop` at `opacity: 1` even if disabled. Only the
-  dialog card may use an enter animation.
-- **Email vs password pop-ups (why Email looked fine):** `EmailDialog`’s first
-  checks are usually client-side (empty/invalid email) and return *before*
-  `busy` — so the backdrop never dims. `PasswordDialog` /
-  `PasswordConfirmDialog` hit “Current password is incorrect” only after an API
-  round-trip that sets `busy`, which used to disable the backdrop and trigger
-  the global opacity fade. Match Email’s structure (stable form shell,
-  `FormErrorBanner` always mounted above the fields, no mid-submit banner clear)
-  *and* keep the backdrop out of `button:disabled` opacity. Keep one stable shell
-  per modal — don't swap the root element type between states (e.g. `<form>`↔`<div>`),
-  or it remounts and replays the entrance.
-- Other established morphs to match, not fight: `.account-section` cross-fade on
-  account tab switch, the auth screen's `auth-wipe` title/subtitle morph between
-  login↔register, and the chat's `StreamingText` word-by-word reveal
-  (interval-driven, not rAF — see the constraint note below).
-- All of the above honor `@media (prefers-reduced-motion: reduce)` — new motion must
-  too.
+- Changing text → `WipeCopy` (`animateInitial={false}` for status known on load).
+- Fields → `AuthField`; errors → `FormErrorBanner` **above** the fields; account
+  modals copy **`EmailDialog`** (all fields in one client-side pass; own
+  busy/error inside the dialog; never clear `error` to `null` mid-submit; skip
+  busy/spinner when a banner is already open).
+- Modals share `.confirm-dialog` + `useConfirmEnter`. **Never animate**
+  `.confirm-backdrop`, and **never `disabled={busy}` it** — global
+  `button:disabled { opacity: 0.4 }` fades the gray during the API check then
+  snaps it back (“Current password is incorrect” blink). Dismiss with
+  `if (!busy) onClose()`.
+- Honor `@media (prefers-reduced-motion: reduce)`. Other morphs to match:
+  `.account-section` cross-fade, auth login↔register wipe, chat `StreamingText`
+  (interval-driven, not rAF — see constraints below).
 
 ### Auth (`backend/app/auth/`, `frontend/src/auth/`)
 
@@ -533,6 +480,7 @@ Frontend nginx resolves `backend` at request time (`resolver 127.0.0.11` in
   the Douglas-Peucker/lapse-rate formulas, routing + chat-planning design, auth
 - `.env.example` — every configuration knob (`LLM_PROVIDER`, `ORS_API_KEY`,
   `GOOGLE_CLIENT_*`, `COOKIE_DOMAIN`, etc.), commented
-- `.claude/skills/talos-design/SKILL.md` — the frontend design system (light
-  "Airtable" editorial theme); load it before styling work. The full source spec
-  sits next to it as `DESIGN-airtable.md`
+- `.claude/skills/talos-design/SKILL.md` — frontend design system (tokens, **button
+  hierarchy**, morph appearance timings, form/error/modal rules). Load before UI
+  work. `DESIGN-airtable.md` next to it is the Airtable extraction; Talos product
+  UI rules live in the SKILL, not at repo root.

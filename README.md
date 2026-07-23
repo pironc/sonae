@@ -38,7 +38,7 @@ A mountain route planner that maps geographic trail paths to altitude-adjusted w
 * **Atmospheric Layer Parsing:** Extracts low-level and mid-level cloud fractions to predict cloud inversion levels, trail fog, and visibility windows.
 * **Geometric Downsampling:** Implements path compression to optimize spatial coordinate payloads and minimize third-party API rate limits.
 * **Structured Payload Enforcement:** Every chat turn is schema-bound (`ChatTurn`): a conversational narrative plus optional route title, hazard assessment, proposed waypoints, and campsite suggestions the model fills as the conversation warrants.
-* **Accounts:** Email/password sign-in (optional Google) with a Profile tab for identity and Settings for password + Google link/unlink. The product uses a top Map / Profile nav; the map stays live when you switch tabs.
+* **Accounts:** Email/password sign-in (optional Google) with a Profile tab for identity and Settings for password + Google link/unlink. Linking Google adopts Google's verified email as the account address; email change (verification link) is only allowed when Google is not linked. Auth and account dialogs share one validation pattern: red field borders + an error banner that morphs in above the fields (no overlay blink, password kept on failure). The product uses a top Map / Profile nav; the map stays live when you switch tabs.
 
 ## System Architecture
 
@@ -166,9 +166,10 @@ The model is constrained to return a predictable JSON schema that the frontend a
 
 ## One-click deploy (recommended)
 
-The entire stack (frontend, backend, local LLM) is bundled into Docker Compose — no
-local Python/Node install required. Map tiles and routing are hosted services (MapTiler,
-Valhalla), so there's no OSM extract to download or routing graph to build.
+The entire stack (frontend, backend, Postgres for accounts/sessions, local LLM) is
+bundled into Docker Compose — no local Python/Node install required. Map tiles and
+routing are hosted services (MapTiler, Valhalla), so there's no OSM extract to
+download or routing graph to build.
 
 **Prerequisites:** [Docker](https://docs.docker.com/get-docker/) with Compose v2 (bundled
 with recent Docker Desktop / Docker Engine).
@@ -235,6 +236,8 @@ See `.env.example` for the full list. The essentials:
 | `ORS_BASE_URL` | Only when pointing at a different ORS instance (e.g. self-hosted) instead of the hosted API. |
 | `COOKIE_DOMAIN` / `COOKIE_SECURE` | Session cookie scope. Use `.talos.localhost` with `./dev.sh` so landing and `app.*` share login. |
 | `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Optional Sign in with Google. Leave blank to disable (the sign-in button still shows but returns 503; the account "Connect" control reads "Unavailable"). Redirect must match Google Console exactly (localhost for local http). |
+| `APP_BASE_URL` | Public app origin for email-change links (`/verify-email`). With `./dev.sh` use `http://app.talos.localhost:8080`. Falls back to the origin from `GOOGLE_REDIRECT_URI` when unset. |
+| `SMTP_*` / `BREVO_API_KEY` | Optional Brevo (or other) SMTP for email-change confirmation. When unset or send fails, the backend **logs the link** instead — fine for local dev. |
 
 ### Troubleshooting
 
@@ -265,7 +268,8 @@ on backend or frontend code with hot reload.
 ### Prerequisites
 - **macOS or Linux environment** (Optimized for Apple Silicon)
 - **Python 3.11+** for the backend, **Node.js v20+** for the frontend
-- **[Ollama](https://ollama.com)** installed locally (or an Anthropic/OpenAI API key)
+- **[Ollama](https://ollama.com)** installed locally (or an Anthropic / OpenAI / Gemini API key)
+- **Postgres** (with PostGIS) if you are not using the Compose `db` service — required for accounts/sessions
 
 ### Clone the repository:
 
@@ -305,6 +309,18 @@ Routing defaults to [Valhalla](https://valhalla.github.io/valhalla/)'s free publ
 instance — no signup, no key needed. Set `ROUTING_PROVIDER=ors` plus `ORS_API_KEY`
 (free signup at https://openrouteservice.org/dev/#/signup) to use openrouteservice
 instead. No local routing data or graph build needed either way.
+
+## Frontend design (for contributors)
+
+Visual language and **buttons / morphs / form errors / modals** are documented for
+agents and humans in
+[`.claude/skills/talos-design/SKILL.md`](.claude/skills/talos-design/SKILL.md)
+(tokens, button hierarchy, how each morph appears, `AuthField` /
+`FormErrorBanner` / `WipeCopy`, confirm overlays). That folder is the home for
+the design system — keep it under `.claude/skills/` so tooling can load it as a
+skill; don't duplicate a second design root at the repo top level. Engineering
+context for the same UI lives in `CLAUDE.md`.
+
 ## License
 
 Talos is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
