@@ -960,11 +960,11 @@ body,
   background: #f3f1ec;
 }
 
-/* Start-pin click: End here / Delete end — anchored to the click. */
+/* Start/end pin menu — rendered as a map-area sibling above the footer. */
 .map-start-menu-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 8;
+  z-index: 30;
   margin: 0;
   padding: 0;
   border: none;
@@ -974,24 +974,37 @@ body,
 
 .map-start-menu {
   position: absolute;
-  z-index: 9;
+  z-index: 31;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  min-width: 160px;
-  padding: 4px;
+  width: max-content;
+  min-width: 0;
+  padding: 2px;
   background: var(--canvas);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   box-shadow: 0 8px 28px rgba(24, 29, 38, 0.16);
-  transform: translate(-50%, 10px);
-  animation: map-start-menu-in 0.16s ease both;
+  animation: map-start-menu-in-above 0.16s ease both;
+}
+
+/* Default / preferred: open above the pin. */
+.map-start-menu.is-above {
+  transform: translate(-50%, calc(-100% - 18px));
+  animation-name: map-start-menu-in-above;
+}
+
+.map-start-menu.is-below {
+  transform: translate(-50%, 14px);
+  animation-name: map-start-menu-in-below;
 }
 
 .map-start-menu-item {
-  display: block;
-  width: 100%;
-  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 6px 10px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1000,8 +1013,17 @@ body,
   font-size: 0.875rem;
   font-weight: 500;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.1s ease, color 0.1s ease;
+}
+
+.map-start-menu-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border-radius: 50%;
 }
 
 .map-start-menu-item:hover {
@@ -1013,23 +1035,25 @@ body,
   background: var(--surface-pressed);
 }
 
-.map-start-menu-item.is-danger {
-  color: var(--danger);
-}
-
-.map-start-menu-item.is-danger:hover {
-  background: var(--danger-tint);
-  color: var(--danger);
-}
-
-@keyframes map-start-menu-in {
+@keyframes map-start-menu-in-above {
   from {
     opacity: 0;
-    transform: translate(-50%, 6px);
+    transform: translate(-50%, calc(-100% - 12px));
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 10px);
+    transform: translate(-50%, calc(-100% - 18px));
+  }
+}
+
+@keyframes map-start-menu-in-below {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 14px);
   }
 }
 

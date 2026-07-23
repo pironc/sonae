@@ -81,11 +81,11 @@ const WAYPOINT_DRAG_THRESHOLD_PX = 4;
 // the start without needing an initial nudge).
 const WAYPOINT_DRAG_HOLD_MS = 200;
 /** Canvas cursor while a path-snap (insert via / close on start) is armed.
- *  Custom + so it reads clearly on every OS — `copy` is often a plain arrow. */
+ *  White + with a thin black outline — no surrounding disc. */
 const SNAP_ADD_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">` +
-    `<circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#181d26" stroke-width="1.5"/>` +
-    `<path d="M12 7v10M7 12h10" fill="none" stroke="#181d26" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M12 5v14M5 12h14" fill="none" stroke="#181d26" stroke-width="3.25" stroke-linecap="round"/>` +
+    `<path d="M12 5v14M5 12h14" fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round"/>` +
     `</svg>`,
 )}") 12 12, crosshair`;
 
@@ -643,6 +643,24 @@ function findStartCloseSnap(
   return { lng, lat, pathIndex: 0, insertAt: -1, kind: "close-start" };
 }
 
+/** True when start and end pins sit on top of each other (or nearly so) in
+ *  screen space — the Delete menu then offers Delete start / Delete end. */
+function startAndEndPinsNear(
+  mapInstance: maplibregl.Map,
+  waypoints: MapWaypoint[],
+  snappedById: SnappedById,
+): boolean {
+  if (waypoints.length < 2) return false;
+  const start = waypoints[0];
+  const end = waypoints[waypoints.length - 1];
+  if (start.id === end.id) return true;
+  const [sLng, sLat] = displayPosition(start, snappedById);
+  const [eLng, eLat] = displayPosition(end, snappedById);
+  const a = mapInstance.project([sLng, sLat]);
+  const b = mapInstance.project([eLng, eLat]);
+  return Math.hypot(a.x - b.x, a.y - b.y) <= PATH_SNAP_WAYPOINT_CLEAR_PX;
+}
+
 // Waypoint marker icons live in waypointMarkers.ts (shared with route preview).
 
 /** Draws a rounded pin with a white triangular "tent" glyph for AI-suggested
@@ -956,9 +974,60 @@ function truncateFromPrefix(
   };
 }
 
+/** When a via is inserted onto the already-drawn trail (path snap), reuse the
+ *  solid geometry — no `/route/plan` and no black pending segment. */
+function insertViaIntoResolved(
+  waypoints: MapWaypoint[],
+  surfacePreference: SurfacePreference,
+  elevationPreference: ElevationPreference,
+  resolved: ResolvedRoute | null,
+): ResolvedRoute | null {
+  if (!resolved) return null;
+  if (
+    resolved.surfacePreference !== surfacePreference ||
+    resolved.elevationPreference !== elevationPreference
+  ) {
+    return null;
+  }
+  if (waypoints.length !== resolved.waypointIds.length + 1) return null;
+
+  let insertAt = -1;
+  let resolvedIdx = 0;
+  for (let i = 0; i < waypoints.length; i++) {
+    if (
+      resolvedIdx < resolved.waypointIds.length &&
+      waypoints[i].id === resolved.waypointIds[resolvedIdx]
+    ) {
+      resolvedIdx++;
+      continue;
+    }
+    if (insertAt >= 0) return null;
+    insertAt = i;
+  }
+  if (insertAt < 0 || resolvedIdx !== resolved.waypointIds.length) return null;
+  // Vias only — not a new start or a new trailing end.
+  if (insertAt === 0 || insertAt === waypoints.length - 1) return null;
+
+  const via = waypoints[insertAt];
+  const pathIndex = nearestPathIndex(resolved.path, [via.lat, via.lng]);
+  const onPath = resolved.path[pathIndex];
+  // Must be on the drawn trail (snap), not a free click beside it.
+  if (haversineKm(onPath, [via.lat, via.lng]) > 0.04) return null;
+
+  return {
+    ...resolved,
+    waypointIds: waypoints.map((wp) => wp.id),
+    pathIndexById: { ...resolved.pathIndexById, [via.id]: pathIndex },
+    snappedPointById: {
+      ...resolved.snappedPointById,
+      [via.id]: [via.lat, via.lng],
+    },
+  };
+}
+
 /** Prefer an exact cache hit; then an exact match on `lastResolved` (undo of a
- * still-pending trailing add); otherwise truncate a longer resolved route that
- * shares this waypoint id prefix. */
+ * still-pending trailing add); on-trail via insert (reuse geometry); otherwise
+ * truncate a longer resolved route that shares this waypoint id prefix. */
 function resolveLocalRoute(
   waypoints: MapWaypoint[],
   surfacePreference: SurfacePreference,
@@ -990,6 +1059,14 @@ function resolveLocalRoute(
     return lastResolved;
   }
 
+  const inserted = insertViaIntoResolved(
+    waypoints,
+    surfacePreference,
+    elevationPreference,
+    lastResolved,
+  );
+  if (inserted) return inserted;
+
   const fromLast = truncateFromPrefix(
     waypoints,
     surfacePreference,
@@ -999,6 +1076,13 @@ function resolveLocalRoute(
   if (fromLast) return fromLast;
 
   for (const candidate of cache.values()) {
+    const viaInsert = insertViaIntoResolved(
+      waypoints,
+      surfacePreference,
+      elevationPreference,
+      candidate,
+    );
+    if (viaInsert) return viaInsert;
     const truncated = truncateFromPrefix(
       waypoints,
       surfacePreference,
@@ -1051,6 +1135,31 @@ function editRouteHashFromPath(pathname: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+/** Resolve a CSS length (e.g. `min(360px, 40vw)` → px) from `.map-area`. */
+function readMapCssPx(varName: string, fallback: number): number {
+  const area = document.querySelector(".app .map-area");
+  if (!(area instanceof HTMLElement)) return fallback;
+  const raw = getComputedStyle(area).getPropertyValue(varName).trim();
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/** fitBounds padding for the *visible* map — inset past the compose panel,
+ *  route footer, and floating chrome so the line isn't clipped at the edges. */
+function mapFitPadding(composing: boolean): maplibregl.PaddingOptions {
+  const edge = 56;
+  const topChrome = 52; // edit toolbar / search row
+  const rightChrome = 52; // My Routes + zoom badge
+  const panelW = composing ? readMapCssPx("--map-route-panel-width", 360) : 0;
+  const bottomChrome = readMapCssPx("--map-bottom-chrome", 68);
+  return {
+    top: edge + topChrome,
+    right: edge + rightChrome,
+    bottom: edge + bottomChrome,
+    left: edge + panelW,
+  };
+}
+
 /** Fingerprint of editable route state — used to detect unsaved edits on `/edit`. */
 function editDirtyKey(
   waypoints: MapWaypoint[],
@@ -1082,6 +1191,7 @@ export default function App() {
   const urlRouteHash = editRouteHashFromPath(location.pathname);
   const isEditing = urlRouteHash != null;
   const mapContainer = useRef<HTMLDivElement>(null);
+  const mapAreaRef = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [mapSettled, setMapSettled] = useState(false);
   /** True while a saved-route deep-link load (+ replan) is in flight — keeps
@@ -1103,8 +1213,10 @@ export default function App() {
   const snappedByIdRef = useRef<SnappedById>({});
   const routePathRef = useRef<[number, number][] | null>(null);
   const pathSnapRef = useRef<PathSnapCandidate | null>(null);
-  /** Opens the start-pin choice menu from one-shot map listeners. */
-  const openStartEndMenuRef = useRef<(clientX: number, clientY: number) => void>(() => {});
+  /** Opens the waypoint Delete menu from one-shot map listeners. */
+  const openWaypointMenuRef = useRef<
+    (clientX: number, clientY: number, waypointId: string) => void
+  >(() => {});
   const draggingRef = useRef<{
     id: string;
     /** True when this drag started on the route's start waypoint. */
@@ -1189,10 +1301,17 @@ export default function App() {
     /** Keep `shared` on update unless the user picks Everyone. */
     preserveShared: boolean;
   } | null>(null);
-  /** Choice menu when clicking near / on the start pin (End here / Delete end). */
-  const [startEndMenu, setStartEndMenu] = useState<{ x: number; y: number } | null>(
-    null,
-  );
+  /** Delete menu when clicking any start / via / end pin.
+   *  When start+end overlap, `pair` offers Delete start / Delete end. */
+  const [waypointMenu, setWaypointMenu] = useState<{
+    x: number;
+    y: number;
+    placement: "above" | "below";
+  } & (
+    | { kind: "single"; waypointId: string }
+    | { kind: "pair" }
+  ) | null>(null);
+
   /** Baseline fingerprint after an edit-route load — dirty when current differs. */
   const [editBaseline, setEditBaseline] = useState<string | null>(null);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
@@ -1236,37 +1355,64 @@ export default function App() {
 
   useEffect(() => {
     composingRef.current = composing;
-    if (!composing) setStartEndMenu(null);
+    if (!composing) setWaypointMenu(null);
+    const canvas = map.current?.getCanvas();
+    if (!canvas || draggingRef.current?.moved) return;
+    canvas.style.cursor = composing ? SNAP_ADD_CURSOR : "grabbing";
   }, [composing]);
 
-  openStartEndMenuRef.current = (clientX, clientY) => {
-    const wrap = mapContainer.current;
-    if (!wrap) return;
-    const rect = wrap.getBoundingClientRect();
-    setStartEndMenu({
-      x: clientX - rect.left,
-      y: clientY - rect.top,
-    });
+  openWaypointMenuRef.current = (clientX, clientY, waypointId) => {
+    const area = mapAreaRef.current;
+    const instance = map.current;
+    if (!area || !instance) return;
+    const rect = area.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const live = waypointsRef.current;
+    const isStartOrEnd =
+      live.length >= 2 &&
+      (live[0].id === waypointId || live[live.length - 1].id === waypointId);
+    const pair =
+      isStartOrEnd &&
+      startAndEndPinsNear(instance, live, snappedByIdRef.current);
+    const menuH = pair ? 84 : 48;
+    const gap = 18;
+    const topSafe = 56; // edit toolbar / search
+    const bottomChrome = readMapCssPx("--map-bottom-chrome", 68);
+    const spaceAbove = y - topSafe;
+    const spaceBelow = rect.height - y - bottomChrome;
+    // Prefer above the pin; only open below when the top would clip harder.
+    const placement: "above" | "below" =
+      spaceAbove >= menuH + gap || spaceAbove >= spaceBelow ? "above" : "below";
+    setWaypointMenu(
+      pair
+        ? { x, y, placement, kind: "pair" }
+        : { x, y, placement, kind: "single", waypointId },
+    );
   };
 
-  const handleEndHereAtStart = useCallback(() => {
-    setStartEndMenu(null);
-    commitWaypointsRef.current((previous) => {
-      if (previous.length < 2) return previous;
-      const [lng, lat] = displayPosition(previous[0], snappedByIdRef.current);
-      const next = [...previous];
-      const end = next[next.length - 1];
-      next[next.length - 1] = { ...end, lng, lat };
-      return next;
-    });
+  const closeWaypointMenu = useCallback(() => setWaypointMenu(null), []);
+
+  const handleDeleteWaypointFromMenu = useCallback(() => {
+    const menu = waypointMenu;
+    setWaypointMenu(null);
+    if (!menu || menu.kind !== "single") return;
+    const id = menu.waypointId;
+    commitWaypointsRef.current((previous) => previous.filter((wp) => wp.id !== id));
+  }, [waypointMenu]);
+
+  const handleDeleteStartFromMenu = useCallback(() => {
+    setWaypointMenu(null);
+    commitWaypointsRef.current((previous) =>
+      previous.length < 1 ? previous : previous.slice(1),
+    );
   }, []);
 
-  const handleDeleteEndPoint = useCallback(() => {
-    setStartEndMenu(null);
-    commitWaypointsRef.current((previous) => {
-      if (previous.length < 2) return previous;
-      return previous.slice(0, -1);
-    });
+  const handleDeleteEndFromMenu = useCallback(() => {
+    setWaypointMenu(null);
+    commitWaypointsRef.current((previous) =>
+      previous.length < 2 ? previous : previous.slice(0, -1),
+    );
   }, []);
 
   // Entering `/route/{hash}/edit` should open the composer and keep it open.
@@ -1484,6 +1630,15 @@ export default function App() {
     async (hash: string) => {
       setSaveError(null);
       setRouteRevealPending(true);
+      // Drop any previous solid/pending route so the cover can't fade against
+      // stale geometry while the new plan is still in flight.
+      setRouteGeometry(null);
+      setRoutePath(null);
+      setRouteStats(null);
+      setElevationProfile([]);
+      setSnappedById({});
+      setPlanning(false);
+      lastResolvedRef.current = null;
       try {
         const detail = await getSavedRoute(hash);
         if (detail.waypoints.length < 2) {
@@ -1513,7 +1668,7 @@ export default function App() {
           const bounds = new maplibregl.LngLatBounds();
           loaded.forEach((wp) => bounds.extend([wp.lng, wp.lat]));
           instance.fitBounds(bounds, {
-            padding: { top: 90, bottom: 90, left: 90, right: 90 },
+            padding: mapFitPadding(true),
             maxZoom: 15,
             duration: 0,
           });
@@ -1527,14 +1682,35 @@ export default function App() {
     [commitAiWaypoints],
   );
 
-  // Keep topo cover up through saved-route fetch + replan until the map is idle.
+  // Keep topo cover up through saved-route fetch + replan until the new route
+  // is fully resolved (no black pending segments) and the map has painted it.
   useEffect(() => {
     if (!routeRevealPending) return;
     if (planning) return;
+    // Plan failed — don't spin forever.
+    if (planError) {
+      setRouteRevealPending(false);
+      return;
+    }
+    // Wait until /route/plan (or a local resolve) has produced a solid path
+    // with snaps for every pin — otherwise we'd fade onto black pending lines.
+    if (waypoints.length < 2) return;
+    if (!routeGeometry || !routePath || routePath.length < 2) return;
+    if (!waypoints.every((wp) => snappedById[wp.id])) return;
+
     const instance = map.current;
     if (!instance) {
       setRouteRevealPending(false);
       return;
+    }
+    const bounds = new maplibregl.LngLatBounds();
+    for (const [lat, lon] of routePath) bounds.extend([lon, lat]);
+    if (!bounds.isEmpty()) {
+      instance.fitBounds(bounds, {
+        padding: mapFitPadding(true),
+        maxZoom: 15,
+        duration: 0,
+      });
     }
     let cancelled = false;
     const onIdle = () => {
@@ -1549,7 +1725,15 @@ export default function App() {
       cancelled = true;
       instance.off("idle", onIdle);
     };
-  }, [routeRevealPending, planning, routeGeometry]);
+  }, [
+    routeRevealPending,
+    planning,
+    planError,
+    routeGeometry,
+    routePath,
+    waypoints,
+    snappedById,
+  ]);
 
   // Deep-link Edit → `/route/{hash}/edit`: load when the URL hash differs from
   // what we already have on the map. Layout effect arms the panel spinner
@@ -1754,6 +1938,9 @@ export default function App() {
       new maplibregl.AttributionControl({ compact: true }),
       "bottom-left",
     );
+    instance.getCanvas().style.cursor = composingRef.current
+      ? SNAP_ADD_CURSOR
+      : "grabbing";
 
     // MapLibre starts compact mode with the attribution panel open
     // (`maplibregl-compact-show`). Keep forcing it closed until the user
@@ -2075,43 +2262,49 @@ export default function App() {
 
       const path = routePathRef.current;
       const resolved = lastResolvedRef.current;
-      if (!composingRef.current || !path || !resolved || waypointsRef.current.length < 2) {
+
+      // Browse / idle map: pan hand. Edit mode: + everywhere except on pins.
+      if (!composingRef.current) {
         clearSnapPreview();
-        instance.getCanvas().style.cursor = "";
+        instance.getCanvas().style.cursor = "grabbing";
         return;
       }
-      // Prefer grabbing an existing via/end over inserting. Near the start pin,
-      // show the via-style + preview (close-loop) instead of a plain grab-only
-      // hover — cursor stays grab on the marker itself, + only for free snap.
-      const hits = instance.queryRenderedFeatures(event.point, { layers: WAYPOINT_HIT_LAYERS });
-      const startClose = findStartCloseSnap(
-        instance,
-        event.point,
-        waypointsRef.current,
-        snappedByIdRef.current,
-      );
-      if (startClose) {
-        setSnapPreview(startClose);
-        instance.getCanvas().style.cursor =
-          hits.length > 0 ? "grab" : SNAP_ADD_CURSOR;
-        return;
-      }
+
+      const hits = instance.queryRenderedFeatures(event.point, {
+        layers: WAYPOINT_HIT_LAYERS,
+      });
+      const live = waypointsRef.current;
+      const canSnap = Boolean(path && resolved && live.length >= 2);
+      const startClose = canSnap
+        ? findStartCloseSnap(instance, event.point, live, snappedByIdRef.current)
+        : null;
+
       if (hits.length > 0) {
-        clearSnapPreview();
+        // Existing start / via / end — grab to drag (start still shows close preview).
+        if (startClose) setSnapPreview(startClose);
+        else clearSnapPreview();
         instance.getCanvas().style.cursor = "grab";
         return;
       }
-      const snap = findPathSnap(
-        instance,
-        path,
-        event.point,
-        waypointsRef.current,
-        snappedByIdRef.current,
-        resolved.pathIndexById,
-        PATH_SNAP_PX,
-      );
-      setSnapPreview(snap);
-      instance.getCanvas().style.cursor = snap ? SNAP_ADD_CURSOR : "";
+
+      if (startClose) {
+        setSnapPreview(startClose);
+      } else if (canSnap && path && resolved) {
+        setSnapPreview(
+          findPathSnap(
+            instance,
+            path,
+            event.point,
+            live,
+            snappedByIdRef.current,
+            resolved.pathIndexById,
+            PATH_SNAP_PX,
+          ),
+        );
+      } else {
+        clearSnapPreview();
+      }
+      instance.getCanvas().style.cursor = SNAP_ADD_CURSOR;
     });
 
     instance.on("mouseleave", () => {
@@ -2144,29 +2337,16 @@ export default function App() {
       draggingRef.current = null;
       if (drag.holdTimer != null) clearTimeout(drag.holdTimer);
       instance.dragPan.enable();
-      instance.getCanvas().style.cursor = "";
+      instance.getCanvas().style.cursor = composingRef.current
+        ? SNAP_ADD_CURSOR
+        : "grabbing";
 
       if (!drag.moved) {
-        // Short click on start (or end stacked on start): End here / Delete end.
-        // Short click on via/end elsewhere: swallow so we don't stack a point.
+        // Short click on any pin → Delete menu. Hold/drag still moves the pin.
         suppressPlanRef.current = false;
         ignoreNextClickRef.current = true;
-        const live = waypointsRef.current;
-        if (live.length >= 2) {
-          const isEnd = live[live.length - 1].id === drag.id;
-          if (drag.isStart || isEnd) {
-            const close =
-              drag.lastPoint &&
-              findStartCloseSnap(
-                instance,
-                { x: drag.lastPoint.x, y: drag.lastPoint.y },
-                live,
-                snappedByIdRef.current,
-              );
-            if (close) {
-              openStartEndMenuRef.current(drag.clientX, drag.clientY);
-            }
-          }
+        if (waypointsRef.current.some((wp) => wp.id === drag.id)) {
+          openWaypointMenuRef.current(drag.clientX, drag.clientY, drag.id);
         }
         return;
       }
@@ -2191,14 +2371,12 @@ export default function App() {
         return;
       }
       const hits = instance.queryRenderedFeatures(event.point, { layers: WAYPOINT_HIT_LAYERS });
-      // Via/end markers absorb clicks. Start is handled on mouseup (menu).
+      // Pins open the Delete menu on mouseup; click fallback if mouseup missed.
       if (hits.length > 0) {
-        const onlyStart = hits.every((f) => f.properties?.role === "start");
-        if (!onlyStart) return;
-        // Start hit without a prior press menu (e.g. keyboard): still open menu.
-        if (waypointsRef.current.length >= 2) {
+        const id = hits[0]?.properties?.id as string | undefined;
+        if (id && waypointsRef.current.some((wp) => wp.id === id)) {
           const oe = event.originalEvent;
-          openStartEndMenuRef.current(oe.clientX, oe.clientY);
+          openWaypointMenuRef.current(oe.clientX, oe.clientY, id);
         }
         return;
       }
@@ -2206,9 +2384,14 @@ export default function App() {
       const snap = pathSnapRef.current;
       if (snap) {
         if (snap.kind === "close-start") {
-          const oe = event.originalEvent;
-          openStartEndMenuRef.current(oe.clientX, oe.clientY);
+          // Near the start pin: close the loop by appending a new end there.
           clearSnapPreview();
+          const endId = crypto.randomUUID();
+          commitWaypointsRef.current((previous) => {
+            if (previous.length < 1) return previous;
+            const [lng, lat] = displayPosition(previous[0], snappedByIdRef.current);
+            return [...previous, { id: endId, lng, lat }];
+          });
           return;
         }
         // Id is fixed outside the updater so a Strict Mode double-invoke
@@ -2277,13 +2460,13 @@ export default function App() {
   }, [redo, undo]);
 
   useEffect(() => {
-    if (!startEndMenu) return;
+    if (!waypointMenu) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setStartEndMenu(null);
+      if (event.key === "Escape") setWaypointMenu(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [startEndMenu]);
+  }, [waypointMenu]);
 
   useEffect(() => {
     const source = map.current?.getSource(WAYPOINTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -2336,7 +2519,7 @@ export default function App() {
       bounds.extend([routePath[0][1], routePath[0][0]]);
     }
     instance.fitBounds(bounds, {
-      padding: { top: 90, bottom: 90, left: 90, right: 90 },
+      padding: mapFitPadding(composingRef.current),
       maxZoom: 15,
       duration: 1300,
     });
@@ -2407,7 +2590,7 @@ export default function App() {
       });
       if (!bounds.isEmpty()) {
         instance.fitBounds(bounds, {
-          padding: { top: 90, bottom: 90, left: 90, right: 90 },
+          padding: mapFitPadding(composingRef.current),
           maxZoom: 13,
           duration: 1000,
         });
@@ -2633,7 +2816,7 @@ export default function App() {
           const bounds = new maplibregl.LngLatBounds();
           suggested.forEach((wp) => bounds.extend([wp.lon, wp.lat]));
           instance.fitBounds(bounds, {
-            padding: { top: 90, bottom: 90, left: 90, right: 90 },
+            padding: mapFitPadding(composingRef.current),
             maxZoom: 13,
             duration: 1200,
           });
@@ -2706,7 +2889,7 @@ export default function App() {
     setElevationProfile([]);
     setRouteTitle(null);
     setSaveDefaults(null);
-    setStartEndMenu(null);
+    setWaypointMenu(null);
     setCampsites([]);
     setAssessment(null);
     setMessages([]);
@@ -2847,43 +3030,13 @@ export default function App() {
 
   return (
     <div className={`app${composing ? " is-composing" : ""}`}>
-      <div className={`map-area${terrainOpen ? " terrain-open" : ""}`}>
+      <div
+        ref={mapAreaRef}
+        className={`map-area${terrainOpen ? " terrain-open" : ""}`}
+      >
         <div className="map-canvas-wrap">
           <div id="map" ref={mapContainer} />
           <MapLoadCover settled={mapSettled && !routeRevealPending} />
-          {startEndMenu ? (
-            <>
-              <button
-                type="button"
-                className="map-start-menu-backdrop"
-                aria-label="Dismiss"
-                onClick={() => setStartEndMenu(null)}
-              />
-              <div
-                className="map-start-menu"
-                style={{ left: startEndMenu.x, top: startEndMenu.y }}
-                role="menu"
-                aria-label="Start waypoint"
-              >
-                <button
-                  type="button"
-                  className="map-start-menu-item"
-                  role="menuitem"
-                  onClick={handleEndHereAtStart}
-                >
-                  End here
-                </button>
-                <button
-                  type="button"
-                  className="map-start-menu-item is-danger"
-                  role="menuitem"
-                  onClick={handleDeleteEndPoint}
-                >
-                  Delete end point
-                </button>
-              </div>
-            </>
-          ) : null}
         </div>
 
         <div
@@ -3466,6 +3619,65 @@ export default function App() {
             </div>
           </div>
         </div>
+
+        {waypointMenu ? (
+          <>
+            <button
+              type="button"
+              className="map-start-menu-backdrop"
+              aria-label="Dismiss"
+              onClick={closeWaypointMenu}
+            />
+            <div
+              className={`map-start-menu is-${waypointMenu.placement}`}
+              style={{ left: waypointMenu.x, top: waypointMenu.y }}
+              role="menu"
+              aria-label="Waypoint"
+            >
+              {waypointMenu.kind === "pair" ? (
+                <>
+                  <button
+                    type="button"
+                    className="map-start-menu-item"
+                    role="menuitem"
+                    onClick={handleDeleteStartFromMenu}
+                  >
+                    <img
+                      className="map-start-menu-icon"
+                      src={waypointDotUrls().start}
+                      alt=""
+                      aria-hidden="true"
+                    />
+                    Delete start
+                  </button>
+                  <button
+                    type="button"
+                    className="map-start-menu-item"
+                    role="menuitem"
+                    onClick={handleDeleteEndFromMenu}
+                  >
+                    <img
+                      className="map-start-menu-icon"
+                      src={waypointDotUrls().end}
+                      alt=""
+                      aria-hidden="true"
+                    />
+                    Delete end
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="map-start-menu-item"
+                  role="menuitem"
+                  onClick={handleDeleteWaypointFromMenu}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          </>
+        ) : null}
       </div>
       <SaveRouteDialog
         open={saveDialogOpen}
