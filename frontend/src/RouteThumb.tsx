@@ -1,12 +1,14 @@
 /** My Routes card preview — baked MapTiler image when available, else SVG path. */
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 type Props = {
   path: [number, number][];
   /** When true, load `/api/routes/{hash}/thumbnail` (same-origin cookies). */
   hasThumbnail?: boolean;
   routeHash?: string;
+  /** Cache-buster (`routes.updated_at`) so a rebake replaces the prior image. */
+  updatedAt?: string;
   className?: string;
 };
 
@@ -80,15 +82,26 @@ function SvgThumb({ path, className }: { path: [number, number][]; className?: s
   );
 }
 
-export default function RouteThumb({ path, hasThumbnail, routeHash, className }: Props) {
+export default function RouteThumb({
+  path,
+  hasThumbnail,
+  routeHash,
+  updatedAt,
+  className,
+}: Props) {
   const [imgFailed, setImgFailed] = useState(false);
   const useImage = Boolean(hasThumbnail && routeHash && !imgFailed);
+  const version = updatedAt ? `?v=${encodeURIComponent(updatedAt)}` : "";
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [routeHash, updatedAt]);
 
   if (useImage && routeHash) {
     return (
       <img
         className={className}
-        src={`/api/routes/${encodeURIComponent(routeHash)}/thumbnail`}
+        src={`/api/routes/${encodeURIComponent(routeHash)}/thumbnail${version}`}
         alt=""
         loading="lazy"
         decoding="async"

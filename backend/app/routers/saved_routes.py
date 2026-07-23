@@ -84,6 +84,7 @@ def _summary(route: Route) -> SavedRouteSummary:
         path=_downsample_path(meta.get("path") or []),
         has_thumbnail=bool(route.thumbnail_content_type),
         created_at=route.created_at,
+        updated_at=route.updated_at,
     )
 
 
@@ -349,7 +350,9 @@ async def update_route(
         route.elevation_gain_m = payload.elevation_gain_m
         baked = await bake_route_thumbnail(payload.path)
         if baked:
+            # thumbnail is deferred=True; assign + flag so the rebake always flushes.
             route.thumbnail, route.thumbnail_content_type = baked
+            flag_modified(route, "thumbnail")
 
     await db.commit()
     await db.refresh(route)

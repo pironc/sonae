@@ -329,6 +329,10 @@ class SavedRouteSummary(BaseModel):
         description="True when a baked terrain preview image is stored.",
     )
     created_at: datetime
+    updated_at: datetime = Field(
+        ...,
+        description="Last mutation time — used to cache-bust My Routes thumbnails.",
+    )
 
 
 class SavedRouteDetail(SavedRouteSummary):

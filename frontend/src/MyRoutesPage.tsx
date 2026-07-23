@@ -72,6 +72,7 @@ export default function MyRoutesPage() {
                     duration_hours: detail.duration_hours,
                     path: detail.path.length ? detail.path : r.path,
                     has_thumbnail: detail.has_thumbnail,
+                    updated_at: detail.updated_at,
                   }
                 : r,
             ),

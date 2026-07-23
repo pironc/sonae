@@ -126,6 +126,8 @@ export interface SavedRouteSummary {
   /** True when GET /api/routes/{hash}/thumbnail has a baked MapTiler preview. */
   has_thumbnail: boolean;
   created_at: string;
+  /** Last mutation — appended as `?v=` on the thumbnail URL so rebakes show up. */
+  updated_at: string;
 }
 
 export interface RouteMember {

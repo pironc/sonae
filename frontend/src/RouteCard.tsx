@@ -91,6 +91,7 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
             path={route.path}
             hasThumbnail={route.has_thumbnail}
             routeHash={route.hash}
+            updatedAt={route.updated_at}
             className="route-card-thumb"
           />
         </Link>
