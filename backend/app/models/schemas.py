@@ -7,16 +7,6 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-class SportType(str, Enum):
-    hiking = "hiking"
-    trail_running = "trail_running"
-
-
-class PathPreference(str, Enum):
-    most_direct = "most_direct"
-    most_popular = "most_popular"
-
-
 class SurfacePreference(str, Enum):
     any = "any"
     dirt = "dirt"
@@ -177,7 +167,6 @@ class RouteChatRequest(BaseModel):
         description="Route as [lat, lon] pairs. Empty when chatting before a route "
         "exists (trip planning from place names).",
     )
-    sport: SportType
     planned_start: datetime | None = Field(
         default=None,
         description="When the hiker actually plans to start -- if omitted, weather "
@@ -380,8 +369,6 @@ class ShareMemberRequest(BaseModel):
 
 class RoutePlanRequest(BaseModel):
     waypoints: list[Waypoint] = Field(..., min_length=2)
-    sport: SportType
-    path_preference: PathPreference = PathPreference.most_popular
     surface_preference: SurfacePreference = SurfacePreference.any
     elevation_preference: ElevationPreference = ElevationPreference.any
 

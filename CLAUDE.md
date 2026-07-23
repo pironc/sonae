@@ -46,19 +46,17 @@ No test suite or separate lint script is configured yet.
 Talos has two primary backend endpoints (`backend/app/routers/routes.py`):
 
 - **`POST /api/route/plan`** — snaps waypoints into a route via whichever
-  `RoutingProvider` is configured (`backend/app/routing/`), shaped by three routing
-  preferences (path, surface, elevation — see below); returns GeoJSON geometry, a
+  `RoutingProvider` is configured (`backend/app/routing/`), shaped by two routing
+  preferences (surface, elevation — see below; routing is always foot-based and
+  trail-biased, so there is no sport or path selector); returns GeoJSON geometry, a
   `[lat, lon]` path ready for analysis, per-waypoint snapped positions + path indices
   (for marker placement and recompute-free undo), and best-effort
   `elevation_gain_m`/`elevation_loss_m` (a single batched Open-Meteo elevation sampling
   of ≤100 route points — one Open-Meteo call, capped at `ELEVATION_BATCH_SIZE` — fetched
   *outside* the routing try/except so its failure nulls the stats instead of failing the
   route). The plan also returns an `elevation_profile` (per-sample distance/elevation +
-  trail/road `surface` attribution) that feeds the frontend terrain profile. Global coverage, no local routing graph
-  either way. The schema accepts two sports — `hiking`, `trail_running` (both
-  foot-based; cycling was dropped so every routing preference has one consistent
-  meaning) — but the UI has no activity picker and always sends `hiking`
-  (`SPORT` constant in `App.tsx`).
+  trail/road `surface` attribution) that feeds the frontend terrain profile. Global
+  coverage, no local routing graph either way.
 - **`POST /api/route/chat`** — the weather/inference pipeline below, framed as a
   conversation rather than a one-shot report.
 
@@ -90,9 +88,10 @@ The chat pipeline:
    picker) are threaded into the context; `feels_like_c` (NWS wind-chill) is computed in
    `meteorology.py` so the model cites a consistent perceived temperature.
 
-### Chat planning from place names (`d=none`)
+### Chat planning from place names (empty `path`)
 
-Chat can also **propose** a route before any path is on the map. Intake gating in
+Chat can also **propose** a route before any path is on the map — triggered when
+`RouteChatRequest.path` is empty (no route drawn yet). Intake gating in
 `routes.py` (`_planning_intake`) collects duration, times, access, sleep style, and
 loop vs one-way (taxi / flexible end → `return_shape=one_way_ok`). When intake is
 ready and a base place is known, the model fills `proposed_waypoints` (place names
@@ -147,21 +146,21 @@ no unbounded Nominatim fallback when `near` is set.
 
 ### Routing provider abstraction (`backend/app/routing/`)
 
-`RoutingProvider` (`base.py`) is a single interface: `async def plan(waypoints, sport,
-path_preference, surface_preference, elevation_preference) -> RoutePlanResponse`. Two
+`RoutingProvider` (`base.py`) is a single interface: `async def plan(waypoints,
+surface_preference, elevation_preference) -> RoutePlanResponse`. Two
 implementations exist — Valhalla (default), ORS — selected by
 `factory.get_routing_provider()` based on `Settings.routing_provider` (env var
 `ROUTING_PROVIDER`).
 
-The three routing preferences replace what used to be a single "terrain difficulty"
-selector, and are deliberately honest about what Valhalla can and can't actually do:
-- **`path_preference`** (`most_direct` / `most_popular`) — both use Valhalla's
-  `shortest` (distance) costing. Time/cost mode is deliberately *not* used for
-  hiking: it applies large `sac_scale` penalties and does not weight
-  `highway=path`, so flat valley roads beat mountain trails. `most_popular` ("Prefer
-  trails" in the UI) raises `max_hiking_difficulty` to 5, forces `use_tracks=1`,
-  and sets `use_hills=1` when elevation is `any`. It is *not* real crowd-sourced
-  usage data (Valhalla has none — that's Strava's proprietary heatmap).
+Routing is always foot-based and trail-biased (the only mode the UI exposes — there
+is no sport or path picker). Two preferences remain, deliberately honest about what
+Valhalla can and can't actually do:
+- Trail-biased routing always uses Valhalla's `shortest` (distance) costing with
+  `max_hiking_difficulty=5`, `use_tracks=1`, and `use_hills=1` (when elevation is
+  `any`). Time/cost mode is deliberately *not* used for hiking: it applies large
+  `sac_scale` penalties and does not weight `highway=path`, so flat valley roads
+  beat mountain trails. This is *not* real crowd-sourced usage data (Valhalla has
+  none — that's Strava's proprietary heatmap).
 - **`surface_preference`** (`any` / `dirt` / `paved`) is a best-effort proxy via
   `use_tracks`/`walkway_factor` — Valhalla's pedestrian costing has no real OSM
   surface-tag filtering (unlike its bicycle costing, which has `avoid_bad_surfaces`).
@@ -170,8 +169,6 @@ selector, and are deliberately honest about what Valhalla can and can't actually
   general hilliness-aversion dial, not a literal min/max-elevation-gain optimizer
   (Valhalla has no such thing). Under distance mode its effect is limited.
 
-`max_hiking_difficulty` is 3 for most_direct and 5 for most_popular (prefer trails).
-
 Valhalla is the default because it's routed to FOSSGIS's free public instance
 (`https://valhalla1.openstreetmap.de`) — no signup/API key, and a fair-use rate limit
 (1 call/user/sec, 100 calls/sec total) far more generous than ORS's hosted free tier
@@ -179,10 +176,10 @@ Valhalla is the default because it's routed to FOSSGIS's free public instance
 The trade-off: it's volunteer/donation-run community infrastructure with no formal SLA,
 unlike ORS's commercial hosted API. `VALHALLA_CLIENT_ID` is sent as `X-Client-Id`
 purely as a courtesy identifying this app to the server operators, not an auth
-credential. ORS is the secondary/self-hosted-fallback provider and maps these
-preferences more crudely (`most_direct` → `preference: shortest`; `most_popular` →
-foot-hiking + green/quiet weightings; `elevation_preference` → foot-walking vs.
-foot-hiking when not preferring trails; `surface_preference` → unmapped no-op).
+credential. ORS is the secondary/self-hosted-fallback provider and maps routing more
+crudely (always the foot-hiking profile with green/quiet weightings;
+`surface_preference` and `elevation_preference` are unmapped no-ops there — only
+Valhalla honours them).
 
 ### Map basemap (`frontend/src/mapConfig.ts`)
 
@@ -214,8 +211,9 @@ with `./dev.sh` (see auth notes below).
   3D pitch toggle.
 - **Route composer** (floating left panel when composing / editing): waypoint list
   with per-role dots, undo/redo, clear; Collapse/Expand once ≥7 waypoints;
-  Preferences (`Dropdown`s for surface and elevation — `path_preference` stays a
-  fixed `most_popular` constant); Ask Talos dates + button. Units are account-wide
+  Preferences (`Dropdown`s for surface and elevation; routing is always
+  trail-biased, so there is no path/sport control); Ask Talos dates + button.
+  Units are account-wide
   (Profile → Settings), not on the map.
 - **Map canvas**: route/waypoint/campsite layers, optional coloured approach lines,
   route detail bar below (Save → view page `/route/{hash}`; Share + Export once
@@ -569,8 +567,9 @@ Frontend nginx resolves `backend` at request time (`resolver 127.0.0.11` in
 - `README.md` — features, one-click deploy and manual dev-setup instructions
 - `HANDOFF.MD` — architecture spec: the `ChatTurn`/`RouteContext` JSON contracts,
   the Douglas-Peucker/lapse-rate formulas, routing + chat-planning design, auth
-- `.env.example` — every configuration knob (`LLM_PROVIDER`, `ORS_API_KEY`,
-  `GOOGLE_CLIENT_*`, `COOKIE_DOMAIN`, etc.), commented
+- `.env.example` — the configuration knobs (`MAPTILER_API_KEY`, `LLM_PROVIDER`,
+  `ORS_API_KEY`, `GOOGLE_CLIENT_*`, `COOKIE_DOMAIN`, etc.), commented; see
+  `backend/app/config.py` for the full `Settings` list and defaults
 - `.claude/skills/talos-design/SKILL.md` — frontend design system (tokens, **button
   hierarchy**, morph appearance timings, form/error/modal rules). Load before UI
   work. `DESIGN-airtable.md` next to it is the Airtable extraction; Talos product

@@ -25,7 +25,6 @@ from app.models.schemas import (
     ElevationPreference,
     ElevationSample,
     Metrics,
-    PathPreference,
     ProposedWaypoint,
     ResolvedCampsite,
     RouteChatRequest,
@@ -34,7 +33,6 @@ from app.models.schemas import (
     RouteMetadata,
     RoutePlanRequest,
     RoutePlanResponse,
-    SportType,
     SuggestedWaypoint,
     SurfacePreference,
     Waypoint,
@@ -100,8 +98,6 @@ async def plan_route(payload: RoutePlanRequest) -> RoutePlanResponse:
         provider = get_routing_provider(settings)
         result = await provider.plan(
             payload.waypoints,
-            payload.sport,
-            payload.path_preference,
             payload.surface_preference,
             payload.elevation_preference,
         )
@@ -495,7 +491,6 @@ def _trip_days(
 
 async def _preview_route_stats(
     suggested: list[SuggestedWaypoint],
-    sport: SportType,
     *,
     skip_road_check_over_km: float | None = None,
 ) -> tuple[float, float | None, float | None, float | None, dict[str, float] | None] | None:
@@ -511,8 +506,6 @@ async def _preview_route_stats(
         provider = get_routing_provider(settings)
         result = await provider.plan(
             [Waypoint(lat=wp.lat, lon=wp.lon) for wp in suggested],
-            sport,
-            PathPreference.most_popular,
             SurfacePreference.dirt,  # bias chat plans toward tracks/paths
             ElevationPreference.any,
         )
@@ -1377,7 +1370,6 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
     ] | None = None
     last_critique: str | None = None
     geocode_radius = _geocode_radius_km(trip_days, one_way=one_way)
-    approach_options_out: list[ApproachOption] = []
 
     for attempt in range(PLAN_REFINEMENT_ATTEMPTS):
         turn = await _with_retries(
@@ -1497,7 +1489,6 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
 
         measured = await _preview_route_stats(
             suggested,
-            payload.sport,
             skip_road_check_over_km=max(trip_days * km_per_day * 2.5, 40.0),
         )
         if measured is None:
@@ -1611,5 +1602,7 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
             turn.campsites, path_checkpoints, payload.planned_start
         ),
         suggested_waypoints=suggested,
-        approach_options=approach_options_out,
+        # Approach options only ship from the early return above; this main
+        # proposal path never has any.
+        approach_options=[],
     )

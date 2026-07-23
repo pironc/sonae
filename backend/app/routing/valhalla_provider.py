@@ -2,9 +2,7 @@ import httpx
 
 from app.models.schemas import (
     ElevationPreference,
-    PathPreference,
     RoutePlanResponse,
-    SportType,
     SurfacePreference,
     Waypoint,
 )
@@ -33,26 +31,22 @@ _TRAIL_USES = frozenset(
     {"footway", "path", "pedestrian", "steps", "track", "bridleway", "cycleway"}
 )
 
-# sac_scale ceilings (OSM): 3 = demanding mountain hiking, 5 = demanding alpine.
-# "Prefer trails" raises the ceiling so alpine path segments near summits stay in
-# the graph; "most direct" keeps a moderate ceiling so via-ferrata-grade terrain
-# isn't offered as a shortcut.
-_MAX_HIKING_DIFFICULTY_DIRECT = 3
+# sac_scale ceiling (OSM): 5 = demanding alpine. Talos always routes trail-biased,
+# so the ceiling stays high enough that alpine path segments near summits stay in
+# the graph.
 _MAX_HIKING_DIFFICULTY_TRAILS = 5
 
-# Valhalla has no crowd-sourced "popularity" signal (that's proprietary to
-# Strava's own heatmap data, not part of OSM/Valhalla) and no pedestrian
-# surface-preference costing option, and no true elevation-maximize/minimize
-# costing -- these are best-effort proxies using the closest real knobs
-# Valhalla's pedestrian costing exposes, not literal guarantees. The frontend
-# surfaces this as a caveat rather than overclaiming.
+# Valhalla has no pedestrian surface-preference costing option and no true
+# elevation-maximize/minimize costing -- surface/elevation preferences are
+# best-effort proxies using the closest real knobs Valhalla's pedestrian costing
+# exposes, not literal guarantees. The frontend surfaces this as a caveat rather
+# than overclaiming.
 #
 # Critical hiking gotcha: Valhalla's *time/cost* pedestrian mode (shortest=
 # false) applies large sac_scale cost multipliers to mountain trails and does
 # not weight highway=path at all, so flat valley roads beat mountain trails.
-# Distance mode (shortest=true) avoids that failure mode -- both path
-# preferences therefore use it; they differ by trail-difficulty ceiling and
-# track willingness instead.
+# Distance mode (shortest=true) avoids that failure mode, so routing always uses
+# it.
 _USE_TRACKS_BY_SURFACE = {
     SurfacePreference.any: 0.5,  # Valhalla's own default
     SurfacePreference.dirt: 1.0,  # fully willing to use unpaved tracks/paths
@@ -96,37 +90,33 @@ def _decode_polyline6(encoded: str) -> list[tuple[float, float]]:
 
 
 def _resolve_costing_options(
-    path_preference: PathPreference,
     surface_preference: SurfacePreference,
     elevation_preference: ElevationPreference,
 ) -> dict:
     use_tracks = _USE_TRACKS_BY_SURFACE[surface_preference]
     walkway_factor = _WALKWAY_FACTOR_BY_SURFACE[surface_preference]
     use_hills = _USE_HILLS_BY_ELEVATION[elevation_preference]
-    prefer_trails = path_preference is PathPreference.most_popular
 
-    if prefer_trails:
-        # Favor tracks/footways, allow harder alpine trails, and don't avoid
-        # climbing when the user hasn't asked to minimize elevation — hill
-        # avoidance is what makes valley highways win over mountain paths.
-        use_tracks = max(use_tracks, 1.0)
-        if surface_preference is not SurfacePreference.paved:
-            walkway_factor = min(walkway_factor, 0.4)
-        if elevation_preference is ElevationPreference.any:
-            use_hills = 1.0
+    # Talos always routes trail-biased (the only path mode the UI exposes):
+    # favor tracks/footways, allow harder alpine trails, and don't avoid climbing
+    # unless the user asked to minimize elevation -- hill avoidance is what makes
+    # valley highways win over mountain paths.
+    use_tracks = max(use_tracks, 1.0)
+    if surface_preference is not SurfacePreference.paved:
+        walkway_factor = min(walkway_factor, 0.4)
+    if elevation_preference is ElevationPreference.any:
+        use_hills = 1.0
 
     return {
         "pedestrian": {
-            "max_hiking_difficulty": (
-                _MAX_HIKING_DIFFICULTY_TRAILS if prefer_trails else _MAX_HIKING_DIFFICULTY_DIRECT
-            ),
+            "max_hiking_difficulty": _MAX_HIKING_DIFFICULTY_TRAILS,
             # Always distance-based for hiking -- see module comment above.
             "shortest": True,
             "use_tracks": use_tracks,
             "walkway_factor": walkway_factor,
             "use_hills": use_hills,
-            # Slightly avoid stairs only; keep trail ceiling high for prefer_trails.
-            "step_penalty": 0 if prefer_trails else 5,
+            # Keep the trail ceiling high; no stair penalty for trail-biased routing.
+            "step_penalty": 0,
         }
     }
 
@@ -148,14 +138,10 @@ class ValhallaRoutingProvider(RoutingProvider):
     async def plan(
         self,
         waypoints: list[Waypoint],
-        sport: SportType,
-        path_preference: PathPreference,
         surface_preference: SurfacePreference,
         elevation_preference: ElevationPreference,
     ) -> RoutePlanResponse:
-        # Both supported sports (hiking, trail running) are foot-based, so both
-        # use Valhalla's pedestrian costing -- `sport` isn't otherwise
-        # differentiated today.
+        # Hiking is foot-based, so routing uses Valhalla's pedestrian costing.
         body = {
             # `radius` (metres) lets alpine peaks / meadows snap onto the nearest
             # path in the graph instead of 400-ing when the pin isn't on an edge.
@@ -164,7 +150,7 @@ class ValhallaRoutingProvider(RoutingProvider):
             ],
             "costing": "pedestrian",
             "costing_options": _resolve_costing_options(
-                path_preference, surface_preference, elevation_preference
+                surface_preference, elevation_preference
             ),
             "units": "kilometers",
         }

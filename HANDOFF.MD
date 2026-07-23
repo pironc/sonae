@@ -15,11 +15,11 @@ Instead of relying on regional city-level weather reports, which average atmosph
 ## 2. Technical Stack
 
 * **Runtime Environment:** Python 3.11+ (FastAPI; Docker uses `python:3.11-slim`).
-* **Routing Engine:** Pluggable `RoutingProvider` (`backend/app/routing/`) — [Valhalla](https://valhalla.github.io/valhalla/) by default via FOSSGIS's free public instance (foot/bicycle costing with sac_scale-based hiking-difficulty awareness, no signup, a fair-use rate limit far more generous than commercial free tiers), with [openrouteservice](https://openrouteservice.org/) available as an alternative. Both are global coverage, no local OSM data or routing-graph build. Self-hosting the equivalent for the whole planet needs a 64-128GB+ RAM server just for the one-time graph build, which is why this project uses hosted routing instead.
+* **Routing Engine:** Pluggable `RoutingProvider` (`backend/app/routing/`) — [Valhalla](https://valhalla.github.io/valhalla/) by default via FOSSGIS's free public instance (pedestrian costing with sac_scale-based hiking-difficulty awareness, no signup, a fair-use rate limit far more generous than commercial free tiers), with [openrouteservice](https://openrouteservice.org/) available as an alternative. Both are global coverage, no local OSM data or routing-graph build. Self-hosting the equivalent for the whole planet needs a 64-128GB+ RAM server just for the one-time graph build, which is why this project uses hosted routing instead.
 * **Mapping Interface:** React, TypeScript, and MapLibre GL JS with a [MapTiler Cloud Outdoor v2](https://www.maptiler.com/) basemap (`frontend/src/mapConfig.ts`). No self-hosted vector tiles, Martin, or local terrain-tile pipeline.
 * **Primary Data Sources:** The configured routing provider (built from OpenStreetMap data on their end), Open-Meteo for elevation/weather, MapTiler Cloud for map rendering, plus Overpass + Nominatim for chat-time OSM access discovery and place geocoding (no curated trail gazetteer).
 * **Inference Layer:** Provider-agnostic. A local model served via [Ollama](https://ollama.com) is the default (runs on the same machine, or on a separate box on the local network by pointing `OLLAMA_BASE_URL` at it). Anthropic Claude, OpenAI, and Gemini are supported as drop-in alternatives behind the same interface, selected via `LLM_PROVIDER`.
-* **Auth:** Session-cookie accounts (Postgres) under `/api/auth` — email/password register & login, optional Google OAuth link/unlink, password set/change. Landing host vs `app.*` product host (`frontend/src/hosts.ts`); product chrome is `AppShell` (persistent Map / Profile tabs; map pane stays mounted across switches).
+* **Auth:** Session-cookie accounts (Postgres) under `/api/auth` — email/password register & login, optional Google OAuth link/unlink, password set/change. Landing host vs `app.*` product host (`frontend/src/hosts.ts`); product chrome is `AppShell` (persistent Map / Routes / Profile tabs, plus a route-view pane and an Admin tab when `is_admin`; the map pane stays mounted across switches).
 
 ---
 
@@ -50,7 +50,7 @@ The application isolates execution into three independent, decoupled processing 
 
 ### Phase 1: Route Planning
 
-When the user places waypoints on the map, the frontend calls `POST /api/route/plan` with a sport type (`hiking` or `trail_running` — both foot-based; there is no cycling support) and three routing preferences: path (`most_direct`/`most_popular`), surface (`any`/`dirt`/`paved`), and elevation (`any`/`maximize`/`minimize`). These replace what used to be a single "terrain difficulty" selector. The backend proxies to whichever routing provider is configured (Valhalla by default) and returns:
+When the user places waypoints on the map, the frontend calls `POST /api/route/plan`. Routing is always foot-based and trail-biased (no sport or path selector), shaped by two preferences: surface (`any`/`dirt`/`paved`) and elevation (`any`/`maximize`/`minimize`). The backend proxies to whichever routing provider is configured (Valhalla by default) and returns:
 
 * A GeoJSON `LineString` feature for map rendering.
 * A `[lat, lon]` path array ready to pass unchanged to `/api/route/chat`.
@@ -126,18 +126,14 @@ Where $T$ is the temperature in degrees Celsius and $H$ is the absolute height e
     { "lat": 42.69, "lon": -0.11 },
     { "lat": 42.82, "lon": 0.12 }
   ],
-  "sport": "hiking",
-  "path_preference": "most_popular",
   "surface_preference": "any",
   "elevation_preference": "any"
 }
 ```
 
-`sport` is one of `hiking`, `trail_running` (the current UI has no activity picker
-and always sends `hiking`; `trail_running` remains valid at the API level).
-`path_preference` is one of `most_direct`, `most_popular`.
 `surface_preference` is one of `any`, `dirt`, `paved`.
 `elevation_preference` is one of `any`, `maximize`, `minimize`.
+Routing is always foot-based and trail-biased; there is no sport or path field.
 
 ### Route Plan Response
 
@@ -178,7 +174,6 @@ waypoints are removed (undo) without a recompute.
 ```json
 {
   "path": [[42.69, -0.11], [42.82, 0.12]],
-  "sport": "hiking",
   "planned_start": "2026-07-18T08:00:00Z",
   "planned_end": "2026-07-19T08:00:00Z",
   "messages": [
@@ -396,7 +391,7 @@ Frontend:
   `user.is_admin`). Profile page splits **Profile**
   (identity) vs **Settings** (units, password + Google) via `?section=`; Sign out is
   danger-styled and confirm-gated (`ConfirmDialog`).
-* Dual panes in `AppShell` crossfade Map↔Profile without remounting MapLibre.
+* `AppShell` panes (Map, route view, My Routes, Profile, + Admin) crossfade without remounting MapLibre.
 * **UI design** (buttons, morphs, form/error banners, modal overlays): operative
   guide is `.claude/skills/talos-design/SKILL.md` — `AuthField` + `FormErrorBanner`
   above fields, `WipeCopy` for changing text, `EmailDialog` as the account-modal

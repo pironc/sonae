@@ -18,11 +18,9 @@ import type {
   ChatMessage,
   ElevationPreference,
   ElevationSample,
-  PathPreference,
   ResolvedCampsite,
   SafetyAssessment,
   SavedRouteWaypoint,
-  SportType,
   SurfacePreference,
 } from "./types";
 import { formatDistance, formatDuration, formatElevation } from "./units";
@@ -79,13 +77,10 @@ const WAYPOINT_DRAG_THRESHOLD_PX = 4;
 // the start without needing an initial nudge).
 const WAYPOINT_DRAG_HOLD_MS = 200;
 
-// Hiking is the only supported activity for now, so there's no activity picker
-// -- but the backend contract still takes a `sport`, so we send this fixed value.
-const SPORT: SportType = "hiking";
-// Path preference is fixed to trail-biased routing (no UI control). The backend
-// still requires the field; Valhalla maps `most_popular` to higher track/hiking
-// willingness rather than literal crowd popularity.
-const PATH_PREFERENCE: PathPreference = "most_popular";
+// Hiking is the only supported activity, and routing is always trail-biased, so
+// there's no activity or path-preference picker. Valhalla routes trail-first by
+// default (higher track/hiking willingness); the surface / elevation dropdowns
+// below are the only routing knobs the UI exposes.
 
 // Surface / elevation preferences. Valhalla only approximates these (no real
 // pedestrian surface-tag costing, no literal min/max elevation) — the UI keeps
@@ -796,8 +791,6 @@ function pendingPreviewLine(
  * (truncation) rather than returned fresh by the backend. */
 interface ResolvedRoute {
   waypointIds: string[];
-  sport: SportType;
-  pathPreference: PathPreference;
   surfacePreference: SurfacePreference;
   elevationPreference: ElevationPreference;
   path: [number, number][];
@@ -812,19 +805,18 @@ interface ResolvedRoute {
   approximate: boolean;
 }
 
-/** Identifies a waypoint list + sport/preferences combination exactly (order
- * and coordinates matter). Used to cache resolved routes so revisiting an
+/** Identifies a waypoint list + surface/elevation preferences combination
+ * exactly (order and coordinates matter). Used to cache resolved routes so
+ * revisiting an
  * exact past state -- most notably Redo -- can restore instantly instead of
  * recomputing. Coordinates are required: the same ids at new lat/lng must
  * miss the cache and re-hit `/route/plan`. */
 function routeSignature(
   waypoints: MapWaypoint[],
-  sport: SportType,
-  pathPreference: PathPreference,
   surfacePreference: SurfacePreference,
   elevationPreference: ElevationPreference,
 ): string {
-  return `${sport}|${pathPreference}|${surfacePreference}|${elevationPreference}|${waypoints
+  return `${surfacePreference}|${elevationPreference}|${waypoints
     .map((wp) => `${wp.id}@${wp.lat.toFixed(5)},${wp.lng.toFixed(5)}`)
     .join(";")}`;
 }
@@ -852,16 +844,12 @@ function nearestPathIndex(path: [number, number][], point: [number, number]): nu
  * or null if a fresh computation is needed. */
 function truncateFromPrefix(
   waypoints: MapWaypoint[],
-  sport: SportType,
-  pathPreference: PathPreference,
   surfacePreference: SurfacePreference,
   elevationPreference: ElevationPreference,
   resolved: ResolvedRoute | null,
 ): ResolvedRoute | null {
   if (!resolved) return null;
   if (
-    resolved.sport !== sport ||
-    resolved.pathPreference !== pathPreference ||
     resolved.surfacePreference !== surfacePreference ||
     resolved.elevationPreference !== elevationPreference
   ) {
@@ -921,8 +909,6 @@ function truncateFromPrefix(
 
   return {
     waypointIds,
-    sport,
-    pathPreference,
     surfacePreference,
     elevationPreference,
     path,
@@ -943,20 +929,12 @@ function truncateFromPrefix(
  * shares this waypoint id prefix. */
 function resolveLocalRoute(
   waypoints: MapWaypoint[],
-  sport: SportType,
-  pathPreference: PathPreference,
   surfacePreference: SurfacePreference,
   elevationPreference: ElevationPreference,
   cache: Map<string, ResolvedRoute>,
   lastResolved: ResolvedRoute | null,
 ): ResolvedRoute | null {
-  const signature = routeSignature(
-    waypoints,
-    sport,
-    pathPreference,
-    surfacePreference,
-    elevationPreference,
-  );
+  const signature = routeSignature(waypoints, surfacePreference, elevationPreference);
   const cached = cache.get(signature);
   if (cached) return cached;
 
@@ -967,8 +945,6 @@ function resolveLocalRoute(
   if (
     lastResolved &&
     waypoints.length >= 2 &&
-    lastResolved.sport === sport &&
-    lastResolved.pathPreference === pathPreference &&
     lastResolved.surfacePreference === surfacePreference &&
     lastResolved.elevationPreference === elevationPreference &&
     lastResolved.waypointIds.length === waypoints.length &&
@@ -984,8 +960,6 @@ function resolveLocalRoute(
 
   const fromLast = truncateFromPrefix(
     waypoints,
-    sport,
-    pathPreference,
     surfacePreference,
     elevationPreference,
     lastResolved,
@@ -995,8 +969,6 @@ function resolveLocalRoute(
   for (const candidate of cache.values()) {
     const truncated = truncateFromPrefix(
       waypoints,
-      sport,
-      pathPreference,
       surfacePreference,
       elevationPreference,
       candidate,
@@ -1023,13 +995,7 @@ function cacheResolvedWithPrefixes(
   }
 
   const put = (route: ResolvedRoute, wps: MapWaypoint[]) => {
-    const sig = routeSignature(
-      wps,
-      route.sport,
-      route.pathPreference,
-      route.surfacePreference,
-      route.elevationPreference,
-    );
+    const sig = routeSignature(wps, route.surfacePreference, route.elevationPreference);
     const existing = cache.get(sig);
     if (existing && !existing.approximate && route.approximate) return;
     cache.set(sig, route);
@@ -1040,8 +1006,6 @@ function cacheResolvedWithPrefixes(
     const prefix = waypoints.slice(0, len);
     const truncated = truncateFromPrefix(
       prefix,
-      resolved.sport,
-      resolved.pathPreference,
       resolved.surfacePreference,
       resolved.elevationPreference,
       resolved,
@@ -1115,8 +1079,6 @@ export default function App() {
   const syncRouteForWaypointsRef = useRef<
     (next: MapWaypoint[], mode: "undo" | "edit") => void
   >(() => {});
-  const sport = SPORT;
-  const pathPreference = PATH_PREFERENCE;
   const [surfacePreference, setSurfacePreference] = useState<SurfacePreference>("any");
   const [elevationPreference, setElevationPreference] = useState<ElevationPreference>("any");
   const unitPreference = useUnits();
@@ -1475,21 +1437,13 @@ export default function App() {
     (next: MapWaypoint[], mode: "undo" | "edit") => {
       const local = resolveLocalRoute(
         next,
-        sport,
-        pathPreference,
         surfacePreference,
         elevationPreference,
         resolvedCacheRef.current,
         lastResolvedRef.current,
       );
       if (local) {
-        const signature = routeSignature(
-          next,
-          sport,
-          pathPreference,
-          surfacePreference,
-          elevationPreference,
-        );
+        const signature = routeSignature(next, surfacePreference, elevationPreference);
         // Prefer a non-approximate cache hit over a freshly truncated prefix
         // (exact backend stats beat distance-scaled ones).
         const existing = resolvedCacheRef.current.get(signature);
@@ -1516,14 +1470,7 @@ export default function App() {
         setElevationProfile([]);
       }
     },
-    [
-      applyLocalResolved,
-      elevationPreference,
-      pathPreference,
-      pruneSnapsTo,
-      sport,
-      surfacePreference,
-    ],
+    [applyLocalResolved, elevationPreference, pruneSnapsTo, surfacePreference],
   );
 
   useEffect(() => {
@@ -2244,18 +2191,10 @@ export default function App() {
       return;
     }
 
-    const signature = routeSignature(
-      waypoints,
-      sport,
-      pathPreference,
-      surfacePreference,
-      elevationPreference,
-    );
+    const signature = routeSignature(waypoints, surfacePreference, elevationPreference);
 
     const local = resolveLocalRoute(
       waypoints,
-      sport,
-      pathPreference,
       surfacePreference,
       elevationPreference,
       resolvedCacheRef.current,
@@ -2279,8 +2218,6 @@ export default function App() {
     const timer = setTimeout(() => {
       planRoute(
         waypoints.map((wp) => ({ lat: wp.lat, lon: wp.lng })),
-        sport,
-        pathPreference,
         surfacePreference,
         elevationPreference,
         controller.signal,
@@ -2327,8 +2264,6 @@ export default function App() {
           });
           const resolved: ResolvedRoute = {
             waypointIds: live.map((wp) => wp.id),
-            sport,
-            pathPreference,
             surfacePreference,
             elevationPreference,
             path: result.path,
@@ -2369,14 +2304,7 @@ export default function App() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [
-    applyLocalResolved,
-    waypoints,
-    sport,
-    pathPreference,
-    surfacePreference,
-    elevationPreference,
-  ]);
+  }, [applyLocalResolved, waypoints, surfacePreference, elevationPreference]);
 
   /** Human error copy instead of raw backend/fetch text -- the real error goes
    * to the console for debugging. Only genuinely actionable causes get their
@@ -2415,7 +2343,6 @@ export default function App() {
     try {
       const result = await sendChatMessage(
         routePath && routePath.length >= 2 ? routePath : null,
-        sport,
         plannedStartIso,
         plannedEndIso,
         nextMessages,

@@ -1,14 +1,12 @@
 import type {
   ChatMessage,
   ElevationPreference,
-  PathPreference,
   RouteChatResponse,
   RoutePlanResponse,
   RouteVisibility,
   SaveRouteRequest,
   SavedRouteDetail,
   SavedRouteSummary,
-  SportType,
   SurfacePreference,
   Waypoint,
 } from "./types";
@@ -23,7 +21,6 @@ async function throwForStatus(response: Response, action: string): Promise<never
 
 export async function sendChatMessage(
   path: [number, number][] | null,
-  sport: SportType,
   plannedStart: string | null,
   plannedEnd: string | null,
   messages: ChatMessage[],
@@ -34,7 +31,6 @@ export async function sendChatMessage(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       path: path ?? [],
-      sport,
       planned_start: plannedStart,
       planned_end: plannedEnd,
       messages,
@@ -51,8 +47,6 @@ export async function sendChatMessage(
 
 export async function planRoute(
   waypoints: Waypoint[],
-  sport: SportType,
-  pathPreference: PathPreference,
   surfacePreference: SurfacePreference,
   elevationPreference: ElevationPreference,
   signal?: AbortSignal,
@@ -62,8 +56,6 @@ export async function planRoute(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       waypoints,
-      sport,
-      path_preference: pathPreference,
       surface_preference: surfacePreference,
       elevation_preference: elevationPreference,
     }),

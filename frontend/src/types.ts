@@ -59,8 +59,6 @@ export interface RouteChatResponse {
   approach_options: ApproachOption[];
 }
 
-export type SportType = "hiking" | "trail_running";
-export type PathPreference = "most_direct" | "most_popular";
 export type SurfacePreference = "any" | "dirt" | "paved";
 export type ElevationPreference = "any" | "maximize" | "minimize";
 export type DistanceUnit = "metric" | "imperial";

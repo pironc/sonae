@@ -8,10 +8,11 @@ Design notes
   identity can point at the same user.
 * Sessions are server-side and opaque: only the SHA-256 hash of the cookie
   token is stored, never the token itself.
-* `routes` is wired to the UI (save / list / load / delete via
-  `routers/saved_routes.py`); every saved route is `private` for now. The rest
-  of the social foundation (`route_permissions` sharing, `activities`,
-  `follows`, `photos`) is schema-only until later phases.
+* `routes` is wired to the UI (save / list / load / delete / share via
+  `routers/saved_routes.py`), with private / public / shared visibility live.
+  `route_permissions` backs the sharing feature. The rest of the social
+  foundation (`activities`, `follows`, `photos`) is schema-only until later
+  phases.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    desc,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -238,7 +240,7 @@ class RoutePermission(Base):
 class Activity(Base):
     __tablename__ = "activities"
     # Feed query: recent activities for a set of users, newest first.
-    __table_args__ = (Index("ix_activities_user_created", "user_id", "created_at"),)
+    __table_args__ = (Index("ix_activities_user_created", "user_id", desc("created_at")),)
 
     id: Mapped[uuid.UUID] = _pk()
     user_id: Mapped[uuid.UUID] = mapped_column(

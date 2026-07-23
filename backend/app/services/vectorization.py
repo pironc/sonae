@@ -181,14 +181,6 @@ def build_path_checkpoints(
     )
 
 
-def sample_evenly(
-    points: list[tuple[float, float]], max_points: int
-) -> list[tuple[float, float]]:
-    """Sample at most `max_points` positions evenly by distance along the path."""
-    sampled, _ = sample_evenly_with_distances(points, max_points)
-    return sampled
-
-
 def sample_evenly_with_distances(
     points: list[tuple[float, float]], max_points: int
 ) -> tuple[list[tuple[float, float]], list[float]]:

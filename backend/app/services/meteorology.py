@@ -167,7 +167,13 @@ def _checkpoint_metrics(
     adjusted_temperature_c = grid_temperature_c - LAPSE_RATE_C_PER_M * (
         elevation_m - grid_elevation_m
     )
-    wind_speed_kmh = hourly["wind_speed_10m"][index]
+    # Open-Meteo can return null for an individual hour; coalesce to 0 so one
+    # null hour doesn't blow up feels-like (TypeError) and drop the whole turn's
+    # weather -- same defensive treatment as precipitation_probability below.
+    wind_raw = hourly["wind_speed_10m"][index]
+    wind_speed_kmh = float(wind_raw) if wind_raw is not None else 0.0
+    cloud_raw = hourly["cloud_cover_low"][index]
+    low_cloud_fraction_pct = float(cloud_raw) if cloud_raw is not None else 0.0
 
     precip = hourly.get("precipitation_probability") or []
     precip_pct = precip[index] if index < len(precip) and precip[index] is not None else 0.0
@@ -176,7 +182,7 @@ def _checkpoint_metrics(
         temperature_c=round(adjusted_temperature_c, 1),
         feels_like_c=_feels_like_c(adjusted_temperature_c, wind_speed_kmh),
         wind_speed_kmh=wind_speed_kmh,
-        low_cloud_fraction_pct=hourly["cloud_cover_low"][index],
+        low_cloud_fraction_pct=low_cloud_fraction_pct,
         precipitation_probability_pct=float(precip_pct),
     )
 
