@@ -389,7 +389,7 @@ export default function RouteDetailPage() {
                 <span className="skeleton-bone skeleton-btn-icon" />
               </div>
               <ul className="route-detail-stats">
-                {[0, 1, 2].map((i) => (
+                {[0, 1, 2, 3].map((i) => (
                   <li key={i}>
                     <span className="skeleton-bone skeleton-stat-icon" />
                     <div className="skeleton-stat-copy">
@@ -513,6 +513,17 @@ export default function RouteDetailPage() {
                     <span className="route-detail-stat-value">
                       {detail.elevation_gain_m != null
                         ? formatElevation(detail.elevation_gain_m, unit)
+                        : "—"}
+                    </span>
+                  </div>
+                </li>
+                <li>
+                  <IconElevationLoss />
+                  <div>
+                    <span className="route-detail-stat-label">Elevation loss</span>
+                    <span className="route-detail-stat-value">
+                      {detail.elevation_loss_m != null
+                        ? formatElevation(detail.elevation_loss_m, unit)
                         : "—"}
                     </span>
                   </div>
@@ -667,6 +678,20 @@ function IconElevation() {
     <svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true">
       <path
         d="M1.5 11.5l3.4-5.2 2.2 2.6 2.4-3.8 3 6.4H1.5z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IconElevationLoss() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M1.5 2.5l3.4 5.2 2.2-2.6 2.4 3.8 3-6.4H1.5z"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.3"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { listSavedRoutes } from "./api";
 import RouteCard from "./RouteCard";
 import { useUnits } from "./auth/useUnits";
@@ -97,6 +97,10 @@ export default function MyRoutesPage() {
               <RefreshIcon />
             </button>
           </div>
+          <Link to="/" state={{ clearRoute: true }} className="my-routes-create">
+            <CreateRouteIcon />
+            Create Route
+          </Link>
         </header>
 
         <div className="my-routes-toolbar">
@@ -161,6 +165,20 @@ export default function MyRoutesPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function CreateRouteIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M8.2 2.8l3 3L5 12H2v-3l6.2-6.2z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

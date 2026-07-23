@@ -2032,7 +2032,7 @@ button:disabled {
 
 .my-routes-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 32px;
   margin-bottom: 28px;
@@ -2105,18 +2105,22 @@ button:disabled {
 }
 
 .my-routes-create {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--primary);
   color: var(--on-primary);
   font-size: 13px;
   font-weight: 500;
   font-family: inherit;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.12s ease;
 }
@@ -2234,7 +2238,12 @@ button:disabled {
 @media (max-width: 820px) {
   .my-routes-header {
     flex-direction: column;
+    align-items: stretch;
     gap: 16px;
+  }
+
+  .my-routes-create {
+    align-self: flex-end;
   }
 
   .my-routes-header-aside {
@@ -5017,11 +5026,13 @@ a.verify-email-btn {
 /* Button loading spinner (inherits the button's text colour). */
 .btn-spinner {
   display: inline-block;
+  box-sizing: border-box;
   width: 14px;
   height: 14px;
   margin-right: 8px;
-  border: 2px solid currentColor;
-  border-top-color: transparent;
+  flex-shrink: 0;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
   border-radius: 50%;
   vertical-align: -2px;
   animation: btn-spin 0.6s linear infinite;
@@ -5156,6 +5167,10 @@ a.verify-email-btn {
   justify-content: center;
   gap: 8px;
   transition: background 0.12s ease, opacity 0.12s ease;
+}
+
+.confirm-btn .btn-spinner {
+  margin-right: 0;
 }
 
 .confirm-btn .auth-wipe-slot {
