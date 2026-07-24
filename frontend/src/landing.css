@@ -1,0 +1,1561 @@
+/* =============================================================================
+   Talos landing page — self-contained styles.
+
+   Deliberately NOT wired to the app design tokens in styles.css: this page is a
+   marketing surface on the root host (localhost) and is meant to be re-skinned
+   independently. All motion here is plain CSS (transitions + @keyframes) driven
+   by IntersectionObserver / React state — the exact approach attio.com uses, no
+   animation library. Everything degrades under prefers-reduced-motion.
+
+   Namespaced `lp-` (landing page) so it never collides with app classes.
+   ========================================================================== */
+
+.lp {
+  --lp-bg: #ffffff;
+  --lp-bg-soft: #f6f7f9;
+  --lp-ink: #10131a;
+  --lp-body: #3d434e;
+  --lp-muted: #6b7280;
+  --lp-hairline: #e6e8ec;
+  --lp-accent: #2f6d4f; /* alpine green — placeholder, swap freely */
+  --lp-accent-ink: #ffffff;
+  --lp-radius: 14px;
+  --lp-ease: cubic-bezier(0.22, 0.61, 0.36, 1); /* soft "settle" easing */
+  --lp-shell: min(1120px, 100% - 40px);
+  /* Hero stage: main window starts at 70% width; scroll zooms it to 80%. */
+  --lp-stage-w: min(1320px, 100% - 16px);
+  --lp-main-w: 78%;
+
+  color: var(--lp-body);
+  background: var(--lp-bg);
+  font-family: inherit;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.lp *,
+.lp *::before,
+.lp *::after {
+  box-sizing: border-box;
+}
+
+/* ---- Reveal-on-scroll primitive -------------------------------------------
+   Element starts shifted + transparent; adding `.is-in` settles it. `--lp-i`
+   staggers siblings via transition-delay. */
+.lp-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s var(--lp-ease),
+    transform 0.7s var(--lp-ease);
+  transition-delay: calc(var(--lp-i, 0) * 90ms);
+  will-change: opacity, transform;
+}
+.lp-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hero cascade: parent `.lp-hero.is-in` fires one clock. Each step uses
+   --lp-hero-delay (333ms base + ~110ms × step). Opacity and blur are
+   separate: opacity runs the slow 1045ms curve; blur clears in half that
+   time (522ms) so sharpness arrives ahead of full opacity. */
+.lp-hero-reveal {
+  opacity: 0;
+  filter: blur(2.5px); /* soft start — less smear than a heavy blur */
+  will-change: opacity, filter;
+}
+.lp-hero.is-in .lp-hero-reveal {
+  /* `both` = hold "from" during delay, then hold "to" after end. */
+  animation:
+    lp-hero-fade-opacity 1045ms linear both,
+    lp-hero-fade-blur 522ms linear both;
+  animation-delay: var(--lp-hero-delay, 0ms);
+}
+/* Product window: same curve, slower + its own delay (set in Landing). */
+.lp-stage.is-in .lp-hero-reveal {
+  animation:
+    lp-hero-fade-opacity 1650ms linear both,
+    lp-hero-fade-blur 825ms linear both;
+  animation-delay: var(--lp-hero-delay, 0ms);
+}
+/* Opacity only — first 40% at 1×, then ~2.5× slower for the rest. */
+@keyframes lp-hero-fade-opacity {
+  0% {
+    opacity: 0;
+  }
+  21% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+/* Blur clears in half the opacity duration (2× the speed of the fade). */
+@keyframes lp-hero-fade-blur {
+  0% {
+    filter: blur(2.5px);
+  }
+  100% {
+    filter: blur(0);
+  }
+}
+
+/* =============================== Nav ====================================== */
+.lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px max(20px, (100% - 1120px) / 2);
+  background: color-mix(in srgb, var(--lp-bg) 72%, transparent);
+  border-bottom: 1px solid transparent;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    backdrop-filter 0.3s ease;
+}
+/* Toggled by a scroll listener once the page moves — glassy bar appears. */
+.lp-nav[data-scrolled="true"] {
+  background: color-mix(in srgb, var(--lp-bg) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom-color: var(--lp-hairline);
+}
+.lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lp-ink);
+  letter-spacing: -0.01em;
+}
+.lp-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.lp-nav-links a {
+  color: var(--lp-body);
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.15s ease;
+}
+.lp-nav-links a:hover {
+  color: var(--lp-ink);
+}
+@media (max-width: 720px) {
+  .lp-nav-links {
+    display: none;
+  }
+}
+
+/* ============================ Buttons =====================================
+   Sized to match attio.com: h-9 / px-3 / rounded-[10px] / text-sm. */
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px; /* gap-x-1.5 */
+  height: 36px; /* h-9 */
+  padding: 0 12px; /* px-3 */
+  border-radius: 10px; /* rounded-[10px] */
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 14px; /* text-sm */
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--lp-ease),
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.2s ease;
+}
+.lp-btn.primary {
+  background: var(--lp-ink);
+  color: #fff;
+  box-shadow: none;
+}
+.lp-btn.primary:hover {
+  transform: none;
+  background: color-mix(in srgb, var(--lp-ink) 88%, #fff);
+}
+.lp-btn.ghost {
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  border-color: #8b919a; /* darker outline than hairline */
+}
+.lp-btn.ghost:hover {
+  background: var(--lp-bg-soft);
+  border-color: #6f757e;
+}
+/* Hero CTAs use the same compact Attio size — no inflated "lg". */
+.lp-btn.lg {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+/* ============================== Hero ====================================== */
+.lp-hero {
+  position: relative;
+  z-index: 2; /* keep CTAs / titles above the stage stripe field */
+  width: 100%;
+  margin: 0 auto;
+  /* Attio-like airy top — generous gap under the nav before the title. */
+  padding: clamp(72px, 12vh, 128px) max(20px, (100% - 1120px) / 2) clamp(28px, 4vh, 48px);
+  text-align: center;
+  /* Soft exit so the raised stripe field can show under the CTAs. */
+  background: linear-gradient(
+    180deg,
+    var(--lp-bg) 0%,
+    var(--lp-bg) 65%,
+    transparent 100%
+  );
+}
+.lp-hero h1 {
+  margin: 0 auto 18px;
+  max-width: none;
+  font-size: clamp(28px, 4.6vw, 52px);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--lp-ink);
+  white-space: nowrap;
+}
+.lp-lede {
+  margin: 0 auto 28px;
+  max-width: 72ch; /* long sentence → two balanced lines */
+  font-size: clamp(15px, 1.7vw, 18px);
+  line-height: 1.45;
+  color: var(--lp-muted);
+  text-wrap: balance;
+}
+@media (max-width: 720px) {
+  .lp-hero h1 {
+    white-space: normal;
+    max-width: 16ch;
+    font-size: clamp(28px, 8vw, 40px);
+  }
+  .lp-lede {
+    max-width: 36ch;
+  }
+}
+.lp-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+/* ===================== Hero stage (draggable video cards) =================
+   One main card over an Attio-style depth field: bottom color wash, fine
+   pinstripes, then a large white radial from the top that cuts a deep crater. */
+.lp-stage {
+  position: relative;
+  width: var(--lp-stage-w);
+  margin: clamp(36px, 5vh, 64px) auto 0;
+  /* Slightly taller than 16/10 so the bigger main window + satellites fit. */
+  aspect-ratio: 16 / 11;
+  z-index: 0; /* below .lp-hero — stripe must never paint over CTAs */
+}
+.lp-stage-bg {
+  position: absolute;
+  left: 50%;
+  /* Pull the field up behind the hero / CTAs. */
+  top: -48%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100vw;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  /* Page white — Attio’s field is mostly empty white, not a full color wash. */
+  background: var(--lp-bg);
+}
+/* Layer 1 — soft alpine glow only near the floor (keeps the upper half airy). */
+.lp-stage-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    95% 70% at 50% 100%,
+    #d7ebe0 0%,
+    #c5ddcf 40%,
+    color-mix(in srgb, #a8c9b6 55%, transparent) 70%,
+    transparent 100%
+  );
+}
+/* Layer 2 — thin COLORED bars on transparent gaps (Attio: pigment lines, not
+   white scratches on a solid field). 1px every 8px. */
+.lp-stage-stripes {
+  position: absolute;
+  inset: 0;
+  opacity: 0.385; /* was 0.55; 30% more transparent */
+  /* Thin in-between lines at 50% green; wider bands keep the field tint. */
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, #6f9a82 50%, #ffffff) 0 1px,
+    color-mix(in srgb, #6f9a82 50%, transparent) 1px 8px
+  );
+}
+/* Layer 3 — deep white crater from the top. Attio uses ~70% × 107% at 50% 0%
+   with solid white through ~32% then soft to transparent — that deep U is the
+   whole look. Ours was too small/weak, so green filled the frame. */
+.lp-stage-crater {
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 400%;
+  height: 150%;
+  background: radial-gradient(
+    70% 78% at 50% 0%,
+    var(--lp-bg) 28%,
+    color-mix(in srgb, var(--lp-bg) 70%, transparent) 46%,
+    transparent 62%
+  );
+}
+.lp-cards {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.lp-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* JS writes: translate(calc(-50% + Xpx), calc(-50% + Ypx)) — no rotation */
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none; /* we own pointer drags (incl. touch) */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none; /* block native element drag (would fire pointercancel) */
+  will-change: transform;
+}
+/* Hit-testing stays on the card itself; children must not start a native drag. */
+.lp-card > * {
+  pointer-events: none;
+}
+.lp-card * {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.lp-card.main {
+  /* --lp-main-w scrubbed 70%→80% on scroll (HeroStage); grows from center. */
+  width: var(--lp-main-w);
+  max-width: 100%;
+}
+.lp-card.grabbing {
+  cursor: grabbing;
+}
+.lp-card .lp-media {
+  width: 100%;
+}
+
+/* ========================= Media / window chrome ==========================
+   Attio-style macOS window: soft gray shell, traffic lights, inset white pane.
+   Swap pane contents for a <video> when clips are ready. */
+.lp-media {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  /* Edge you see is mostly this shell fill (not the 1px stroke). Keep it near-white. */
+  border: 1px solid rgba(16, 19, 26, 0.04);
+  background: #f7f7f8;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 24px 56px -28px rgba(16, 19, 26, 0.28);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  padding-bottom: 12px;
+}
+.lp-media > img,
+.lp-media > video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-media-chrome {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 12px 14px 10px;
+  background: transparent;
+  border: none;
+}
+.lp-media-chrome i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+.lp-media-chrome i:nth-child(1) {
+  background: #ff5f57;
+}
+.lp-media-chrome i:nth-child(2) {
+  background: #febc2e;
+}
+.lp-media-chrome i:nth-child(3) {
+  background: #28c840;
+}
+/* Inset white content surface */
+.lp-media-pane {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(16, 19, 26, 0.015);
+  overflow: hidden;
+}
+.lp-media-label {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--lp-muted);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.92));
+}
+
+/* --- Live mini map editor (inert timeline demo of `/`) -------------------- */
+.lp-map {
+  --lp-map-ink: #181d26;
+  --lp-map-body: #333840;
+  --lp-map-muted: #6b7280;
+  --lp-map-faint: #9aa0a8;
+  --lp-map-hairline: #dddddd;
+  --lp-map-canvas: #ffffff;
+  --lp-map-soft: #f8fafc;
+  --lp-map-primary: #181d26;
+  --lp-map-on-primary: #ffffff;
+  --lp-map-panel-w: min(200px, 34%);
+  --lp-map-footer-h: 44px;
+  /* Compact TerrainProfile: plot + y/x labels + padding. */
+  --lp-map-terrain-h: 118px;
+  --terrain-plot-h: 72px;
+  --lp-map-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lp-map-ms: 280ms;
+
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  background: #e8e4dc;
+  color: var(--lp-map-ink);
+  font-family: inherit;
+  transition: opacity 0.35s linear;
+  overflow: hidden;
+}
+.lp-map-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 6;
+  width: var(--lp-map-panel-w);
+  display: flex;
+  flex-direction: column;
+  background: var(--lp-map-canvas);
+  border-right: 1px solid var(--lp-map-hairline);
+  transform: translate3d(-100%, 0, 0);
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    transform var(--lp-map-ms) var(--lp-map-ease),
+    opacity var(--lp-map-ms) var(--lp-map-ease);
+}
+.lp-map-panel.is-open {
+  transform: none;
+  opacity: 1;
+}
+.lp-map-panel-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 10px 12px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid var(--lp-map-hairline);
+  flex-shrink: 0;
+}
+.lp-map-panel-close {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--lp-map-muted);
+}
+.lp-map-panel-search {
+  padding: 8px 10px 4px;
+  flex-shrink: 0;
+}
+.lp-map-search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--lp-map-soft);
+  border: 1px solid var(--lp-map-hairline);
+  font-size: 10.5px;
+  color: var(--lp-map-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lp-map-search-field svg {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.lp-map-search-field span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lp-map-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 4px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lp-map-section-label {
+  margin: 6px 0 0;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-map-muted);
+}
+.lp-map-waypoints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 28px;
+}
+.lp-map-waypoints li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--lp-map-soft);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--lp-map-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lp-map-waypoints li.is-in {
+  animation: lp-map-row-in 0.35s var(--lp-ease) both;
+}
+.lp-map-empty {
+  background: transparent !important;
+  color: var(--lp-map-muted) !important;
+  font-weight: 400 !important;
+  padding-left: 2px !important;
+}
+.lp-map-dot {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  display: block;
+  object-fit: contain;
+}
+.lp-map-prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lp-map-prefs span {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--lp-map-hairline);
+  background: var(--lp-map-canvas);
+  font-size: 10.5px;
+  color: var(--lp-map-body);
+}
+.lp-map-ask {
+  margin-top: 2px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--lp-map-primary);
+  color: var(--lp-map-on-primary);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.lp-map-field-label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lp-map-faint);
+}
+.lp-map-dates {
+  margin-bottom: 6px;
+}
+.lp-map-dates .date-strip {
+  gap: 2px;
+  padding: 4px;
+}
+.lp-map-dates .date-cell {
+  padding: 4px 0;
+  min-width: 0;
+  pointer-events: none;
+}
+.lp-map-dates .date-dow {
+  font-size: 8px;
+}
+.lp-map-dates .date-num {
+  font-size: 11px;
+}
+.lp-map-dates .date-expand {
+  display: none;
+}
+.lp-map-dates .date-summary {
+  padding: 5px 8px 6px;
+  font-size: 10px;
+  color: var(--lp-map-muted);
+  border-top: 1px solid var(--lp-map-hairline);
+}
+.lp-map-chat-shell {
+  position: absolute;
+  right: 10px;
+  bottom: calc(var(--lp-map-footer-h) + 10px);
+  z-index: 6;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--lp-map-primary);
+  color: var(--lp-map-on-primary);
+  box-shadow: 0 4px 14px rgba(24, 29, 38, 0.28);
+  overflow: hidden;
+  transform-origin: bottom right;
+  transition:
+    width 0.28s var(--lp-map-ease),
+    height 0.28s var(--lp-map-ease),
+    border-radius 0.28s var(--lp-map-ease),
+    background 0.28s var(--lp-map-ease),
+    bottom 0.4s var(--lp-map-ease),
+    color 0.2s ease;
+}
+.lp-map.is-terrain .lp-map-chat-shell {
+  bottom: calc(var(--lp-map-footer-h) + var(--lp-map-terrain-h) + 10px);
+}
+.lp-map-chat-shell.is-open {
+  width: min(240px, calc(100% - 52px));
+  height: min(290px, calc(100% - var(--lp-map-footer-h) - var(--lp-map-terrain-h) - 20px));
+  border-radius: 10px;
+  background: var(--lp-map-canvas);
+  color: var(--lp-map-ink);
+  border: 1px solid var(--lp-map-hairline);
+  box-shadow: 0 10px 28px rgba(24, 29, 38, 0.22);
+}
+.lp-map-chat-fab {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity 0.15s ease;
+}
+.lp-map-chat-shell.is-open .lp-map-chat-fab {
+  opacity: 0;
+  pointer-events: none;
+}
+.lp-map-chat-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease 0.05s;
+}
+.lp-map-chat-shell.is-open .lp-map-chat-panel {
+  opacity: 1;
+}
+.lp-map-chat-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--lp-map-hairline);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lp-map-ink);
+}
+.lp-map-chat-header .logo-dot {
+  width: 14px;
+  height: 14px;
+}
+.lp-map-chat-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-behavior: auto;
+}
+.lp-map-chat-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--lp-map-muted);
+}
+.lp-map-chat-composer {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-top: 1px solid var(--lp-map-hairline);
+  background: var(--lp-map-canvas);
+}
+.lp-map-chat-input {
+  min-height: 32px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--lp-map-hairline);
+  background: var(--lp-map-canvas);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--lp-map-ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lp-map-chat-composer.is-typing .lp-map-chat-input {
+  border-color: var(--lp-map-ink);
+  box-shadow: 0 0 0 2px rgba(24, 29, 38, 0.1);
+}
+.lp-map-chat-placeholder {
+  color: var(--lp-map-faint);
+}
+.lp-map-chat-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 0.95em;
+  margin-left: 1px;
+  vertical-align: -0.1em;
+  background: var(--lp-map-ink);
+  animation: lp-map-caret 1s steps(1) infinite;
+}
+.lp-map-chat-caret.is-input {
+  background: var(--lp-map-ink);
+}
+@keyframes lp-map-caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.lp-map-chat-shell .chat-bubble {
+  font-size: 11px;
+  padding: 6px 9px;
+  line-height: 1.45;
+  max-width: 95%;
+}
+.lp-map-chat-shell .thinking-text {
+  font-size: 11px;
+}
+.lp-map-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lp-map.is-composing .lp-map-edit {
+  left: calc(var(--lp-map-panel-w) + 8px);
+}
+.lp-map.is-composing .lp-map-controls {
+  left: calc(var(--lp-map-panel-w) + 8px);
+}
+.lp-map.is-composing .lp-map-footer {
+  left: var(--lp-map-panel-w);
+}
+.lp-map.is-composing .lp-map-terrain {
+  left: var(--lp-map-panel-w);
+}
+.lp-map-basemap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--lp-map-footer-h);
+  overflow: hidden;
+  background: #d9d4c8;
+  transition: bottom 0.45s var(--lp-map-ease);
+}
+.lp-map.is-terrain .lp-map-basemap {
+  bottom: calc(var(--lp-map-footer-h) + var(--lp-map-terrain-h));
+}
+.lp-map-basemap-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.lp-map-reload {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  animation: lp-map-reload-in 80ms ease both;
+}
+.lp-map-reload .map-load-cover-spinner {
+  /* Center in the hero window (no app panel/footer offsets). */
+  top: 50%;
+  left: 50%;
+}
+@keyframes lp-map-reload-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-map-reload {
+    animation: none;
+  }
+}
+.lp-map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.lp-map-route {
+  transition: opacity 0.25s ease;
+}
+.lp-map-pin-pop {
+  /* Opacity warp only — no scale/translate (SVG transform-origin drifts). */
+  animation: lp-map-pin-in 0.22s var(--lp-ease) both;
+}
+
+/* Browse chrome — mirrors .map-float-left / Create Route */
+.lp-map-float-left {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  transition: opacity var(--lp-map-ms) var(--lp-map-ease);
+}
+.lp-map-float-left.is-hidden {
+  opacity: 0;
+}
+.lp-map-float-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--lp-map-canvas);
+  border: 1px solid var(--lp-map-hairline);
+  box-shadow: 0 2px 6px rgba(24, 29, 38, 0.08);
+  font-size: 11px;
+  color: var(--lp-map-muted);
+  white-space: nowrap;
+}
+.lp-map-float-search svg {
+  flex-shrink: 0;
+  opacity: 0.65;
+}
+.lp-map-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--lp-map-primary);
+  color: var(--lp-map-on-primary);
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgba(24, 29, 38, 0.18);
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.lp-map-create.is-pressed {
+  transform: scale(0.94);
+  background: #0d1218;
+}
+.lp-map-edit {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 6;
+  display: flex;
+  align-items: stretch;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--lp-map-canvas);
+  border: 1px solid var(--lp-map-hairline);
+  box-shadow: 0 2px 6px rgba(24, 29, 38, 0.08);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--lp-map-ms) var(--lp-map-ease),
+    left var(--lp-map-ms) var(--lp-map-ease);
+}
+.lp-map-edit.is-open {
+  opacity: 1;
+}
+.lp-map-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  color: var(--lp-map-ink);
+  border-right: 1px solid var(--lp-map-hairline);
+}
+.lp-map-save {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  background: var(--lp-map-primary);
+  color: var(--lp-map-on-primary);
+  font-size: 11px;
+  font-weight: 500;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.lp-map-save.is-pressed {
+  transform: scale(0.94);
+  background: #0d1218;
+}
+.lp-map-float-right {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+.lp-map-routes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--lp-map-canvas);
+  border: 1px solid var(--lp-map-hairline);
+  box-shadow: 0 2px 6px rgba(24, 29, 38, 0.08);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--lp-map-ink);
+  white-space: nowrap;
+}
+.lp-map-routes span[aria-hidden] {
+  color: var(--lp-map-faint);
+  font-size: 13px;
+  line-height: 1;
+}
+.lp-map-zoom {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.82);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-map-muted);
+}
+.lp-map-controls {
+  position: absolute;
+  left: 8px;
+  top: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 2;
+  transition: left var(--lp-map-ms) var(--lp-map-ease);
+}
+.lp-map-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--lp-map-canvas);
+  border: 1px solid var(--lp-map-hairline);
+  box-shadow: 0 2px 6px rgba(24, 29, 38, 0.08);
+  color: var(--lp-map-ink);
+}
+.lp-map-ctrl-stack {
+  display: flex;
+  flex-direction: column;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--lp-map-hairline);
+  box-shadow: 0 2px 6px rgba(24, 29, 38, 0.08);
+  background: var(--lp-map-canvas);
+}
+.lp-map-ctrl-stack .lp-map-ctrl {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.lp-map-ctrl-stack .lp-map-ctrl + .lp-map-ctrl {
+  border-top: 1px solid var(--lp-map-hairline);
+}
+.lp-map-ctrl-3d {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-style: normal;
+}
+.lp-map-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--lp-map-footer-h);
+  padding: 0 10px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid var(--lp-map-hairline);
+  box-shadow: 0 -4px 14px rgba(24, 29, 38, 0.06);
+  transition: left var(--lp-map-ms) var(--lp-map-ease);
+}
+.lp-map-stats {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 14px;
+}
+.lp-map-stat {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.lp-map-stat b {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--lp-map-ink);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.lp-map-stat span {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--lp-map-faint);
+}
+.lp-map-terrain-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--lp-map-body);
+  white-space: nowrap;
+}
+.lp-map-terrain-btn.is-open {
+  background: var(--lp-map-soft);
+  color: var(--lp-map-ink);
+}
+.lp-map-chevron {
+  transition: transform 0.3s ease;
+}
+.lp-map-terrain-btn.is-open .lp-map-chevron {
+  transform: rotate(180deg);
+}
+.lp-map-terrain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--lp-map-footer-h);
+  height: 0;
+  overflow: hidden;
+  background: var(--lp-map-canvas);
+  border-top: 1px solid var(--lp-map-hairline);
+  z-index: 3;
+  transition:
+    height 0.45s var(--lp-map-ease),
+    left var(--lp-map-ms) var(--lp-map-ease);
+}
+.lp-map-terrain.is-open {
+  height: var(--lp-map-terrain-h);
+}
+.lp-map-terrain-body {
+  height: 100%;
+  padding: 4px 8px 2px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+/* Scale product TerrainProfile chrome for the mini map. */
+.lp-map .terrain-chart {
+  pointer-events: none;
+}
+.lp-map .terrain-y-axis {
+  flex-basis: 34px;
+}
+.lp-map .terrain-y-label,
+.lp-map .terrain-x-label {
+  font-size: 8px;
+}
+.lp-map .terrain-x-axis {
+  height: 12px;
+  margin-top: 2px;
+}
+.lp-map .terrain-svg {
+  cursor: default;
+}
+.lp-map .terrain-hover-dot,
+.lp-map .terrain-tooltip,
+.lp-map .terrain-surface-legend {
+  display: none;
+}
+
+/* Fake cursor for the demo — OS arrow / pointer, app snap-cross while composing */
+.lp-map-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+  line-height: 0;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28));
+  /* No fade-in — cursor is either on the map or gone (avoids popping in mid-move). */
+}
+.lp-map-cursor.is-on {
+  opacity: 1;
+}
+.lp-map-cursor.is-arrow {
+  /* hotspot = tip at top-left of the arrow SVG */
+  margin: 0;
+}
+.lp-map-cursor.is-pointer {
+  /* hotspot ≈ fingertip */
+  margin: -1px 0 0 -5px;
+}
+.lp-map-cursor.is-cross {
+  /* hotspot = center of 24×24 cross (matches App SNAP_ADD_CURSOR) */
+  margin: -12px 0 0 -12px;
+}
+.lp-map-cursor.is-ibeam {
+  /* hotspot = center of the I-beam */
+  margin: -10px 0 0 -6px;
+}
+.lp-map-cursor svg {
+  display: block;
+  transition: transform 0.12s ease;
+}
+.lp-map-cursor.is-click svg {
+  transform: scale(0.88);
+}
+.lp-map-cursor.is-click::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(24, 29, 38, 0.22);
+  animation: lp-map-ripple 0.45s ease-out;
+}
+
+@media (max-width: 720px) {
+  .lp-map-panel.is-open {
+    display: none;
+  }
+  .lp-map-stat:nth-child(n + 3) {
+    display: none;
+  }
+  .lp-map-float-search {
+    display: none;
+  }
+}
+
+/* ============================ Logo marquee ================================ */
+.lp-marquee {
+  position: relative;
+  z-index: 2; /* above drifting cards */
+  width: 100%;
+  /* Flush to the stage stripe field — no gap under the green bars. */
+  margin: 0 0 clamp(40px, 8vh, 88px);
+  padding: 20px 0;
+  border-top: 1px solid var(--lp-hairline);
+  border-bottom: 1px solid var(--lp-hairline);
+  background: var(--lp-bg);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  overflow: hidden;
+}
+.lp-marquee-track {
+  display: flex;
+  width: max-content;
+  /* Longer list → longer period so scroll speed stays readable. */
+  animation: lp-marquee 90s linear infinite;
+}
+.lp-marquee-set {
+  display: flex;
+  flex-shrink: 0;
+  gap: 56px;
+  /* Trailing gap so each half is identical — keeps translateX(-50%) seamless. */
+  padding-right: 56px;
+}
+.lp-marquee:hover .lp-marquee-track {
+  animation-play-state: paused;
+}
+.lp-marquee span {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--lp-muted);
+  white-space: nowrap;
+}
+
+/* ============================= Sections =================================== */
+.lp-section {
+  width: var(--lp-shell);
+  margin: 0 auto;
+  padding: clamp(64px, 12vh, 140px) 0;
+}
+.lp-section-head {
+  max-width: 44ch;
+  margin: 0 0 clamp(32px, 6vh, 64px);
+}
+.lp-kicker {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lp-accent);
+}
+.lp-section-head h2 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 4.5vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-section-head p {
+  margin: 0;
+  font-size: clamp(16px, 2.2vw, 18px);
+  line-height: 1.55;
+  color: var(--lp-muted);
+}
+
+/* Alternating feature rows */
+.lp-feature-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(28px, 6vw, 72px);
+  margin-bottom: clamp(48px, 9vh, 110px);
+}
+.lp-feature-row:last-child {
+  margin-bottom: 0;
+}
+.lp-feature-row.reverse .lp-feature-copy {
+  order: 2;
+}
+.lp-feature-copy h3 {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-feature-copy p {
+  margin: 0 0 18px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--lp-muted);
+}
+.lp-feature-copy ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.lp-feature-copy li {
+  display: flex;
+  gap: 10px;
+  font-size: 14.5px;
+  color: var(--lp-body);
+}
+.lp-feature-copy li::before {
+  content: "";
+  flex: none;
+  margin-top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lp-accent);
+}
+@media (max-width: 860px) {
+  .lp-feature-row {
+    grid-template-columns: 1fr;
+  }
+  .lp-feature-row.reverse .lp-feature-copy {
+    order: 0;
+  }
+}
+
+/* ==================== Sticky tabbed showcase (signature) ==================
+   Left rail is sticky while the right media swaps; the active tab's progress
+   bar fills via scaleX, then auto-advances — the "revenue stages" pattern. */
+.lp-showcase {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: clamp(28px, 6vw, 72px);
+  align-items: start;
+}
+.lp-showcase-rail {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 8px;
+}
+.lp-tab {
+  position: relative;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 12px;
+  padding: 16px 18px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--lp-muted);
+  overflow: hidden;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+.lp-tab[aria-selected="true"] {
+  background: var(--lp-bg-soft);
+  border-color: var(--lp-hairline);
+  color: var(--lp-body);
+}
+.lp-tab-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lp-ink);
+  margin-bottom: 4px;
+}
+.lp-tab-desc {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.lp-tab-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: var(--lp-accent);
+}
+.lp-tab[aria-selected="true"] .lp-tab-progress {
+  transform: scaleX(1);
+  transition: transform var(--lp-tab-ms, 5000ms) linear;
+}
+.lp-showcase-stage {
+  position: relative;
+}
+.lp-showcase-panel {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(14px) scale(0.99);
+  transition:
+    opacity 0.5s var(--lp-ease),
+    transform 0.5s var(--lp-ease);
+  pointer-events: none;
+}
+.lp-showcase-panel.is-active {
+  position: relative;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (max-width: 860px) {
+  .lp-showcase {
+    grid-template-columns: 1fr;
+  }
+  .lp-showcase-rail {
+    position: static;
+  }
+}
+
+/* ============================== CTA band ================================== */
+.lp-cta-band {
+  width: var(--lp-shell);
+  margin: 0 auto clamp(64px, 12vh, 140px);
+  padding: clamp(40px, 8vw, 80px);
+  border-radius: 24px;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 50% 0%, #2f6d4f 0%, #1b3d2c 55%, #10201a 100%);
+  box-shadow: 0 40px 80px -50px rgba(16, 19, 26, 0.6);
+}
+.lp-cta-band h2 {
+  margin: 0 auto 14px;
+  max-width: 20ch;
+  font-size: clamp(28px, 5vw, 46px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.lp-cta-band p {
+  margin: 0 auto 28px;
+  max-width: 50ch;
+  font-size: 17px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}
+.lp-cta-band .lp-btn.primary {
+  background: #fff;
+  color: var(--lp-ink);
+}
+
+/* ============================== Footer ==================================== */
+.lp-footer {
+  width: var(--lp-shell);
+  margin: 0 auto;
+  padding: 32px 0 56px;
+  border-top: 1px solid var(--lp-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--lp-muted);
+}
+
+/* ============================== Keyframes ================================= */
+@keyframes lp-map-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lp-map-pin-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lp-map-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lp-map-ripple {
+  from {
+    opacity: 0.7;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+@keyframes lp-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ===================== Reduced-motion: settle everything ================== */
+@media (prefers-reduced-motion: reduce) {
+  .lp *,
+  .lp *::before,
+  .lp *::after {
+    animation: none !important;
+    transition-duration: 0.001ms !important;
+  }
+  .lp-reveal,
+  .lp-hero-reveal,
+  .lp-hero-media {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+  }
+  .lp-map-route {
+    stroke-dashoffset: 0;
+  }
+  .lp-map-cursor {
+    display: none !important;
+  }
+}

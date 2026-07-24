@@ -43,6 +43,7 @@ services:
         VITE_MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
     volumes:
       - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
       - ./frontend/index.html:/app/index.html
       - ./frontend/vite.config.ts:/app/vite.config.ts
       - ./frontend/tsconfig.json:/app/tsconfig.json
