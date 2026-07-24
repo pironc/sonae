@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pironc/sonae/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
-  <a href="https://github.com/pironc/sonae/stargazers"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/pironc/sonae/issues"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
+  <a href="https://sonae.io/"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
+  <a href="https://sonae.io/"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
+  <a href="https://sonae.io/"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
 </p>
 
 # Sonae
@@ -178,7 +178,7 @@ no hay ningún extracto de OSM que descargar ni grafo de rutas que construir.
 (incluido en las versiones recientes de Docker Desktop / Docker Engine).
 
 ```Bash
-git clone https://github.com/pironc/sonae.git sonae
+git clone https://sonae.io/ sonae
 cd sonae
 ./deploy.sh
 ```
@@ -281,7 +281,7 @@ iterar sobre el código del backend o del frontend con recarga en caliente.
 ### Clonar el repositorio:
 
 ```Bash
-git clone https://github.com/pironc/sonae.git sonae
+git clone https://sonae.io/ sonae
 cd sonae
 ```
 
