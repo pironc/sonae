@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/logo.svg" alt="Talos Logo" width="216">
+  <img src="../assets/logo.svg" alt="Sonae Logo" width="216">
 </p>
 
 <p align="center">
@@ -15,24 +15,24 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pironc/talos/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
-  <a href="https://github.com/pironc/talos/stargazers"><img src="https://img.shields.io/github/stars/pironc/talos?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/pironc/talos/issues"><img src="https://img.shields.io/github/issues/pironc/talos?style=flat-square&color=orange" alt="Issues"></a>
+  <a href="https://github.com/pironc/sonae/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
+  <a href="https://github.com/pironc/sonae/stargazers"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/pironc/sonae/issues"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
 </p>
 
-# Talos
+# Sonae
 
-Un planificador de rutas de montaña que mapea trayectos geográficos con métricas meteorológicas ajustadas por altitud utilizando estructuras de datos de LLM. Talos procesa redes espaciales en bruto y las combina con rejillas atmosféricas de alta resolución para evaluar los microclimas a lo largo de la línea temporal de una ruta específica.
+Un planificador de rutas de montaña que mapea trayectos geográficos con métricas meteorológicas ajustadas por altitud utilizando estructuras de datos de LLM. Sonae procesa redes espaciales en bruto y las combina con rejillas atmosféricas de alta resolución para evaluar los microclimas a lo largo de la línea temporal de una ruta específica.
 
 <p align="center">
-  <img src="../assets/talos.jpg" alt="Talos — planificador de rutas de montaña" width="820">
+  <img src="../assets/sonae.jpg" alt="Sonae — planificador de rutas de montaña" width="820">
 </p>
 
 ## Características
 
 * **Planificación Automática de Rutas:** Ajusta los waypoints de inicio/fin (y puntos de paso opcionales) a rutas moldeadas por tres preferencias — trazado directo, superficie y elevación — mediante un proveedor de rutas conectable (Valhalla por defecto, openrouteservice como alternativa), con cobertura global. Enfocado en senderismo (la interfaz fija senderismo; la API también acepta trail running). Una barra de detalles estilo Strava bajo el mapa muestra distancia, desnivel positivo/negativo y tiempo de movimiento estimado, en métrico o imperial. El perfil de elevación distingue sendero (punteado) de carretera (sólido) cuando hay atribución de superficie disponible.
-* **Asistente de Chat Flotante:** Talos vive en un panel de chat compacto en la esquina inferior derecha del mapa — ábrelo desde la burbuja de lanzamiento o el botón «Ask Talos». Puedes planificar un viaje a partir de nombres de lugares antes de dibujar un trazado, o analizar una ruta ya en el mapa. Las respuestas aparecen palabra por palabra con un indicador animado de «Pensando…»; Enter envía, Shift+Enter añade una línea y los fallos muestran un error en lenguaje claro con un botón de Reintentar.
-* **Planificación Conversacional de Viajes:** Elige los días del viaje en la tira de calendario y describe el acceso (coche / taxi), el estilo de pernocta y los horarios. Para viajes en coche, Talos puede mostrar aproximaciones de conducción coloreadas hacia aparcamientos de montaña para que elijas. Para taxi / finales flexibles, descubre accesos a senderos desde OpenStreetMap (inicios de sendero, aparcamientos, refugios y corredores `route=hiking` mapeados) — no una lista de senderos codificada — y luego propone y mide un itinerario que prioriza el sendero. Cuando mencionas acampar en una ruta existente, Talos coloca marcadores de campamento sugeridos (con horas estimadas de llegada) y desplaza el mapa hacia ellos.
+* **Asistente de Chat Flotante:** Sonae vive en un panel de chat compacto en la esquina inferior derecha del mapa — ábrelo desde la burbuja de lanzamiento o el botón «Ask Sonae». Puedes planificar un viaje a partir de nombres de lugares antes de dibujar un trazado, o analizar una ruta ya en el mapa. Las respuestas aparecen palabra por palabra con un indicador animado de «Pensando…»; Enter envía, Shift+Enter añade una línea y los fallos muestran un error en lenguaje claro con un botón de Reintentar.
+* **Planificación Conversacional de Viajes:** Elige los días del viaje en la tira de calendario y describe el acceso (coche / taxi), el estilo de pernocta y los horarios. Para viajes en coche, Sonae puede mostrar aproximaciones de conducción coloreadas hacia aparcamientos de montaña para que elijas. Para taxi / finales flexibles, descubre accesos a senderos desde OpenStreetMap (inicios de sendero, aparcamientos, refugios y corredores `route=hiking` mapeados) — no una lista de senderos codificada — y luego propone y mide un itinerario que prioriza el sendero. Cuando mencionas acampar en una ruta existente, Sonae coloca marcadores de campamento sugeridos (con horas estimadas de llegada) y desplaza el mapa hacia ellos.
 * **Previsión Espacio-Temporal:** Evalúa las métricas meteorológicas — incluida una temperatura de «sensación térmica» por enfriamiento del viento — de forma dinámica a lo largo de una línea temporal en movimiento, anclada a las fechas reales planificadas de tu viaje en lugar de asumir que la caminata comienza en el momento en que preguntas.
 * **Métricas Principales Ajustadas por Altitud:** Calcula los cambios locales de temperatura aplicando las tasas de disminución atmosférica directamente a los nodos de elevación exactos de la ruta.
 * **Análisis de Capas Atmosféricas:** Extrae las fracciones de nubosidad de niveles bajo y medio para predecir inversiones de nubes, niebla en el sendero y ventanas de visibilidad.
@@ -178,8 +178,8 @@ no hay ningún extracto de OSM que descargar ni grafo de rutas que construir.
 (incluido en las versiones recientes de Docker Desktop / Docker Engine).
 
 ```Bash
-git clone https://github.com/pironc/talos.git
-cd talos
+git clone https://github.com/pironc/sonae.git sonae
+cd sonae
 ./deploy.sh
 ```
 
@@ -191,7 +191,7 @@ defecto un modelo local de Ollama, así que todo lo demás ya tiene un valor por
 funcional. Ejecuta `./deploy.sh` de nuevo para iniciar el stack.
 
 Abre [http://localhost:8080](http://localhost:8080) cuando esté listo (o
-[http://app.talos.localhost:8080](http://app.talos.localhost:8080) con `./dev.sh` cuando
+[http://app.sonae.localhost:8080](http://app.sonae.localhost:8080) con `./dev.sh` cuando
 uses cookies compartidas / Google OAuth — consulta `COOKIE_DOMAIN` en `.env.example`). El
 primer inicio descarga un modelo LLM local (varios GB) — ese es el único paso lento. Las
 siguientes ejecuciones reutilizan el modelo en caché y arrancan en segundos.
@@ -240,9 +240,9 @@ Consulta `.env.example` para la lista completa. Las esenciales:
 | `ORS_API_KEY` | Solo se usa cuando `ROUTING_PROVIDER=ors`. Registro gratuito, sin datos de pago. |
 | `LLM_PROVIDER` | `ollama` (por defecto), `anthropic`, `openai` o `gemini`. |
 | `ORS_BASE_URL` | Solo al apuntar a una instancia de ORS diferente (p. ej. autoalojada) en lugar de la API alojada. |
-| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Ámbito de la cookie de sesión. Usa `.talos.localhost` con `./dev.sh` para compartir el login entre la landing y `app.*`. |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Ámbito de la cookie de sesión. Usa `.sonae.localhost` con `./dev.sh` para compartir el login entre la landing y `app.*`. |
 | `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Inicio de sesión opcional con Google. Déjalos en blanco para desactivar (el botón de inicio de sesión sigue visible pero responde 503; el control «Conectar» de la cuenta muestra «Unavailable»). La redirección debe coincidir exactamente con Google Console (localhost para http local). |
-| `APP_BASE_URL` | Origen público de la app para enlaces de cambio de correo (`/verify-email`). Con `./dev.sh` usa `http://app.talos.localhost:8080`. Si no está definido, toma el origen de `GOOGLE_REDIRECT_URI`. |
+| `APP_BASE_URL` | Origen público de la app para enlaces de cambio de correo (`/verify-email`). Con `./dev.sh` usa `http://app.sonae.localhost:8080`. Si no está definido, toma el origen de `GOOGLE_REDIRECT_URI`. |
 | `SMTP_*` / `BREVO_API_KEY` | SMTP opcional de Brevo (u otro) para la confirmación de cambio de correo. Si no está configurado o el envío falla, el backend **registra el enlace** en el log — válido para desarrollo local. |
 
 ### Solución de problemas
@@ -281,8 +281,8 @@ iterar sobre el código del backend o del frontend con recarga en caliente.
 ### Clonar el repositorio:
 
 ```Bash
-git clone https://github.com/pironc/talos.git
-cd talos
+git clone https://github.com/pironc/sonae.git sonae
+cd sonae
 ```
 
 ### Backend:
@@ -323,7 +323,7 @@ necesitan datos de rutas locales ni construcción de grafo en ningún caso.
 
 El lenguaje visual y **botones / morphs / errores de formulario / modales** están
 documentados para agentes y humanos en
-[`.claude/skills/talos-design/SKILL.md`](../.claude/skills/talos-design/SKILL.md)
+[`.claude/skills/sonae-design/SKILL.md`](../.claude/skills/sonae-design/SKILL.md)
 (tokens, jerarquía de botones, cómo aparece cada morph, `AuthField` /
 `FormErrorBanner` / `WipeCopy`, overlays de confirmación). Esa carpeta es el hogar
 del sistema de diseño — mantenla bajo `.claude/skills/` para que las herramientas
@@ -332,7 +332,7 @@ repo. El contexto de ingeniería de la misma UI vive en `CLAUDE.md`.
 
 ## Licencia
 
-Talos se distribuye bajo la [PolyForm Noncommercial License 1.0.0](../LICENSE).
+Sonae se distribuye bajo la [PolyForm Noncommercial License 1.0.0](../LICENSE).
 Puedes usarlo, modificarlo y desplegarlo con fines personales y no comerciales.
 El uso comercial — incluida la venta del software o su oferta como producto o
 servicio de pago — no está permitido bajo esta licencia.

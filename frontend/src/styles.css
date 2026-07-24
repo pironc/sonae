@@ -594,7 +594,7 @@ body,
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  /* Keep prefs / Ask Talos above the map stats bar when composing. */
+  /* Keep prefs / Ask Sonae above the map stats bar when composing. */
   padding-bottom: var(--map-bottom-chrome);
 }
 
@@ -889,7 +889,7 @@ body,
   border-bottom: 1px solid var(--hairline);
 }
 
-/* Talos mark — ~16×16 ink SVG; morphs square ↔ circle (6.75s loop:
+/* Sonae mark — ~16×16 ink SVG; morphs square ↔ circle (6.75s loop:
    3s hold, 0.375s morph). Light settle only as each morph ends. */
 .logo-dot {
   width: 16px;
@@ -1139,7 +1139,7 @@ body,
   margin: 14px 0 0;
 }
 
-.chat-section .ask-talos-btn {
+.chat-section .ask-sonae-btn {
   margin-top: 14px;
 }
 
@@ -3004,8 +3004,8 @@ button:disabled {
   margin-top: 4px;
 }
 
-/* --- "Ask Talos" button (sidebar) --- */
-.ask-talos-btn {
+/* --- "Ask Sonae" button (sidebar) --- */
+.ask-sonae-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3024,15 +3024,15 @@ button:disabled {
   transition: background 0.12s ease;
 }
 
-.ask-talos-btn:hover {
+.ask-sonae-btn:hover {
   background: var(--primary-active);
 }
 
-.ask-talos-btn:active {
+.ask-sonae-btn:active {
   background: var(--primary-active);
 }
 
-.ask-talos-btn svg {
+.ask-sonae-btn svg {
   width: 16px;
   height: 16px;
 }

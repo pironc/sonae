@@ -29,5 +29,5 @@ export function landingOrigin(): string {
  *  The real session is always re-verified by the app's gate — a stale hint at
  *  worst costs one redirect, never access. */
 export function hasAuthHint(): boolean {
-  return document.cookie.split("; ").includes("talos_auth=1");
+  return document.cookie.split("; ").includes("sonae_auth=1");
 }

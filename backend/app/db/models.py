@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.0 ORM models for Talos (Phase 1 foundation).
+"""SQLAlchemy 2.0 ORM models for Sonae (Phase 1 foundation).
 
 Design notes
 ------------

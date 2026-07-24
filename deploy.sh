@@ -20,5 +20,5 @@ if [ ! -f .env ]; then
     exit 0
 fi
 
-echo "Starting Talos. First run pulls a local LLM model -- this can take several minutes."
+echo "Starting Sonae. First run pulls a local LLM model -- this can take several minutes."
 docker compose up --build

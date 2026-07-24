@@ -9,7 +9,7 @@ from app.routers.saved_routes import router as saved_routes_router
 
 settings = get_settings()
 
-app = FastAPI(title="Talos", description="Mountain route planner API")
+app = FastAPI(title="Sonae", description="Mountain route planner API")
 
 app.add_middleware(
     CORSMiddleware,

@@ -129,7 +129,7 @@ def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(h))
 
 
-# Tobler's classic curve is unloaded walking. Talos targets overnight mountain
+# Tobler's classic curve is unloaded walking. Sonae targets overnight mountain
 # hiking with a light kit (tent + sleeping bag class, about 5–8 kg): scale the
 # Tobler speed down so map "Est. moving time" and chat timelines match that
 # loaded pace. Breaks / altitude fatigue are still not included.

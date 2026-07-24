@@ -1,22 +1,22 @@
 ---
-name: talos-design
+name: sonae-design
 description: >-
-  Talos frontend visual design system — light editorial "Airtable" theme plus the
+  Sonae frontend visual design system — light editorial "Airtable" theme plus the
   product's buttons, morph/motion, and form/error/modal rules (AuthField,
   FormErrorBanner, WipeCopy, confirm overlays). Load BEFORE any styling or
-  UI-component work in the Talos frontend — new components, CSS, layout, colors,
+  UI-component work in the Sonae frontend — new components, CSS, layout, colors,
   typography, buttons, forms, dialogs, validation — so the result matches the
   established system.
 ---
 
-# Talos design system
+# Sonae design system
 
-Talos's UI follows the **DESIGN-airtable** system: a light, editorial
+Sonae's UI follows the **DESIGN-airtable** system: a light, editorial
 workflow-app look — white canvas, dark-ink type, generous whitespace, hairline
 borders, a near-black primary CTA, and blue reserved for links. The full source
 spec (rationale, component catalog, responsive behavior) is `DESIGN-airtable.md`
-next to this file (Airtable extraction; not Talos-specific product chrome).
-**This SKILL is the operative guide** for day-to-day Talos UI work — tokens,
+next to this file (Airtable extraction; not Sonae-specific product chrome).
+**This SKILL is the operative guide** for day-to-day Sonae UI work — tokens,
 controls, layout, **buttons**, **motion/morph**, and **form / error / modal**
 behaviour.
 
@@ -26,7 +26,7 @@ behaviour.
   hardcode a hex.** If you need a new token, add it to `:root`.
 - **Airtable extraction:** `DESIGN-airtable.md` (this folder) — palette rationale
   and do/don'ts; form validation there is marked as a known gap — **ignore that
-  gap for Talos** and follow this skill instead.
+  gap for Sonae** and follow this skill instead.
 - **Engineering / auth wiring:** `CLAUDE.md` (repo root). Design rules live
   **here**; don't fork a second design doc at the repo root.
 
@@ -99,10 +99,10 @@ One primary action per view/dialog. Prefer existing classes over new ones.
   `AppShell`, which crossfades panes without remounting the map.
 - **Map view:** Full-bleed MapLibre canvas under a floating toolbar (location search,
   **Create Route**, **My Routes**) and left map controls (locate me, zoom ±, reset
-  north, 3D pitch). Route tools (waypoints, prefs, Ask Talos dates) open as a
+  north, 3D pitch). Route tools (waypoints, prefs, Ask Sonae dates) open as a
   floating panel when composing — not a permanent left column. A Strava-style route
   detail bar docks below the map canvas, with an optional expandable terrain profile.
-  The other allowed floating overlay is the Talos chat panel in the bottom-right.
+  The other allowed floating overlay is the Sonae chat panel in the bottom-right.
   Map clicks only place waypoints while **Create Route** / edit mode is active.
   Distance/elevation **units** live in Profile → Settings (`units_pref`), not on the map.
 - **Route view (`/route/:hash`):** Wide canvas shell (~1120px) with breadcrumb

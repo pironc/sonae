@@ -70,7 +70,7 @@ export default function AppNav() {
       <div className="app-nav-inner">
         <Link to="/" className="app-nav-brand">
           <LogoMark />
-          <span>Talos</span>
+          <span>Sonae</span>
         </Link>
 
         <nav ref={tabsRef} className="app-nav-tabs" aria-label="Primary">

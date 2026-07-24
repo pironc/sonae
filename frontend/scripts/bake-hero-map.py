@@ -145,7 +145,7 @@ def plan_route() -> tuple[
         data=json.dumps(body).encode(),
         headers={
             "Content-Type": "application/json",
-            "X-Client-Id": "talos-hero-bake",
+            "X-Client-Id": "sonae-hero-bake",
         },
         method="POST",
     )

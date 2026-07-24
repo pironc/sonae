@@ -16,6 +16,6 @@ if [ ! -f .env ]; then
     exit 0
 fi
 
-echo "Starting Talos in hot-reload mode (http://localhost:8080)."
+echo "Starting Sonae in hot-reload mode (http://localhost:8080)."
 echo "Edit backend/ or frontend/src — containers reload automatically."
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build

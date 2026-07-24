@@ -11,7 +11,7 @@ Visibility (`routes.visibility`):
 - `public`  — anyone with the hash (no session needed), e.g. the /r/{hash} page.
 - `shared`  — owner + the users in `route_permissions` (viewer rows).
 
-Sharing is by **email**: the target must already be a Talos user. Adding the
+Sharing is by **email**: the target must already be a Sonae user. Adding the
 first member auto-promotes a private route to `shared` so the members can
 actually see it.
 """

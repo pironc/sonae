@@ -20,7 +20,7 @@ ORS_DIRECTIONS_PATH = "/v2/directions/{profile}/geojson"
 
 # ORS foot profiles have no numeric difficulty/steepness weighting (that only
 # applies to cycling-* profiles) and no pedestrian surface-preference option, so
-# Talos always routes trail-biased with the foot-hiking profile (mountain
+# Sonae always routes trail-biased with the foot-hiking profile (mountain
 # sac_scale paths stay routable) and biases toward quieter/greener ways. This is
 # a secondary, self-hosted fallback provider (Valhalla is the default) -- so
 # surface_preference and elevation_preference are intentionally unmapped/no-ops

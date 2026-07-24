@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="Talos Logo" width="216">
+  <img src="assets/logo.svg" alt="Sonae Logo" width="216">
 </p>
 
 <p align="center">
@@ -15,24 +15,24 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pironc/talos/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
-  <a href="https://github.com/pironc/talos/stargazers"><img src="https://img.shields.io/github/stars/pironc/talos?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/pironc/talos/issues"><img src="https://img.shields.io/github/issues/pironc/talos?style=flat-square&color=orange" alt="Issues"></a>
+  <a href="https://github.com/pironc/sonae/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
+  <a href="https://github.com/pironc/sonae/stargazers"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/pironc/sonae/issues"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
 </p>
 
-# Talos
+# Sonae
 
-A mountain route planner that maps geographic trail paths to altitude-adjusted weather metrics using LLM data structures. Talos processes raw spatial networks and pairs them with high-resolution atmospheric grids to evaluate microclimates along a specific route timeline.
+A mountain route planner that maps geographic trail paths to altitude-adjusted weather metrics using LLM data structures. Sonae processes raw spatial networks and pairs them with high-resolution atmospheric grids to evaluate microclimates along a specific route timeline.
 
 <p align="center">
-  <img src="assets/talos.jpg" alt="Talos — mountain route planner" width="820">
+  <img src="assets/sonae.jpg" alt="Sonae — mountain route planner" width="820">
 </p>
 
 ## Features
 
 * **Auto-Route Planning:** Snaps start/end waypoints (and optional via points) to routes shaped by three preferences — path directness, surface, and elevation — via a pluggable routing provider (Valhalla by default, openrouteservice as an alternative), with global coverage. Hiking-focused (the UI pins hiking; the API also accepts trail running). A Strava-style detail bar under the map shows distance, elevation gain/loss, and estimated moving time, in metric or imperial. The elevation profile distinguishes trail (dotted) vs road (solid) when surface attribution is available.
-* **Floating Chat Assistant:** Talos lives in a compact chat panel in the bottom-right of the map — open it from the launcher bubble or the "Ask Talos" button. You can plan a trip from place names before drawing a path, or analyse a route already on the map. Replies stream in word by word with an animated "Thinking…" indicator; Enter sends, Shift+Enter adds a line, and failures show a plain-language error with a one-click Retry.
-* **Conversational Trip Planning:** Pick trip days on the calendar strip, describe access (car / taxi), overnight style, and timing. For car trips, Talos can show coloured drive-in approaches to mountain parkings for you to pick. For taxi / flexible ends, it discovers trail access from OpenStreetMap (trailheads, parkings, huts, and mapped `route=hiking` corridors) — not a hard-coded trail list — then proposes and measures a trail-first itinerary. When you mention camping on an existing route, Talos drops suggested campsite markers (with ETAs) and flies the map to them.
+* **Floating Chat Assistant:** Sonae lives in a compact chat panel in the bottom-right of the map — open it from the launcher bubble or the "Ask Sonae" button. You can plan a trip from place names before drawing a path, or analyse a route already on the map. Replies stream in word by word with an animated "Thinking…" indicator; Enter sends, Shift+Enter adds a line, and failures show a plain-language error with a one-click Retry.
+* **Conversational Trip Planning:** Pick trip days on the calendar strip, describe access (car / taxi), overnight style, and timing. For car trips, Sonae can show coloured drive-in approaches to mountain parkings for you to pick. For taxi / flexible ends, it discovers trail access from OpenStreetMap (trailheads, parkings, huts, and mapped `route=hiking` corridors) — not a hard-coded trail list — then proposes and measures a trail-first itinerary. When you mention camping on an existing route, Sonae drops suggested campsite markers (with ETAs) and flies the map to them.
 * **Spatio-Temporal Forecasting:** Evaluates weather metrics — including a wind-chill "feels like" temperature — dynamically along a moving timeline, anchored to your actual planned trip dates rather than assuming the hike starts the moment you ask.
 * **Altitude-Adjusted Core Metrics:** Calculates local temperature shifts by applying atmospheric lapse rates directly to the route's exact elevation nodes.
 * **Atmospheric Layer Parsing:** Extracts low-level and mid-level cloud fractions to predict cloud inversion levels, trail fog, and visibility windows.
@@ -176,8 +176,8 @@ download or routing graph to build.
 with recent Docker Desktop / Docker Engine).
 
 ```Bash
-git clone https://github.com/pironc/talos.git
-cd talos
+git clone https://github.com/pironc/sonae.git sonae
+cd sonae
 ./deploy.sh
 ```
 
@@ -188,7 +188,7 @@ signup) and hazard analysis defaults to a local Ollama model, so everything else
 has a working default. Run `./deploy.sh` again to start the stack.
 
 Open [http://localhost:8080](http://localhost:8080) once it's up (or
-[http://app.talos.localhost:8080](http://app.talos.localhost:8080) with `./dev.sh` when
+[http://app.sonae.localhost:8080](http://app.sonae.localhost:8080) with `./dev.sh` when
 using shared cookies / Google OAuth — see `COOKIE_DOMAIN` in `.env.example`). First start
 pulls a local LLM model (a few GB) — that's the only slow step. Subsequent runs reuse the
 cached model and start in seconds.
@@ -237,9 +237,9 @@ See `.env.example` for the full list. The essentials:
 | `LLM_PROVIDER` | `gemini` (default), `anthropic`, `openai`, or `ollama`. |
 | `COMPOSE_PROFILES` | Set to `ollama` only when `LLM_PROVIDER=ollama` (starts the bundled Ollama services). |
 | `ORS_BASE_URL` | Only when pointing at a different ORS instance (e.g. self-hosted) instead of the hosted API. |
-| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Session cookie scope. Use `.talos.localhost` with `./dev.sh` so landing and `app.*` share login. |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Session cookie scope. Use `.sonae.localhost` with `./dev.sh` so landing and `app.*` share login. |
 | `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Optional Sign in with Google. Leave blank to disable (the sign-in button still shows but returns 503; the account "Connect" control reads "Unavailable"). Redirect must match Google Console exactly (localhost for local http). |
-| `APP_BASE_URL` | Public app origin for email-change links (`/verify-email`). With `./dev.sh` use `http://app.talos.localhost:8080`. Falls back to the origin from `GOOGLE_REDIRECT_URI` when unset. |
+| `APP_BASE_URL` | Public app origin for email-change links (`/verify-email`). With `./dev.sh` use `http://app.sonae.localhost:8080`. Falls back to the origin from `GOOGLE_REDIRECT_URI` when unset. |
 | `SMTP_*` / `BREVO_API_KEY` | Optional Brevo (or other) SMTP for email-change confirmation. When unset or send fails, the backend **logs the link** instead — fine for local dev. |
 
 ### Troubleshooting
@@ -277,8 +277,8 @@ on backend or frontend code with hot reload.
 ### Clone the repository:
 
 ```Bash
-git clone https://github.com/pironc/talos.git
-cd talos
+git clone https://github.com/pironc/sonae.git sonae
+cd sonae
 ```
 
 ### Backend:
@@ -317,7 +317,7 @@ instead. No local routing data or graph build needed either way.
 
 Visual language and **buttons / morphs / form errors / modals** are documented for
 agents and humans in
-[`.claude/skills/talos-design/SKILL.md`](.claude/skills/talos-design/SKILL.md)
+[`.claude/skills/sonae-design/SKILL.md`](.claude/skills/sonae-design/SKILL.md)
 (tokens, button hierarchy, how each morph appears, `AuthField` /
 `FormErrorBanner` / `WipeCopy`, confirm overlays). That folder is the home for
 the design system — keep it under `.claude/skills/` so tooling can load it as a
@@ -326,7 +326,7 @@ context for the same UI lives in `CLAUDE.md`.
 
 ## License
 
-Talos is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+Sonae is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 You may use, modify, and deploy it for personal and other noncommercial purposes.
 Commercial use — including selling the software or offering it as a paid product
 or service — is not permitted under this license.

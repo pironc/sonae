@@ -45,7 +45,7 @@ const COPY = {
     sub: "Sign in to your account.",
     submit: "Sign in",
     busy: "Signing in…",
-    altLead: "New to Talos?",
+    altLead: "New to Sonae?",
     altLink: { to: "/register", label: "Create an account" },
   },
   register: {
@@ -289,7 +289,7 @@ export default function AuthPage() {
         >
           <header className="auth-card-header">
             <LogoMark />
-            <h1>Talos</h1>
+            <h1>Sonae</h1>
           </header>
 
           <WipeCopy morphKey={mode} className="auth-title" as="h2">

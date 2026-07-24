@@ -1,6 +1,6 @@
-// GPX 1.1 export — turns a planned Talos route into a file that hikers can load
+// GPX 1.1 export — turns a planned Sonae route into a file that hikers can load
 // into Gaia GPS, OsmAnd, Garmin/Komoot, etc. for offline navigation in the
-// field. This is the bridge that makes the planner usable on the trail: Talos
+// field. This is the bridge that makes the planner usable on the trail: Sonae
 // plans (weather + hazards), the GPX carries the line + elevation + named
 // waypoints out to whatever navigator the hiker already trusts.
 
@@ -75,7 +75,7 @@ export function buildRouteGpx(params: {
   startTimeIso?: string | null;
 }): string {
   const { path, elevationProfile, waypoints, campsites = [], startTimeIso } = params;
-  const name = params.title?.trim() || "Talos route";
+  const name = params.title?.trim() || "Sonae route";
 
   // Cumulative distance so each track point can borrow the right elevation.
   const trkpts: string[] = [];
@@ -103,7 +103,7 @@ export function buildRouteGpx(params: {
   const metaTime = startTimeIso ? `\n    <time>${esc(startTimeIso)}</time>` : "";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Talos" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+<gpx version="1.1" creator="Sonae" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
   <metadata>
     <name>${esc(name)}</name>${metaTime}
   </metadata>
@@ -125,7 +125,7 @@ export function gpxFilename(title: string | null): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "talos-route";
+      .slice(0, 60) || "sonae-route";
   return `${base}.gpx`;
 }
 

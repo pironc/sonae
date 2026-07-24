@@ -8,11 +8,11 @@ import {
 import type { ElevationSample } from "./types";
 
 /** Shared MapLibre layers that mirror TerrainProfile hover / drag-select onto the route. */
-export const TERRAIN_HOVER_SOURCE_ID = "talos-terrain-hover";
-export const TERRAIN_HOVER_LAYER = "talos-terrain-hover-layer";
-export const TERRAIN_SELECTION_SOURCE_ID = "talos-terrain-selection";
-export const TERRAIN_SELECTION_HALO_LAYER = "talos-terrain-selection-halo";
-export const TERRAIN_SELECTION_DASH_LAYER = "talos-terrain-selection-dash";
+export const TERRAIN_HOVER_SOURCE_ID = "sonae-terrain-hover";
+export const TERRAIN_HOVER_LAYER = "sonae-terrain-hover-layer";
+export const TERRAIN_SELECTION_SOURCE_ID = "sonae-terrain-selection";
+export const TERRAIN_SELECTION_HALO_LAYER = "sonae-terrain-selection-halo";
+export const TERRAIN_SELECTION_DASH_LAYER = "sonae-terrain-selection-dash";
 
 export type TerrainSelectionRange = { startKm: number; endKm: number };
 

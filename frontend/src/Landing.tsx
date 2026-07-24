@@ -11,9 +11,9 @@ import "./landing.css";
 // by IntersectionObserver + React state — no animation library (the same
 // approach attio.com uses). See landing.css.
 
-/** "Open Talos" CTA. Navigating to the app is a full cross-origin page load, so
+/** "Open Sonae" CTA. Navigating to the app is a full cross-origin page load, so
  *  we show a loading state during the gap before the browser unloads. */
-function OpenTalos({ href, className }: { href: string; className: string }) {
+function OpenSonae({ href, className }: { href: string; className: string }) {
   const [loading, setLoading] = useState(false);
   return (
     <a
@@ -34,7 +34,7 @@ function OpenTalos({ href, className }: { href: string; className: string }) {
           Opening…
         </>
       ) : (
-        "Open Talos"
+        "Open Sonae"
       )}
     </a>
   );
@@ -186,7 +186,7 @@ const FEATURES = [
   {
     kicker: "Plan",
     title: "Snap any line to real trails",
-    body: "Drop start, via, and end points anywhere on Earth. Talos routes them along real paths — shaped by your surface and elevation preferences, never a hard-coded trail list.",
+    body: "Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths — shaped by your surface and elevation preferences, never a hard-coded trail list.",
     bullets: ["Foot & trail-biased routing", "Surface + elevation knobs", "Draw or auto-route"],
     label: "Replace with your routing demo clip",
   },
@@ -202,7 +202,7 @@ const FEATURES = [
 const STAGES = [
   {
     title: "Discovery",
-    desc: "Describe a massif in plain language — Talos finds candidate routes from live OSM geometry.",
+    desc: "Describe a massif in plain language — Sonae finds candidate routes from live OSM geometry.",
     label: "Discovery demo",
   },
   {
@@ -294,14 +294,14 @@ export default function Landing() {
       <header className="lp-nav" data-scrolled={scrolled}>
         <div className="lp-brand">
           <LogoMark />
-          <span>Talos</span>
+          <span>Sonae</span>
         </div>
         <nav className="lp-nav-links" aria-label="Primary">
           <a href="#plan">Plan</a>
           <a href="#how">How it works</a>
           <a href="#start">Start</a>
         </nav>
-        <OpenTalos className="lp-btn primary" href={target} />
+        <OpenSonae className="lp-btn primary" href={target} />
       </header>
 
       {/* ---------------- Hero ---------------- */}
@@ -315,13 +315,13 @@ export default function Landing() {
         </HeroReveal>
         <HeroReveal delay={1}>
           <p className="lp-lede">
-            Talos maps your trail and timeline to altitude-adjusted microclimates and an AI hazard
+            Sonae maps your trail and timeline to altitude-adjusted microclimates and an AI hazard
             read — so you understand the conditions before you set out, not after.
           </p>
         </HeroReveal>
         <HeroReveal delay={2}>
           <div className="lp-cta" id="start">
-            <OpenTalos className="lp-btn primary lg" href={target} />
+            <OpenSonae className="lp-btn primary lg" href={target} />
             <a className="lp-btn ghost lg" href="#how">
               See how it works
             </a>
@@ -407,7 +407,7 @@ export default function Landing() {
           Draw your route, read the mountain, and set out knowing what&rsquo;s waiting at altitude.
         </p>
         <div className="lp-cta" style={{ justifyContent: "center" }}>
-          <OpenTalos className="lp-btn primary lg" href={target} />
+          <OpenSonae className="lp-btn primary lg" href={target} />
         </div>
       </Reveal>
 
@@ -415,9 +415,9 @@ export default function Landing() {
       <footer className="lp-footer">
         <span className="lp-brand" style={{ fontSize: 15 }}>
           <LogoMark />
-          Talos
+          Sonae
         </span>
-        <span>© {new Date().getFullYear()} Talos · Plan smarter. Hike safer.</span>
+        <span>© {new Date().getFullYear()} Sonae · Plan smarter. Hike safer.</span>
       </footer>
     </div>
   );

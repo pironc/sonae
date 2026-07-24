@@ -31,7 +31,7 @@ _TRAIL_USES = frozenset(
     {"footway", "path", "pedestrian", "steps", "track", "bridleway", "cycleway"}
 )
 
-# sac_scale ceiling (OSM): 5 = demanding alpine. Talos always routes trail-biased,
+# sac_scale ceiling (OSM): 5 = demanding alpine. Sonae always routes trail-biased,
 # so the ceiling stays high enough that alpine path segments near summits stay in
 # the graph.
 _MAX_HIKING_DIFFICULTY_TRAILS = 5
@@ -97,7 +97,7 @@ def _resolve_costing_options(
     walkway_factor = _WALKWAY_FACTOR_BY_SURFACE[surface_preference]
     use_hills = _USE_HILLS_BY_ELEVATION[elevation_preference]
 
-    # Talos always routes trail-biased (the only path mode the UI exposes):
+    # Sonae always routes trail-biased (the only path mode the UI exposes):
     # favor tracks/footways, allow harder alpine trails, and don't avoid climbing
     # unless the user asked to minimize elevation -- hill avoidance is what makes
     # valley highways win over mountain paths.

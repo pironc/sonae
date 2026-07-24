@@ -14,7 +14,7 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: process.env.VITE_API_PROXY || "http://localhost:8000",
-        // Keep the browser Host (e.g. localhost:8080 / app.talos.localhost:8080).
+        // Keep the browser Host (e.g. localhost:8080 / app.sonae.localhost:8080).
         // changeOrigin would rewrite it to `backend:8000` and break Google OAuth
         // host checks / CSRF cookie scoping.
         changeOrigin: false,

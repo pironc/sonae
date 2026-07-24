@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/logo.svg" alt="Talos Logo" width="216">
+  <img src="../assets/logo.svg" alt="Sonae Logo" width="216">
 </p>
 
 <p align="center">
@@ -15,24 +15,24 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pironc/talos/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
-  <a href="https://github.com/pironc/talos/stargazers"><img src="https://img.shields.io/github/stars/pironc/talos?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/pironc/talos/issues"><img src="https://img.shields.io/github/issues/pironc/talos?style=flat-square&color=orange" alt="Issues"></a>
+  <a href="https://github.com/pironc/sonae/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
+  <a href="https://github.com/pironc/sonae/stargazers"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/pironc/sonae/issues"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
 </p>
 
-# Talos
+# Sonae
 
-一款山地路线规划器，利用 LLM 数据结构将地理步道路径映射到经海拔校正的天气指标。Talos 处理原始空间网络，并将其与高分辨率大气网格配对，以评估特定路线时间轴上的微气候。
+一款山地路线规划器，利用 LLM 数据结构将地理步道路径映射到经海拔校正的天气指标。Sonae 处理原始空间网络，并将其与高分辨率大气网格配对，以评估特定路线时间轴上的微气候。
 
 <p align="center">
-  <img src="../assets/talos.jpg" alt="Talos — 山地路线规划器" width="820">
+  <img src="../assets/sonae.jpg" alt="Sonae — 山地路线规划器" width="820">
 </p>
 
 ## 功能特性
 
 * **自动路线规划：** 通过可插拔的路线提供方（默认 Valhalla，openrouteservice 作为备选），将起点/终点航点（以及可选的途经点）吸附到由三种偏好——路径直接度、路面和海拔——塑造的路线上，覆盖全球。以徒步为核心（界面固定为徒步；API 也接受越野跑）。地图下方的 Strava 风格详情栏显示距离、累计爬升/下降和预计移动时间，可切换公制或英制。当有路面归属信息时，海拔剖面图会区分步道（虚线）与道路（实线）。
-* **悬浮聊天助手：** Talos 位于地图右下角一个紧凑的聊天面板中——通过启动气泡或「Ask Talos」按钮打开它。你可以在绘制路径之前根据地名规划行程，或分析地图上已有的路线。回复会逐字流式显示，并带有动画「思考中…」指示器；Enter 发送，Shift+Enter 换行，失败时会显示通俗易懂的错误信息和一键重试按钮。
-* **对话式行程规划：** 在日历条上选择行程天数，并描述交通方式（汽车 / 出租车）、过夜方式和时间安排。对于自驾行程，Talos 可以显示通往山地停车场的彩色驾车接驳路线供你选择。对于出租车 / 灵活终点，它会从 OpenStreetMap 发现步道入口（步道起点、停车场、山间小屋和已绘制的 `route=hiking` 路线走廊）——而非硬编码的步道列表——然后提出并测量一条以步道为主的行程。当你提到在现有路线上露营时，Talos 会放置建议的营地标记（附预计到达时间）并将地图移动过去。
+* **悬浮聊天助手：** Sonae 位于地图右下角一个紧凑的聊天面板中——通过启动气泡或「Ask Sonae」按钮打开它。你可以在绘制路径之前根据地名规划行程，或分析地图上已有的路线。回复会逐字流式显示，并带有动画「思考中…」指示器；Enter 发送，Shift+Enter 换行，失败时会显示通俗易懂的错误信息和一键重试按钮。
+* **对话式行程规划：** 在日历条上选择行程天数，并描述交通方式（汽车 / 出租车）、过夜方式和时间安排。对于自驾行程，Sonae 可以显示通往山地停车场的彩色驾车接驳路线供你选择。对于出租车 / 灵活终点，它会从 OpenStreetMap 发现步道入口（步道起点、停车场、山间小屋和已绘制的 `route=hiking` 路线走廊）——而非硬编码的步道列表——然后提出并测量一条以步道为主的行程。当你提到在现有路线上露营时，Sonae 会放置建议的营地标记（附预计到达时间）并将地图移动过去。
 * **时空预报：** 沿着移动的时间轴动态评估天气指标——包括考虑风寒的「体感」温度——并锚定到你实际规划的行程日期，而不是假设徒步从你提问的那一刻开始。
 * **经海拔校正的核心指标：** 通过将大气递减率直接应用于路线的精确海拔节点，计算局部温度变化。
 * **大气层解析：** 提取低层和中层云量比例，以预测云层逆温、步道雾气和能见度窗口。
@@ -170,8 +170,8 @@ flowchart TD
 Desktop / Docker Engine 已内置）。
 
 ```Bash
-git clone https://github.com/pironc/talos.git
-cd talos
+git clone https://github.com/pironc/sonae.git sonae
+cd sonae
 ./deploy.sh
 ```
 
@@ -181,7 +181,7 @@ cd talos
 再次运行 `./deploy.sh` 以启动技术栈。
 
 启动后打开 [http://localhost:8080](http://localhost:8080)（或在使用共享 cookie / Google OAuth 时，用 `./dev.sh` 访问
-[http://app.talos.localhost:8080](http://app.talos.localhost:8080)——参见 `.env.example` 中的 `COOKIE_DOMAIN`）。首次启动会拉取一个本地 LLM 模型（几 GB）——这是唯一较慢的步骤。
+[http://app.sonae.localhost:8080](http://app.sonae.localhost:8080)——参见 `.env.example` 中的 `COOKIE_DOMAIN`）。首次启动会拉取一个本地 LLM 模型（几 GB）——这是唯一较慢的步骤。
 后续运行会复用缓存的模型并在几秒内启动。
 
 **在此模式下，编辑不会实时生效。** `./deploy.sh` 会将后端和静态前端打包进镜像，因此代码更改只有在再次
@@ -219,9 +219,9 @@ docker compose up --build
 | `ORS_API_KEY` | 仅当 `ROUTING_PROVIDER=ors` 时使用。免费注册，无需支付信息。 |
 | `LLM_PROVIDER` | `ollama`（默认）、`anthropic`、`openai` 或 `gemini`。 |
 | `ORS_BASE_URL` | 仅当指向不同的 ORS 实例（例如自托管）而非托管 API 时使用。 |
-| `COOKIE_DOMAIN` / `COOKIE_SECURE` | 会话 cookie 作用域。与 `./dev.sh` 一起使用时设为 `.talos.localhost`，以便落地页与 `app.*` 共享登录。 |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | 会话 cookie 作用域。与 `./dev.sh` 一起使用时设为 `.sonae.localhost`，以便落地页与 `app.*` 共享登录。 |
 | `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | 可选的 Google 登录。留空即禁用（登录按钮仍会显示但返回 503；账户页的「连接」控件显示「Unavailable」）。重定向 URI 必须与 Google Console 完全一致（本地 http 使用 localhost）。 |
-| `APP_BASE_URL` | 用于邮箱更改链接（`/verify-email`）的公共应用源。与 `./dev.sh` 一起使用时设为 `http://app.talos.localhost:8080`。未设置时回退到 `GOOGLE_REDIRECT_URI` 的源。 |
+| `APP_BASE_URL` | 用于邮箱更改链接（`/verify-email`）的公共应用源。与 `./dev.sh` 一起使用时设为 `http://app.sonae.localhost:8080`。未设置时回退到 `GOOGLE_REDIRECT_URI` 的源。 |
 | `SMTP_*` / `BREVO_API_KEY` | 可选的 Brevo（或其他）SMTP，用于邮箱更改确认。未设置或发送失败时，后端会**将链接写入日志**——适合本地开发。 |
 
 ### 故障排除
@@ -254,8 +254,8 @@ docker compose up --build
 ### 克隆仓库：
 
 ```Bash
-git clone https://github.com/pironc/talos.git
-cd talos
+git clone https://github.com/pironc/sonae.git sonae
+cd sonae
 ```
 
 ### 后端：
@@ -291,7 +291,7 @@ https://cloud.maptiler.com/account/keys/ 获取免费 API 密钥。（Docker 构
 ## 前端设计（贡献者）
 
 视觉语言以及 **按钮 / morph 动效 / 表单错误 / 弹窗** 已为代理与人工贡献者记录在
-[`.claude/skills/talos-design/SKILL.md`](../.claude/skills/talos-design/SKILL.md)
+[`.claude/skills/sonae-design/SKILL.md`](../.claude/skills/sonae-design/SKILL.md)
 （设计令牌、按钮层级、每种 morph 如何出现、`AuthField` /
 `FormErrorBanner` / `WipeCopy`、确认遮罩）。该文件夹是设计系统的归属地——请保持在
 `.claude/skills/` 下，以便工具能将其作为 skill 加载；不要在仓库根目录再复制一套设计文档。
@@ -299,6 +299,6 @@ https://cloud.maptiler.com/account/keys/ 获取免费 API 密钥。（Docker 构
 
 ## 许可证
 
-Talos 采用 [PolyForm Noncommercial License 1.0.0](../LICENSE) 授权。
+Sonae 采用 [PolyForm Noncommercial License 1.0.0](../LICENSE) 授权。
 你可以将其用于个人及其他非商业目的的使用、修改和部署。
 商业用途——包括出售该软件或将其作为付费产品或服务提供——在本许可证下不被允许。

@@ -17,7 +17,7 @@ import time
 import httpx
 
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
-_USER_AGENT = "TalosHikingApp/0.1 (https://github.com/talos; route chat geocoder)"
+_USER_AGENT = "SonaeHikingApp/0.1 (https://github.com/pironc/sonae; route chat geocoder)"
 _geocode_lock = asyncio.Lock()
 _last_geocode_at = 0.0
 

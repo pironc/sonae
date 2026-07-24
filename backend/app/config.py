@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     # server operators can identify traffic -- not an auth credential. No
     # formal SLA/uptime guarantee though, since it's volunteer/donation-run.
     valhalla_base_url: str = "https://valhalla1.openstreetmap.de"
-    valhalla_client_id: str = "talos-hiking-app"
+    valhalla_client_id: str = "sonae-hiking-app"
 
     # Only used when ROUTING_PROVIDER=ors. Hosted by default -- global
     # coverage, no local OSM data or routing-graph build. Override to point
@@ -52,18 +52,18 @@ class Settings(BaseSettings):
     # --- Database (Phase 1) ---
     # Async SQLAlchemy URL. Defaults to the `db` service in docker-compose;
     # override for a native local Postgres or a managed instance in prod.
-    database_url: str = "postgresql+asyncpg://talos:talos@db:5432/talos"
+    database_url: str = "postgresql+asyncpg://sonae:sonae@db:5432/sonae"
 
     # --- Sessions / auth cookie ---
     # Opaque server-side sessions: the cookie carries a random token, only its
     # SHA-256 hash is stored in the `sessions` table (a DB leak can't be
     # replayed as a live session). DB-backed on purpose -- it keeps the app
     # tier stateless so it can scale horizontally behind the proxy.
-    session_cookie_name: str = "talos_session"
+    session_cookie_name: str = "sonae_session"
     # Non-HttpOnly presence hint (value "1") set beside the session so the static
     # landing can choose "open the app" vs "go to /login" without a round-trip.
     # Not a credential -- the app gate always re-verifies the real session.
-    auth_hint_cookie_name: str = "talos_auth"
+    auth_hint_cookie_name: str = "sonae_auth"
     session_ttl_days: int = 30
     # Secure=True requires HTTPS -- keep False for localhost http dev, flip on
     # in prod. SameSite=lax is fine when the app and API share an origin
@@ -94,7 +94,7 @@ class Settings(BaseSettings):
     # Sender address -- MUST be a verified sender/domain in your Brevo account
     # (the SMTP login is not a valid From:). Sends are skipped if unset.
     smtp_from: str | None = None
-    smtp_from_name: str = "Talos"
+    smtp_from_name: str = "Sonae"
     smtp_starttls: bool = True
 
     @property

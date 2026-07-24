@@ -1,14 +1,14 @@
-# Project Architecture Specification: Talos
+# Project Architecture Specification: Sonae
 
-This document serves as the complete technical handoff specification for the implementation of Project Talos. It contains the system architecture, data constraints, mathematical formulas, and pipeline workflows required to construct the initial engineering scaffolding.
+This document serves as the complete technical handoff specification for the implementation of Project Sonae. It contains the system architecture, data constraints, mathematical formulas, and pipeline workflows required to construct the initial engineering scaffolding.
 
 ---
 
 ## 1. Project Overview
 
-Talos is a specialized mountain routing engine and spatio-temporal microclimate analyzer optimized for local execution on Apple Silicon (macOS, M3, 24GB RAM).
+Sonae is a specialized mountain routing engine and spatio-temporal microclimate analyzer optimized for local execution on Apple Silicon (macOS, M3, 24GB RAM).
 
-Instead of relying on regional city-level weather reports, which average atmospheric data across broad horizontal grids and flat altitudes, Talos maps a hiker's moving timeline to exact geographic coordinates and elevation coordinates ($X, Y, Z$). The system downsamples spatial arrays, fetches altitude-adjusted atmospheric metrics, and passes structured contexts to a Large Language Model (LLM) to perform deterministic safety dispatching and risk evaluations.
+Instead of relying on regional city-level weather reports, which average atmospheric data across broad horizontal grids and flat altitudes, Sonae maps a hiker's moving timeline to exact geographic coordinates and elevation coordinates ($X, Y, Z$). The system downsamples spatial arrays, fetches altitude-adjusted atmospheric metrics, and passes structured contexts to a Large Language Model (LLM) to perform deterministic safety dispatching and risk evaluations.
 
 ---
 
@@ -380,7 +380,7 @@ Accounts are **session cookies** (not JWTs), stored against Postgres users
 | `POST /google/unlink` | Disconnect Google — requires `has_password` **and** a correct current-password step-up |
 
 Linking Google **adopts Google's verified email** as `User.email` (and syncs the
-password identity's `provider_subject`). If another Talos user already owns that
+password identity's `provider_subject`). If another Sonae user already owns that
 address, the link fails with `email_taken`. Email *change* stays blocked while
 Google is linked (UI: locked Edit + “managed by Google”).
 
@@ -398,12 +398,12 @@ Frontend:
   danger-styled and confirm-gated (`ConfirmDialog`).
 * `AppShell` panes (Map, route view, My Routes, Profile, + Admin) crossfade without remounting MapLibre.
 * **UI design** (buttons, morphs, form/error banners, modal overlays): operative
-  guide is `.claude/skills/talos-design/SKILL.md` — `AuthField` + `FormErrorBanner`
+  guide is `.claude/skills/sonae-design/SKILL.md` — `AuthField` + `FormErrorBanner`
   above fields, `WipeCopy` for changing text, `EmailDialog` as the account-modal
   reference, static confirm backdrop (never `disabled={busy}` on it).
 
 See `.env.example` for `COOKIE_*`, `SESSION_TTL_DAYS`, and `GOOGLE_*`. Local OAuth
-prefers `app.talos.localhost` + `COOKIE_DOMAIN=.talos.localhost` (see `CLAUDE.md`).
+prefers `app.sonae.localhost` + `COOKIE_DOMAIN=.sonae.localhost` (see `CLAUDE.md`).
 
 ---
 
@@ -427,7 +427,7 @@ A planned route can be saved to the user's account, revisited from **My Routes**
 exported as GPX, and shared. This wires the existing `routes` + `route_permissions`
 tables (migration `0002`) to the UI; migration `0003` adds a `route_visibility` enum
 column (`private`/`public`/`shared`, default `private`). The saved entity is a
-**"Route"** — Talos has no GPS recording, so the `activities` table remains
+**"Route"** — Sonae has no GPS recording, so the `activities` table remains
 schema-only. Router: `backend/app/routers/saved_routes.py`, mounted `/api/routes`
 (session-cookie auth).
 

@@ -136,7 +136,7 @@ export async function updateSavedRoute(
   return response.json();
 }
 
-/** Share a route with a Talos user by email. `user_not_found` (404) means no
+/** Share a route with a Sonae user by email. `user_not_found` (404) means no
  *  account owns that address; `cannot_share_with_self` (400) is self-sharing. */
 export async function shareSavedRoute(hash: string, email: string): Promise<SavedRouteDetail> {
   const response = await fetch(`/api/routes/${encodeURIComponent(hash)}/share`, {

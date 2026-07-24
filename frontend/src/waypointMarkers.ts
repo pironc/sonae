@@ -1,12 +1,12 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
 
 /** Shared MapLibre source / layer / image ids for start / via / end markers. */
-export const WAYPOINTS_SOURCE_ID = "talos-waypoints";
-export const WAYPOINTS_DOTS_LAYER = "talos-waypoints-dots";
-export const WAYPOINT_VIA_LAYER = "talos-waypoint-via";
-export const WAYPOINT_VIA_ICON_ID = "talos-waypoint-via-target";
-export const WAYPOINT_END_LAYER = "talos-waypoint-end";
-export const WAYPOINT_END_ICON_ID = "talos-waypoint-end-checkered";
+export const WAYPOINTS_SOURCE_ID = "sonae-waypoints";
+export const WAYPOINTS_DOTS_LAYER = "sonae-waypoints-dots";
+export const WAYPOINT_VIA_LAYER = "sonae-waypoint-via";
+export const WAYPOINT_VIA_ICON_ID = "sonae-waypoint-via-target";
+export const WAYPOINT_END_LAYER = "sonae-waypoint-end";
+export const WAYPOINT_END_ICON_ID = "sonae-waypoint-end-checkered";
 
 export const WAYPOINT_HIT_LAYERS = [
   WAYPOINTS_DOTS_LAYER,

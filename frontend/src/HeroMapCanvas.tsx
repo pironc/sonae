@@ -1027,7 +1027,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
             <span>Any surface</span>
             <span>Any elevation</span>
           </div>
-          <p className="lp-map-section-label">Ask Talos</p>
+          <p className="lp-map-section-label">Ask Sonae</p>
           <label className="lp-map-field-label">Trip dates</label>
           <div className="lp-map-dates date-picker">
             <div className="date-strip">
@@ -1059,7 +1059,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                 : "Select your trip days"}
             </div>
           </div>
-          <div className="lp-map-ask">Ask Talos</div>
+          <div className="lp-map-ask">Ask Sonae</div>
         </div>
       </aside>
 
@@ -1188,7 +1188,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
           <div className="lp-map-chat-panel">
             <header className="lp-map-chat-header">
               <LogoMark />
-              <span>Talos</span>
+              <span>Sonae</span>
             </header>
             <div className="lp-map-chat-body" ref={chatBodyRef}>
               {s.chatPhase === "open" || s.chatPhase === "typing" ? (
@@ -1229,7 +1229,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                   <>
                     {CHAT_USER.slice(0, s.composerChars) || (
                       <span className="lp-map-chat-placeholder">
-                        Ask Talos…
+                        Ask Sonae…
                       </span>
                     )}
                     {s.chatPhase === "typing" ? (
@@ -1237,7 +1237,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                     ) : null}
                   </>
                 ) : (
-                  <span className="lp-map-chat-placeholder">Ask Talos…</span>
+                  <span className="lp-map-chat-placeholder">Ask Sonae…</span>
                 )}
               </div>
             </div>

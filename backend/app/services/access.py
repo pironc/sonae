@@ -38,7 +38,7 @@ OVERPASS_MIRRORS = (
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 )
-_USER_AGENT = "TalosHikingApp/0.1 (https://github.com/talos; trailhead lookup)"
+_USER_AGENT = "SonaeHikingApp/0.1 (https://github.com/pironc/sonae; trailhead lookup)"
 _CACHE_TTL_SECONDS = 3 * 60 * 60
 _cache: dict[object, tuple[float, object]] = {}
 _cache_lock = Lock()

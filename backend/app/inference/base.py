@@ -8,7 +8,7 @@ from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 # schema can't express. Prefer dense tables over verbose JSON -- every chat
 # turn re-sends the opening context in the message history.
 TRIP_ASSISTANT_SYSTEM_PROMPT = """\
-You are Talos, a mountain trip-planning assistant.
+You are Sonae, a mountain trip-planning assistant.
 
 Context is a dense table (not prose). Header may include d=distance_km \
 gain/loss_m, or d=none when no route is on the map yet; dates=missing or \

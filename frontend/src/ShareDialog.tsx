@@ -106,7 +106,7 @@ export default function ShareDialog({
       const code = err instanceof Error ? err.message : "unknown";
       setInvalid(true);
       if (code === "user_not_found") {
-        showError("No Talos account uses that email yet.");
+        showError("No Sonae account uses that email yet.");
       } else if (code === "cannot_share_with_self") {
         showError("That's your own account.");
       } else {

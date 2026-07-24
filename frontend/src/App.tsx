@@ -50,18 +50,18 @@ import {
 } from "./terrainMapOverlay";
 import MapLoadCover from "./MapLoadCover";
 
-const ROUTE_SOURCE_ID = "talos-route";
-const PENDING_SEGMENT_SOURCE_ID = "talos-pending-segment";
-const SNAP_PREVIEW_SOURCE_ID = "talos-snap-preview";
-const SNAP_PREVIEW_LAYER = "talos-snap-preview-layer";
-const CAMPSITES_SOURCE_ID = "talos-campsites";
-const CAMPSITES_LAYER = "talos-campsites-layer";
-const CAMPSITE_ICON_ID = "talos-campsite-tent";
-const APPROACH_SOURCE_ID = "talos-approaches";
-const APPROACH_LINE_LAYER = "talos-approaches-line";
-const APPROACH_LINE_DIM_LAYER = "talos-approaches-line-dim";
-const APPROACH_POINTS_SOURCE_ID = "talos-approach-points";
-const APPROACH_POINTS_LAYER = "talos-approach-points-layer";
+const ROUTE_SOURCE_ID = "sonae-route";
+const PENDING_SEGMENT_SOURCE_ID = "sonae-pending-segment";
+const SNAP_PREVIEW_SOURCE_ID = "sonae-snap-preview";
+const SNAP_PREVIEW_LAYER = "sonae-snap-preview-layer";
+const CAMPSITES_SOURCE_ID = "sonae-campsites";
+const CAMPSITES_LAYER = "sonae-campsites-layer";
+const CAMPSITE_ICON_ID = "sonae-campsite-tent";
+const APPROACH_SOURCE_ID = "sonae-approaches";
+const APPROACH_LINE_LAYER = "sonae-approaches-line";
+const APPROACH_LINE_DIM_LAYER = "sonae-approaches-line-dim";
+const APPROACH_POINTS_SOURCE_ID = "sonae-approach-points";
+const APPROACH_POINTS_LAYER = "sonae-approach-points-layer";
 const DEFAULT_CENTER: [number, number] = [2.1047, 42.3147]; // Planoles
 const DEFAULT_ZOOM = 14;
 // Collapses rapid Undo/Redo key-repeat (~20-30ms) and post-drag release into
@@ -2753,12 +2753,12 @@ export default function App() {
       return "Your start date is beyond the 16-day weather forecast window. Pick a closer date and try again.";
     }
     if (raw.includes("Too many requests")) {
-      return "Talos is getting too many requests right now. Wait a few seconds, then retry.";
+      return "Sonae is getting too many requests right now. Wait a few seconds, then retry.";
     }
     if (raw.includes("weather lookup failed")) {
-      return "Talos couldn't fetch the weather for your route. Wait a moment, then retry.";
+      return "Sonae couldn't fetch the weather for your route. Wait a moment, then retry.";
     }
-    return "Talos couldn't answer just now. Check your connection and retry.";
+    return "Sonae couldn't answer just now. Check your connection and retry.";
   }
 
   /** Sends `nextMessages` (already ending with the user's message) to the
@@ -3341,7 +3341,7 @@ export default function App() {
         </section>
 
         <section className="panel-section chat-section">
-          <h2>Ask Talos</h2>
+          <h2>Ask Sonae</h2>
           <label className="field-label">Trip dates</label>
           <DateRangePicker
             start={rangeStart}
@@ -3353,11 +3353,11 @@ export default function App() {
           />
           <button
             type="button"
-            className="ask-talos-btn"
+            className="ask-sonae-btn"
             onClick={() => setChatOpen(true)}
           >
             <IconChat />
-            Ask Talos
+            Ask Sonae
           </button>
         </section>
             </>
@@ -3369,15 +3369,15 @@ export default function App() {
         <div
           className={`chat-shell${chatOpen ? " open" : ""}`}
           role={chatOpen ? "dialog" : undefined}
-          aria-label={chatOpen ? "Talos assistant" : undefined}
+          aria-label={chatOpen ? "Sonae assistant" : undefined}
           aria-hidden={false}
         >
           <button
             type="button"
             className="chat-shell-hit"
             onClick={() => setChatOpen(true)}
-            title="Ask Talos"
-            aria-label="Open Talos chat"
+            title="Ask Sonae"
+            aria-label="Open Sonae chat"
             tabIndex={chatOpen ? -1 : 0}
             aria-hidden={chatOpen}
           />
@@ -3389,7 +3389,7 @@ export default function App() {
           <div className="chat-shell-ui" aria-hidden={!chatOpen}>
             <header className="chat-panel-header">
               <LogoMark />
-              <span className="chat-panel-title">Talos</span>
+              <span className="chat-panel-title">Sonae</span>
               <button
                 type="button"
                 className="chat-panel-minimize"
@@ -3405,7 +3405,7 @@ export default function App() {
             <div className="chat-panel-body" ref={transcriptRef}>
               {messages.length === 0 && !chatSending ? (
                 <p className="hint">
-                  Ask Talos to plan a hike — it will ask how long you have, how you get
+                  Ask Sonae to plan a hike — it will ask how long you have, how you get
                   there, where you sleep (tent, shelter, refuge), and whether you need a
                   loop or can finish elsewhere. Or draw a route on the map and ask about
                   weather and gear.

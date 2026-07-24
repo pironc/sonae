@@ -151,7 +151,7 @@ def _cookie_domain_for(request: Request | None) -> str | None:
     """Use COOKIE_DOMAIN only when the request host actually belongs under it.
 
     Otherwise fall back to a host-only cookie — needed when Google OAuth
-    callbacks on `localhost` while COOKIE_DOMAIN is `.talos.localhost`.
+    callbacks on `localhost` while COOKIE_DOMAIN is `.sonae.localhost`.
     """
     domain = settings.cookie_domain
     if not domain or request is None:
@@ -331,7 +331,7 @@ async def change_email(
     verify_url = f"{_app_url(request)}/verify-email?token={token}"
     sent = await mailer.send_mail(
         to=new_email,
-        subject="Confirm your new Talos email",
+        subject="Confirm your new Sonae email",
         html=_email_change_html(verify_url, new_email),
         text=_email_change_text(verify_url, new_email),
     )
@@ -339,7 +339,7 @@ async def change_email(
     # its failure affect the response.
     await mailer.send_mail(
         to=user.email,
-        subject="A Talos email change was requested",
+        subject="A Sonae email change was requested",
         html=_email_change_notice_html(new_email),
         text=_email_change_notice_text(new_email),
     )
@@ -502,7 +502,7 @@ def _oauth_success_url(return_to: str) -> str:
 
 
 def _oauth_ticket_secret() -> bytes:
-    raw = settings.google_client_secret or settings.google_client_id or "talos-dev"
+    raw = settings.google_client_secret or settings.google_client_id or "sonae-dev"
     return raw.encode("utf-8")
 
 
@@ -592,8 +592,8 @@ def _verify_email_change(ticket: str) -> tuple[str, str] | None:
 
 def _email_change_text(verify_url: str, new_email: str) -> str:
     return (
-        f"Confirm your new Talos email\n\n"
-        f"You asked to change your Talos sign-in email to {new_email}.\n"
+        f"Confirm your new Sonae email\n\n"
+        f"You asked to change your Sonae sign-in email to {new_email}.\n"
         f"Open this link to confirm (valid for "
         f"{settings.email_change_ttl_minutes // 60} hours):\n\n{verify_url}\n\n"
         f"If you didn't request this, you can ignore this email -- nothing changes "
@@ -607,7 +607,7 @@ def _email_change_html(verify_url: str, new_email: str) -> str:
 <div style="font-family:Inter,Arial,sans-serif;color:#181d26;line-height:1.5">
   <h2 style="font-weight:500;margin:0 0 12px">Confirm your new email</h2>
   <p style="margin:0 0 16px;color:#333840">
-    You asked to change your Talos sign-in email to
+    You asked to change your Sonae sign-in email to
     <strong>{new_email}</strong>. Confirm to finish the change.
   </p>
   <p style="margin:0 0 20px">
@@ -625,7 +625,7 @@ def _email_change_html(verify_url: str, new_email: str) -> str:
 
 def _email_change_notice_text(new_email: str) -> str:
     return (
-        "A change of your Talos sign-in email was just requested "
+        "A change of your Sonae sign-in email was just requested "
         f"(to {new_email}). If this was you, follow the link we sent to the new "
         "address. If not, your account is unchanged -- consider changing your "
         "password."
@@ -637,7 +637,7 @@ def _email_change_notice_html(new_email: str) -> str:
 <div style="font-family:Inter,Arial,sans-serif;color:#181d26;line-height:1.5">
   <h2 style="font-weight:500;margin:0 0 12px">Email change requested</h2>
   <p style="margin:0 0 16px;color:#333840">
-    A change of your Talos sign-in email to <strong>{new_email}</strong> was just
+    A change of your Sonae sign-in email to <strong>{new_email}</strong> was just
     requested. If this was you, follow the link we sent to the new address.
   </p>
   <p style="margin:0;color:#6b7280;font-size:13px">

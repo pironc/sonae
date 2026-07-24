@@ -146,7 +146,7 @@ export default function PublicRoutePage() {
           <h1>Route not available</h1>
           <p className="hint">This route is private or no longer exists.</p>
           <Link to="/" className="confirm-btn account-modal-save public-route-cta">
-            Go to Talos
+            Go to Sonae
           </Link>
         </div>
       </div>
@@ -166,11 +166,11 @@ export default function PublicRoutePage() {
         <Link
           to="/"
           className="public-route-brand"
-          aria-label="Talos"
+          aria-label="Sonae"
           tabIndex={loading ? -1 : undefined}
         >
           <LogoMark />
-          <span>Talos</span>
+          <span>Sonae</span>
         </Link>
         <div className="public-route-heading">
           {loading ? (

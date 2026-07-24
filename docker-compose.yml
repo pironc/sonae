@@ -30,13 +30,13 @@ services:
   db:
     image: postgis/postgis:16-3.4
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-talos}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talos}
-      POSTGRES_DB: ${POSTGRES_DB:-talos}
+      POSTGRES_USER: ${POSTGRES_USER:-sonae}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sonae}
+      POSTGRES_DB: ${POSTGRES_DB:-sonae}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-talos} -d ${POSTGRES_DB:-talos}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sonae} -d ${POSTGRES_DB:-sonae}"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -68,11 +68,11 @@ services:
       # ORS_* vars below to use openrouteservice instead.
       ROUTING_PROVIDER: ${ROUTING_PROVIDER:-valhalla}
       VALHALLA_BASE_URL: ${VALHALLA_BASE_URL:-https://valhalla1.openstreetmap.de}
-      VALHALLA_CLIENT_ID: ${VALHALLA_CLIENT_ID:-talos-hiking-app}
+      VALHALLA_CLIENT_ID: ${VALHALLA_CLIENT_ID:-sonae-hiking-app}
       ORS_BASE_URL: ${ORS_BASE_URL:-https://api.openrouteservice.org}
       ORS_API_KEY: ${ORS_API_KEY:-}
       CORS_ORIGINS: '["http://localhost:8080"]'
-      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://talos:talos@db:5432/talos}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://sonae:sonae@db:5432/sonae}
       # Session cookie. Behind HTTPS in prod set COOKIE_SECURE=true; set
       # COOKIE_DOMAIN=.yourdomain.com for cross-subdomain (landing + app) SSO.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -94,7 +94,7 @@ services:
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Talos}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Sonae}
       APP_BASE_URL: ${APP_BASE_URL:-}
       EMAIL_CHANGE_TTL_MINUTES: ${EMAIL_CHANGE_TTL_MINUTES:-120}
       # Same key as the frontend basemap — used to bake My Routes thumbnails

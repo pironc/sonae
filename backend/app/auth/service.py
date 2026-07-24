@@ -315,7 +315,7 @@ async def link_google_to_user(
     once linked, the address is managed by Google and can't be edited until
     unlink. Safety: Google email must be verified (caller), linking is password
     step-up'd, a Google `sub` already on another user is `google_taken`, and a
-    Google email already owned by another Talos user is `email_taken`.
+    Google email already owned by another Sonae user is `email_taken`.
     """
     email = normalize_email(email)
 

@@ -1,4 +1,4 @@
-# Talos
+# Sonae
 
 Mountain route planner: drawn/auto-routed paths → altitude-adjusted weather → LLM hazard chat. Spec & contracts: `HANDOFF.MD`. Setup: `README.md`.
 
@@ -25,7 +25,7 @@ Mountain route planner: drawn/auto-routed paths → altitude-adjusted weather �
 - **Access denial = 404, never 403** for saved routes (hash existence) and `/api/admin/*` for non-admins.
 - **Coords:** MapLibre `[lng, lat]`; API + schemas `[lat, lon]`. Convert at the boundary only.
 - **Open-Meteo:** one batched forecast call for all checkpoints — **no** per-checkpoint `asyncio.gather`. Do **not** pass `elevation=` (double lapse-rate). Campsites = **checkpoint indices**, never raw lat/lon from the LLM.
-- **UI work:** load `.claude/skills/talos-design/SKILL.md` first. Tokens in `styles.css` `:root` only — no hardcoded hexes, no native `<select>`. Keep design skill under `.claude/skills/` (do not move to repo root).
+- **UI work:** load `.claude/skills/sonae-design/SKILL.md` first. Tokens in `styles.css` `:root` only — no hardcoded hexes, no native `<select>`. Keep design skill under `.claude/skills/` (do not move to repo root).
 
 ## 4. Code Style & Conventions
 
@@ -43,4 +43,4 @@ Ask before editing or committing:
 - `HANDOFF.MD` — product/API contract; treat as authoritative; don’t casually rewrite contracts.
 - `backend/alembic/versions/*` — additive migrations only; don’t rewrite applied revisions.
 - `data/`, `sprites/`, `fonts/` — binary/asset pipelines; don’t “clean up” without intent.
-- `.claude/skills/talos-design/` — operative UI guide; don’t duplicate at repo root.
+- `.claude/skills/sonae-design/` — operative UI guide; don’t duplicate at repo root.

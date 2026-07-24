@@ -23,8 +23,8 @@ const LINK_ERRORS: Record<string, string> = {
   google_state: "Google link expired — try again.",
   google_email: "Google didn't return a verified email.",
   link_expired: "That link request expired — try again.",
-  google_taken: "That Google account is already linked to another Talos user.",
-  email_taken: "That Google email is already used by another Talos account.",
+  google_taken: "That Google account is already linked to another Sonae user.",
+  email_taken: "That Google email is already used by another Sonae account.",
 };
 
 /** How long the Password-row "Updated" / Email-row "Link sent" flash stays. */
@@ -178,7 +178,7 @@ export default function AccountPage() {
     const url = `${window.location.origin}/api/auth/google/login?return_to=${encodeURIComponent(
       returnTo,
     )}&link=${encodeURIComponent(token)}`;
-    const popup = openCenteredPopup(url, "talos-google-link");
+    const popup = openCenteredPopup(url, "sonae-google-link");
     if (!popup || popup.closed) {
       window.location.href = url;
     }
@@ -189,7 +189,7 @@ export default function AccountPage() {
     function onMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
       const data = event.data as { type?: string; ok?: boolean; error?: string } | null;
-      if (!data || data.type !== "talos-oauth-link") return;
+      if (!data || data.type !== "sonae-oauth-link") return;
       if (data.ok) {
         setBanner(null);
         void refresh();
@@ -241,7 +241,7 @@ export default function AccountPage() {
               <div className="account-columns">
                 <section className="account-panel">
                   <h1 className="account-heading">Profile</h1>
-                  <p className="account-lede">How you appear in Talos.</p>
+                  <p className="account-lede">How you appear in Sonae.</p>
 
                   <div className="account-avatar-block" aria-hidden="true">
                     <span className="account-avatar-lg">
@@ -474,7 +474,7 @@ export default function AccountPage() {
       <ConfirmDialog
         open={confirmSignOut}
         title="Sign out?"
-        body="You'll need to sign in again to plan routes and chat with Talos."
+        body="You'll need to sign in again to plan routes and chat with Sonae."
         confirmLabel="Sign out"
         busyLabel="Signing out…"
         busy={busy}

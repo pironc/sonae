@@ -10,7 +10,7 @@ export default function OAuthPopupCallback() {
 
   useEffect(() => {
     const error = params.get("error");
-    const message = { type: "talos-oauth-link", ok: !error, error: error || null };
+    const message = { type: "sonae-oauth-link", ok: !error, error: error || null };
     // Same-origin only: this page is served from the app origin, and AccountPage
     // verifies event.origin against its own origin.
     if (window.opener && !window.opener.closed) {
