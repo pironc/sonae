@@ -10,6 +10,16 @@ if ! command -v docker >/dev/null 2>&1; then
     exit 1
 fi
 
+compose_cmd=()
+if docker compose version >/dev/null 2>&1; then
+    compose_cmd=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+    compose_cmd=(docker-compose)
+else
+    echo "Docker Compose is required. Install the Docker Compose plugin or the docker-compose package." >&2
+    exit 1
+fi
+
 if [ ! -f .env ]; then
     cp .env.example .env
     echo "Created .env from .env.example -- add MAPTILER_API_KEY, then re-run ./dev.sh."
@@ -18,4 +28,4 @@ fi
 
 echo "Starting Sonae in hot-reload mode (http://localhost:8080)."
 echo "Edit backend/ or frontend/src — containers reload automatically."
-docker compose -p sonae -f docker-compose.yml -f docker-compose.dev.yml up --build
+"${compose_cmd[@]}" -p sonae -f docker-compose.yml -f docker-compose.dev.yml up --build

@@ -9,8 +9,13 @@ if ! command -v docker >/dev/null 2>&1; then
     exit 1
 fi
 
-if ! docker compose version >/dev/null 2>&1; then
-    echo "Docker Compose v2 is required (bundled with recent Docker Desktop / Docker Engine)." >&2
+compose_cmd=()
+if docker compose version >/dev/null 2>&1; then
+    compose_cmd=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+    compose_cmd=(docker-compose)
+else
+    echo "Docker Compose is required. Install the Docker Compose plugin or the docker-compose package." >&2
     exit 1
 fi
 
@@ -21,4 +26,4 @@ if [ ! -f .env ]; then
 fi
 
 echo "Starting Sonae. First run pulls a local LLM model -- this can take several minutes."
-docker compose -p sonae up --build
+"${compose_cmd[@]}" -p sonae up --build
