@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Bake the landing hero basemap + a real Valhalla trail for the demo.
+"""Bake landing basemap + Valhalla trail demos.
 
-Route: Vall de Núria → Puigmal → Queralbs (pedestrian / trail-biased, same
-knobs as the app). Stitches MapTiler outdoor-v2 tiles framed on the path bbox.
+Usage:
+  python3 scripts/bake-hero-map.py              # all routes
+  python3 scripts/bake-hero-map.py noria        # Núria hero only
+  python3 scripts/bake-hero-map.py almaty       # Medeu → Big Almaty Peak
 
-Writes (both public/ and src/assets/ so Vite + docker mounts pick it up):
-  hero-map.jpg
-  hero-map.json  — viewport, waypoints (px), path (px), elevation_profile,
-                   leg breaks, numeric stats (same formatters as the app)
+Writes into public/landing and src/assets/landing:
+  {name}-map.jpg
+  {name}-map.json  — viewport, waypoints (px), path (px), elevation_profile,
+                     leg breaks, numeric stats (same formatters as the app)
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import sys
 import urllib.request
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 try:
     from PIL import Image
@@ -39,33 +42,70 @@ MAP_ID = "outdoor-v2"
 OUT_W, OUT_H = 1920, 1200
 OUT_ASPECT = OUT_W / OUT_H
 PAD = 0.14
-# Extra room under the route for footer + terrain without clipping Queralbs.
+# Extra room under the route for footer + terrain without clipping the end.
 PAD_BOTTOM = 0.38
 MAX_TILES = 64
 PATH_MAX = 220
 VALHALLA = "https://valhalla1.openstreetmap.de/route"
 
-# Núria → Puigmal → Queralbs (lat, lon). Radius lets Valhalla snap to trails.
-WAYPOINTS_LL = [
-    {
-        "lat": 42.3972,
-        "lon": 2.1535,
-        "kind": "start",
-        "label": "Vall de Núria",
+# Same overnight-pack Tobler as backend/app/services/vectorization.py
+OVERNIGHT_PACK_SPEED_FACTOR = 0.80
+
+Route = dict[str, Any]
+
+ROUTES: dict[str, Route] = {
+    # Kept as "hero" filename for the main landing window.
+    "noria": {
+        "slug": "hero",
+        "label": "Núria → Puigmal → Queralbs",
+        "waypoints": [
+            {
+                "lat": 42.3972,
+                "lon": 2.1535,
+                "kind": "start",
+                "label": "Vall de Núria",
+            },
+            {
+                "lat": 42.3833,
+                "lon": 2.1167,
+                "kind": "via",
+                "label": "Puigmal",
+            },
+            {
+                "lat": 42.3495,
+                "lon": 2.1633,
+                "kind": "end",
+                "label": "Queralbs",
+            },
+        ],
     },
-    {
-        "lat": 42.3833,
-        "lon": 2.1167,
-        "kind": "via",
-        "label": "Puigmal",
+    # One-day Almaty hike for feature-row demos (chat + routing).
+    # Via sits mid-ascent so pins stay visually spaced (lake sits too close to the peak).
+    "almaty": {
+        "slug": "almaty",
+        "label": "Medeu → Kim-Asar → Big Almaty Peak",
+        "waypoints": [
+            {
+                "lat": 43.1575,
+                "lon": 77.0585,
+                "kind": "start",
+                "label": "Medeu",
+            },
+            {
+                "lat": 43.0998,
+                "lon": 77.0151,
+                "kind": "via",
+                "label": "Kim-Asar",
+            },
+            {
+                "lat": 43.0462,
+                "lon": 76.9780,
+                "kind": "end",
+                "label": "Big Almaty Peak",
+            },
+        ],
     },
-    {
-        "lat": 42.3495,
-        "lon": 2.1633,
-        "kind": "end",
-        "label": "Queralbs",
-    },
-]
+}
 
 
 def load_key() -> str:
@@ -119,13 +159,13 @@ def decode_polyline6(encoded: str) -> list[tuple[float, float]]:
     return coords
 
 
-def plan_route() -> tuple[
-    list[tuple[float, float]], list[int], float, float, list[float], list[float]
-]:
+def plan_route(
+    waypoints: list[dict[str, Any]],
+) -> tuple[list[tuple[float, float]], list[int], float, float, list[float], list[float]]:
     """Valhalla pedestrian route. Returns path, leg-ends, km, hours, per-leg km/h."""
     body = {
         "locations": [
-            {"lat": w["lat"], "lon": w["lon"], "radius": 5000} for w in WAYPOINTS_LL
+            {"lat": w["lat"], "lon": w["lon"], "radius": 5000} for w in waypoints
         ],
         "costing": "pedestrian",
         "costing_options": {
@@ -217,10 +257,6 @@ def choose_zoom(min_lat: float, max_lat: float, min_lon: float, max_lon: float) 
     return 10
 
 
-# Same overnight-pack Tobler as backend/app/services/vectorization.py
-OVERNIGHT_PACK_SPEED_FACTOR = 0.80
-
-
 def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
     r = 6371.0
     lat1, lon1 = math.radians(a[0]), math.radians(a[1])
@@ -267,8 +303,6 @@ def fetch_elevation_profile(
                 gain += d
             else:
                 loss -= d
-        # Omit surface so the hero chart matches a trail-only look without a
-        # Trail/Road legend (Valhalla surface tags aren't fetched here).
         profile.append(
             {
                 "distance_km": round(dist, 3),
@@ -337,10 +371,11 @@ def stats_block(
     }
 
 
-def main() -> None:
-    key = load_key()
-    print("planning Núria → Puigmal → Queralbs via Valhalla…")
-    path_ll, leg_ends, km, hours, trip_leg_km, trip_leg_h = plan_route()
+def bake_route(key: str, route_key: str, route: Route) -> None:
+    slug = route["slug"]
+    waypoints_ll: list[dict[str, Any]] = route["waypoints"]
+    print(f"planning {route['label']} via Valhalla…")
+    path_ll, leg_ends, km, hours, trip_leg_km, trip_leg_h = plan_route(waypoints_ll)
     print(f"  {len(path_ll)} pts, {km:.1f} km, {hours:.2f} h")
 
     lats = [p[0] for p in path_ll]
@@ -350,7 +385,6 @@ def main() -> None:
     zoom = choose_zoom(min_lat, max_lat, min_lon, max_lon)
     left, right, top, bottom = padded_box(min_lat, max_lat, min_lon, max_lon, zoom)
 
-    # Scale world box into OUT_W × OUT_H
     world_w = right - left
     world_h = bottom - top
     scale_x = OUT_W / world_w
@@ -360,8 +394,6 @@ def main() -> None:
         wx, wy = latlon_to_world(lat, lon, zoom)
         return (wx - left) * scale_x, (wy - top) * scale_y
 
-    # Fetch tiles covering the world box, then resample into OUT canvas.
-    # Simpler: stitch at native tile resolution then resize the crop.
     crop_w = int(math.ceil(world_w))
     crop_h = int(math.ceil(world_h))
     tx0 = int(math.floor(left / TILE))
@@ -384,16 +416,19 @@ def main() -> None:
 
     canvas = stitch.resize((OUT_W, OUT_H), Image.Resampling.LANCZOS)
 
-    out_jpg = OUT_DIR / "hero-map.jpg"
+    out_jpg = OUT_DIR / f"{slug}-map.jpg"
     canvas.save(out_jpg, "JPEG", quality=82, optimize=True)
-    canvas.save(ASSETS_DIR / "hero-map.jpg", "JPEG", quality=82, optimize=True)
+    canvas.save(ASSETS_DIR / f"{slug}-map.jpg", "JPEG", quality=82, optimize=True)
 
     path_ds = downsample(path_ll, PATH_MAX)
-    path_px = [[round(x, 2), round(y, 2)] for x, y in (to_px(lat, lon) for lat, lon in path_ds)]
+    path_px = [
+        [round(x, 2), round(y, 2)]
+        for x, y in (to_px(lat, lon) for lat, lon in path_ds)
+    ]
     leg_ends_ds = [remap_index(i, len(path_ll), len(path_ds)) for i in leg_ends]
 
     waypoints = []
-    for w in WAYPOINTS_LL:
+    for w in waypoints_ll:
         x, y = to_px(w["lat"], w["lon"])
         waypoints.append({**w, "x": round(x, 2), "y": round(y, 2)})
 
@@ -406,7 +441,6 @@ def main() -> None:
             waypoints[1]["x"], waypoints[1]["y"] = path_px[mid]
 
     profile, gain, loss = fetch_elevation_profile(path_ll)
-    # Align sample distances to Valhalla length (same km the map footer shows).
     scale_profile_distances(profile, km)
     if profile:
         gain, loss = gain_loss_until(profile, profile[-1]["distance_km"])
@@ -449,15 +483,30 @@ def main() -> None:
         "elevation_profile": profile,
         "stats": stats_block(km, gain, loss, hours_full),
         "stats_leg1": stats_block(leg0_km, leg0_gain, leg0_loss, hours_leg1),
-        "image": "/landing/hero-map.jpg",
+        "image": f"/landing/{slug}-map.jpg",
+        "route_key": route_key,
     }
 
     raw = json.dumps(meta, indent=2) + "\n"
-    (OUT_DIR / "hero-map.json").write_text(raw)
-    (ASSETS_DIR / "hero-map.json").write_text(raw)
+    (OUT_DIR / f"{slug}-map.json").write_text(raw)
+    (ASSETS_DIR / f"{slug}-map.json").write_text(raw)
     print(f"wrote {out_jpg} ({out_jpg.stat().st_size // 1024} KB)")
     print("waypoints:", [(w["label"], w["x"], w["y"]) for w in waypoints])
     print("leg_ends:", leg_ends_ds, "path pts:", len(path_px))
+
+
+def main() -> None:
+    wanted = sys.argv[1:] or list(ROUTES.keys())
+    unknown = [k for k in wanted if k not in ROUTES]
+    if unknown:
+        raise SystemExit(
+            f"unknown route(s): {', '.join(unknown)}; "
+            f"choose from {', '.join(ROUTES)}"
+        )
+    key = load_key()
+    for route_key in wanted:
+        bake_route(key, route_key, ROUTES[route_key])
+        print()
 
 
 if __name__ == "__main__":

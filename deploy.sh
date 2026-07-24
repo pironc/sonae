@@ -21,4 +21,4 @@ if [ ! -f .env ]; then
 fi
 
 echo "Starting Sonae. First run pulls a local LLM model -- this can take several minutes."
-docker compose up --build
+docker compose -p sonae up --build

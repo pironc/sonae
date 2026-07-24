@@ -1,16 +1,9 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import HeroMapCanvas from "./HeroMapCanvas";
 
 /**
- * Attio-style hero stage: one large draggable product window over a striped
- * field. Stays where dropped; travel is clamped between the hero band (above)
- * and the mountain marquee (below).
+ * Attio-style hero stage: one large product window over a striped field.
+ * Its placement stays clamped between the hero band and the mountain marquee.
  */
 
 type Card = { x: number; y: number; z: number };
@@ -40,7 +33,6 @@ export default function HeroStage({
   const stageRef = useRef<HTMLDivElement>(null);
   const cardEls = useRef<(HTMLDivElement | null)[]>([]);
   const cards = useRef<Card[]>(HOME.map((h) => ({ x: 0, y: 0, z: h.z })));
-  const drag = useRef<{ i: number; grabX: number; grabY: number } | null>(null);
   const rect = useRef<DOMRect | null>(null);
   const placed = useRef(false); // true after first real layout — resize keeps positions
   const size = useRef({ w: 0, h: 0 });
@@ -60,12 +52,6 @@ export default function HeroStage({
   useEffect(() => {
     const measure = () => {
       rect.current = stageRef.current?.getBoundingClientRect() ?? null;
-    };
-
-    const toStage = (cx: number, cy: number) => {
-      const r = rect.current ?? stageRef.current?.getBoundingClientRect() ?? null;
-      if (!r) return { px: 0, py: 0 };
-      return { px: cx - r.left - r.width / 2, py: cy - r.top - r.height / 2 };
     };
 
     const home = (i: number) => {
@@ -122,46 +108,6 @@ export default function HeroStage({
       return { x: cx - scx, y: cy - scy };
     };
 
-    const endDrag = () => {
-      const d = drag.current;
-      if (!d) return;
-      cardEls.current[d.i]?.classList.remove("grabbing");
-      const p = clamp(d.i, cards.current[d.i].x, cards.current[d.i].y);
-      cards.current[d.i].x = p.x;
-      cards.current[d.i].y = p.y;
-      paint(d.i);
-      drag.current = null;
-    };
-
-    const onMove = (e: PointerEvent) => {
-      const d = drag.current;
-      if (!d) return;
-      if (e.buttons === 0) {
-        endDrag();
-        return;
-      }
-      measure();
-      const { px, py } = toStage(e.clientX, e.clientY);
-      const p = clamp(d.i, px - d.grabX, py - d.grabY);
-      cards.current[d.i].x = p.x;
-      cards.current[d.i].y = p.y;
-      // Re-seat grab when clamped so reversing direction has no dead zone.
-      d.grabX = px - p.x;
-      d.grabY = py - p.y;
-      paint(d.i);
-    };
-
-    const onUp = (e: PointerEvent) => {
-      if (!drag.current) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      endDrag();
-    };
-
-    window.addEventListener("pointermove", onMove, { capture: true });
-    window.addEventListener("pointerup", onUp, { capture: true });
-    window.addEventListener("pointercancel", onUp, { capture: true });
-    window.addEventListener("lostpointercapture", onUp, { capture: true });
-
     const layout = (seedHome: boolean) => {
       const prev = size.current;
       measure();
@@ -173,7 +119,6 @@ export default function HeroStage({
       size.current = { w: r.width, h: r.height };
 
       for (let i = 0; i < cards.current.length; i++) {
-        if (drag.current?.i === i) continue;
         if (seedHome) {
           const h = home(i);
           cards.current[i].x = h.x;
@@ -198,7 +143,6 @@ export default function HeroStage({
     const reclampAll = () => {
       measure();
       for (let i = 0; i < cards.current.length; i++) {
-        if (drag.current?.i === i) continue;
         const p = clamp(i, cards.current[i].x, cards.current[i].y);
         cards.current[i].x = p.x;
         cards.current[i].y = p.y;
@@ -246,41 +190,12 @@ export default function HeroStage({
     window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
-      window.removeEventListener("pointermove", onMove, { capture: true });
-      window.removeEventListener("pointerup", onUp, { capture: true });
-      window.removeEventListener("pointercancel", onUp, { capture: true });
-      window.removeEventListener("lostpointercapture", onUp, { capture: true });
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
       ro.disconnect();
     };
   }, []);
-
-  const startDrag = (i: number, e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
-    e.preventDefault();
-    e.stopPropagation();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      /* window listeners still cover it */
-    }
-
-    rect.current = stageRef.current?.getBoundingClientRect() ?? rect.current;
-    const r = rect.current;
-    const px = r ? e.clientX - r.left - r.width / 2 : 0;
-    const py = r ? e.clientY - r.top - r.height / 2 : 0;
-    const c = cards.current[i];
-
-    drag.current = { i, grabX: px - c.x, grabY: py - c.y };
-    cards.current.forEach((cc, j) => {
-      cc.z = j === i ? 100 : HOME[j].z;
-      const el = cardEls.current[j];
-      if (el) el.style.zIndex = String(cc.z);
-    });
-    cardEls.current[i]?.classList.add("grabbing");
-  };
 
   const CARDS: { cls: string; label?: string; content: ReactNode }[] = [
     { cls: "main", content: <HeroMapCanvas active={demoActive} /> },
@@ -312,7 +227,6 @@ export default function HeroStage({
             className={`lp-card ${card.cls}`}
             draggable={false}
             onDragStart={(ev) => ev.preventDefault()}
-            onPointerDown={(ev) => startDrag(i, ev)}
           >
             <div className="lp-media">
               <div className="lp-media-chrome" aria-hidden="true">

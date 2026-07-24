@@ -18,4 +18,4 @@ fi
 
 echo "Starting Sonae in hot-reload mode (http://localhost:8080)."
 echo "Edit backend/ or frontend/src — containers reload automatically."
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+docker compose -p sonae -f docker-compose.yml -f docker-compose.dev.yml up --build

@@ -1,3 +1,5 @@
+name: sonae
+
 services:
   # Local LLM — opt-in via Compose profile `ollama`. Cloud providers
   # (gemini / anthropic / openai) do not need these services; skip the profile

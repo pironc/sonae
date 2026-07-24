@@ -7,6 +7,8 @@
 # Production `./deploy.sh` / plain `docker compose up --build` is unchanged
 # (baked images, no live mounts).
 
+name: sonae
+
 services:
   backend:
     volumes:

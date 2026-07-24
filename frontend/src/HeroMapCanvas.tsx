@@ -133,6 +133,8 @@ function chatBeatTimes(replyCharCount: number) {
   const saveAt = Math.max(replyDone + CHAT_AFTER_REPLY_MS, parkAt + 900);
   /** Leave the cursor on Save a beat after the click; cover then masks it. */
   const coverAt = saveAt + 650;
+  /** Match `.lp-map-reload-in` (80ms) + a beat so teleport is under full opacity. */
+  const coverOpaqueAt = coverAt + 100;
   const resetAt = coverAt + 450;
   const revealAt = resetAt + 450;
   const loopAt = revealAt + 350;
@@ -145,6 +147,7 @@ function chatBeatTimes(replyCharCount: number) {
     parkAt,
     saveAt,
     coverAt,
+    coverOpaqueAt,
     resetAt,
     revealAt,
     loopAt,
@@ -484,6 +487,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
       parkAt,
       saveAt,
       coverAt,
+      coverOpaqueAt,
       resetAt,
       revealAt,
       loopAt,
@@ -913,13 +917,24 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         next.replyChars = weatherReply.length;
         next.savePressed = true;
         next.reload = "covering";
-        next.cursor = {
-          visible: true,
-          x: idle.x,
-          y: idle.y,
-          click: false,
-          kind: "arrow",
-        };
+        // Stay on Save while the cover fades in; teleport only once opaque.
+        if (t < coverOpaqueAt) {
+          next.cursor = {
+            visible: true,
+            x: save.x,
+            y: save.y,
+            click: false,
+            kind: "pointer",
+          };
+        } else {
+          next.cursor = {
+            visible: true,
+            x: idle.x,
+            y: idle.y,
+            click: false,
+            kind: "arrow",
+          };
+        }
       } else if (t >= resetAt && t < revealAt) {
         next.phase = "browse";
         next.composing = false;

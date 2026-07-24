@@ -3,6 +3,8 @@ import { appOrigin, hasAuthHint } from "./hosts";
 import LogoMark from "./LogoMark";
 import { useInView } from "./useInView";
 import HeroStage from "./HeroStage";
+import FeatureMapCanvas from "./FeatureMapCanvas";
+import FeatureChatMapCanvas from "./FeatureChatMapCanvas";
 import "./landing.css";
 
 // The landing is intentionally STATIC — no auth state, no session check, so it
@@ -11,9 +13,17 @@ import "./landing.css";
 // by IntersectionObserver + React state — no animation library (the same
 // approach attio.com uses). See landing.css.
 
-/** "Open Sonae" CTA. Navigating to the app is a full cross-origin page load, so
- *  we show a loading state during the gap before the browser unloads. */
-function OpenSonae({ href, className }: { href: string; className: string }) {
+/** App CTA. Navigating to the app is a full cross-origin page load, so we show
+ *  a loading state during the gap before the browser unloads. */
+function OpenSonae({
+  href,
+  className,
+  label = "Open Sonae",
+}: {
+  href: string;
+  className: string;
+  label?: string;
+}) {
   const [loading, setLoading] = useState(false);
   return (
     <a
@@ -34,7 +44,7 @@ function OpenSonae({ href, className }: { href: string; className: string }) {
           Opening…
         </>
       ) : (
-        "Open Sonae"
+        label
       )}
     </a>
   );
@@ -99,30 +109,44 @@ function HeroReveal({
   );
 }
 
-/** Media frame. Renders `src` as an <img> today; swap to <video> when your own
- *  product clips are ready — the `.lp-media` frame styling is identical:
- *    <video src="/demo.mp4" autoPlay muted loop playsInline /> */
+const FEATURE_DEMO_IO: IntersectionObserverInit = {
+  threshold: 0.35,
+  rootMargin: "0px 0px -8% 0px",
+};
+
+/** Media frame. Optional live map demo fills the pane (hero-style loop). */
 function Media({
   src,
   alt,
   label,
   children,
+  demo,
 }: {
   src?: string;
   alt?: string;
   label?: string;
   children?: ReactNode;
+  demo?: "routing" | "chat";
 }) {
+  const { ref, inView } = useInView<HTMLDivElement>(FEATURE_DEMO_IO);
   return (
-    <div className="lp-media">
+    <div className="lp-media" ref={demo ? ref : undefined}>
       <div className="lp-media-chrome" aria-hidden="true">
         <i />
         <i />
         <i />
       </div>
       <div className="lp-media-pane">
-        {src ? <img src={src} alt={alt ?? ""} /> : children}
-        {!src && label && <div className="lp-media-label">{label}</div>}
+        {demo === "routing" ? (
+          <FeatureMapCanvas active={inView} />
+        ) : demo === "chat" ? (
+          <FeatureChatMapCanvas active={inView} />
+        ) : src ? (
+          <img src={src} alt={alt ?? ""} />
+        ) : (
+          children
+        )}
+        {!demo && !src && label && <div className="lp-media-label">{label}</div>}
       </div>
     </div>
   );
@@ -188,86 +212,16 @@ const FEATURES = [
     title: "Snap any line to real trails",
     body: "Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths — shaped by your surface and elevation preferences, never a hard-coded trail list.",
     bullets: ["Foot & trail-biased routing", "Surface + elevation knobs", "Draw or auto-route"],
-    label: "Replace with your routing demo clip",
+    demo: "routing" as const,
   },
   {
-    kicker: "Forecast",
-    title: "Weather mapped to your timeline",
-    body: "Conditions are resolved to your moving position and exact elevation — one batched forecast, altitude-adjusted, so the numbers match what the summit actually delivers.",
-    bullets: ["Altitude-adjusted microclimate", "Wind-chill 'feels like'", "Per-checkpoint timeline"],
-    label: "Replace with your forecast demo clip",
+    kicker: "Ask",
+    title: "Describe a hike — Sonae builds the map",
+    body: "Name a massif, how long you have, and how you travel. Sonae finds live OSM access and drops a trail-biased route on your map — no pin-by-pin drawing required.",
+    bullets: ["Place-name trip planning", "Live OSM access discovery", "Waypoints appear on the map"],
+    demo: "chat" as const,
   },
 ];
-
-const STAGES = [
-  {
-    title: "Discovery",
-    desc: "Describe a massif in plain language — Sonae finds candidate routes from live OSM geometry.",
-    label: "Discovery demo",
-  },
-  {
-    title: "Assessment",
-    desc: "A conversational hazard read: exposure, whiteout risk, and turnaround calls grounded in your route's numbers.",
-    label: "Hazard assessment demo",
-  },
-  {
-    title: "Camps",
-    desc: "Campsite suggestions returned as checkpoint indices along your line — anchored to the terrain, not guessed.",
-    label: "Campsite planning demo",
-  },
-];
-
-/** Sticky left rail of tabs that auto-advance; the right stage cross-fades to
- *  the active panel. Clicking a tab selects it and restarts the timer. */
-function Showcase() {
-  const [active, setActive] = useState(0);
-  const TAB_MS = 5000;
-  useEffect(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return; // no auto-advance under reduced motion
-    const id = window.setInterval(
-      () => setActive((i) => (i + 1) % STAGES.length),
-      TAB_MS,
-    );
-    return () => window.clearInterval(id);
-  }, [active]); // reset the timer whenever the active tab changes
-
-  return (
-    <div className="lp-showcase">
-      <div className="lp-showcase-rail" role="tablist" aria-label="How it works">
-        {STAGES.map((s, i) => (
-          <button
-            key={s.title}
-            role="tab"
-            aria-selected={active === i}
-            className="lp-tab"
-            style={{ ["--lp-tab-ms" as string]: `${TAB_MS}ms` }}
-            onClick={() => setActive(i)}
-          >
-            <span className="lp-tab-title">{s.title}</span>
-            <span className="lp-tab-desc">{s.desc}</span>
-            <span className="lp-tab-progress" aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <div className="lp-showcase-stage">
-        {STAGES.map((s, i) => (
-          <div
-            key={s.title}
-            className={`lp-showcase-panel ${active === i ? "is-active" : ""}`}
-            role="tabpanel"
-            aria-hidden={active !== i}
-          >
-            {/* Swap each <Media> for your own product clip. */}
-            <Media label={`Replace with your ${s.label.toLowerCase()} clip`}>
-              <div className="lp-media-label">{s.label}</div>
-            </Media>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function Landing() {
   const app = appOrigin();
@@ -298,7 +252,6 @@ export default function Landing() {
         </div>
         <nav className="lp-nav-links" aria-label="Primary">
           <a href="#plan">Plan</a>
-          <a href="#how">How it works</a>
           <a href="#start">Start</a>
         </nav>
         <OpenSonae className="lp-btn primary" href={target} />
@@ -322,9 +275,6 @@ export default function Landing() {
         <HeroReveal delay={2}>
           <div className="lp-cta" id="start">
             <OpenSonae className="lp-btn primary lg" href={target} />
-            <a className="lp-btn ghost lg" href="#how">
-              See how it works
-            </a>
           </div>
         </HeroReveal>
       </section>
@@ -377,41 +327,23 @@ export default function Landing() {
               </ul>
             </Reveal>
             <Reveal delay={1}>
-              <Media label={f.label}>
-                <div className="lp-media-label">{f.label}</div>
-              </Media>
+              <Media demo={f.demo} />
             </Reveal>
           </div>
         ))}
-      </section>
-
-      {/* ---------------- Sticky tabbed showcase ---------------- */}
-      <section className="lp-section" id="how">
-        <Reveal className="lp-section-head">
-          <p className="lp-kicker">How it works</p>
-          <h2>An AI read that stays grounded in your route.</h2>
-          <p>
-            Discovery, assessment, and campsite planning — each answer anchored to the terrain and
-            the numbers, never invented.
-          </p>
-        </Reveal>
-        <Reveal>
-          <Showcase />
-        </Reveal>
       </section>
 
       {/* ---------------- CTA band ---------------- */}
       <Reveal className="lp-cta-band">
         <h2>Plan smarter. Hike safer.</h2>
         <p>
-          Draw your route, read the mountain, and set out knowing what&rsquo;s waiting at altitude.
+          Draw your route, read the mountain, and set out knowing what&rsquo;s waiting up there.
         </p>
         <div className="lp-cta" style={{ justifyContent: "center" }}>
-          <OpenSonae className="lp-btn primary lg" href={target} />
+          <OpenSonae className="lp-btn primary lg" href={target} label="Start Planning" />
         </div>
       </Reveal>
 
-      {/* ---------------- Footer ---------------- */}
       <footer className="lp-footer">
         <span className="lp-brand" style={{ fontSize: 15 }}>
           <LogoMark />

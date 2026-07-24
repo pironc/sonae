@@ -331,11 +331,10 @@
   top: 50%;
   /* JS writes: translate(calc(-50% + Xpx), calc(-50% + Ypx)) — no rotation */
   transform: translate(-50%, -50%);
-  cursor: grab;
-  touch-action: none; /* we own pointer drags (incl. touch) */
+  cursor: default;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-user-drag: none; /* block native element drag (would fire pointercancel) */
+  -webkit-user-drag: none; /* block native element drag */
   will-change: transform;
 }
 /* Hit-testing stays on the card itself; children must not start a native drag. */
@@ -350,9 +349,6 @@
   /* --lp-main-w scrubbed 70%→80% on scroll (HeroStage); grows from center. */
   width: var(--lp-main-w);
   max-width: 100%;
-}
-.lp-card.grabbing {
-  cursor: grabbing;
 }
 .lp-card .lp-media {
   width: 100%;
@@ -426,6 +422,58 @@
   font-size: 12px;
   color: var(--lp-muted);
   background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.92));
+}
+
+/* Feature-row maps: full-bleed basemap, no elevation footer / terrain. */
+.lp-map.is-feature {
+  --lp-map-footer-h: 0px;
+  --lp-map-terrain-h: 0px;
+  --lp-map-panel-w: min(168px, 36%);
+}
+.lp-map.is-feature .lp-map-panel-scroll {
+  padding-bottom: 10px;
+}
+
+/* Routing feature demo: no compose panel — edit chrome stays map-left. */
+.lp-map.is-feature.is-routing.is-composing .lp-map-edit,
+.lp-map.is-feature.is-routing.is-composing .lp-map-controls {
+  left: 8px;
+}
+
+/* Ask-Sonae feature demo: compact chat — leave map + Create Route readable. */
+.lp-map.is-feature.is-chat .lp-map-chat-shell.is-open {
+  width: min(188px, 44%);
+  height: min(200px, 62%);
+}
+.lp-map.is-feature.is-chat .lp-map-chat-shell {
+  bottom: 10px;
+  right: 10px;
+  z-index: 5; /* below top floats (Create Route / My Routes) */
+}
+.lp-map.is-feature.is-chat .lp-map-chat-hint {
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.lp-map.is-feature.is-chat .lp-map-chat-header {
+  padding: 7px 9px;
+  font-size: 11px;
+}
+.lp-map.is-feature.is-chat .lp-map-chat-composer {
+  padding: 6px 8px;
+}
+.lp-map.is-feature.is-chat .lp-map-chat-input {
+  font-size: 10.5px;
+  padding: 5px 7px;
+}
+.lp-map.is-feature.is-chat .chat-title-bubble {
+  margin: 0 0 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--lp-map-soft);
+  border: 1px solid var(--lp-map-hairline);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--lp-map-ink);
 }
 
 /* --- Live mini map editor (inert timeline demo of `/`) -------------------- */
@@ -953,6 +1001,11 @@
   width: 26px;
   color: var(--lp-map-ink);
   border-right: 1px solid var(--lp-map-hairline);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+.lp-map-edit-btn.is-pressed {
+  background: var(--lp-map-soft);
+  transform: scale(0.92);
 }
 .lp-map-save {
   display: inline-flex;
@@ -1359,96 +1412,6 @@
   }
 }
 
-/* ==================== Sticky tabbed showcase (signature) ==================
-   Left rail is sticky while the right media swaps; the active tab's progress
-   bar fills via scaleX, then auto-advances — the "revenue stages" pattern. */
-.lp-showcase {
-  display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
-  gap: clamp(28px, 6vw, 72px);
-  align-items: start;
-}
-.lp-showcase-rail {
-  position: sticky;
-  top: 96px;
-  display: grid;
-  gap: 8px;
-}
-.lp-tab {
-  position: relative;
-  text-align: left;
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: 12px;
-  padding: 16px 18px;
-  cursor: pointer;
-  font: inherit;
-  color: var(--lp-muted);
-  overflow: hidden;
-  transition:
-    background 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease;
-}
-.lp-tab[aria-selected="true"] {
-  background: var(--lp-bg-soft);
-  border-color: var(--lp-hairline);
-  color: var(--lp-body);
-}
-.lp-tab-title {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--lp-ink);
-  margin-bottom: 4px;
-}
-.lp-tab-desc {
-  display: block;
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-.lp-tab-progress {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 2px;
-  width: 100%;
-  transform: scaleX(0);
-  transform-origin: left;
-  background: var(--lp-accent);
-}
-.lp-tab[aria-selected="true"] .lp-tab-progress {
-  transform: scaleX(1);
-  transition: transform var(--lp-tab-ms, 5000ms) linear;
-}
-.lp-showcase-stage {
-  position: relative;
-}
-.lp-showcase-panel {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transform: translateY(14px) scale(0.99);
-  transition:
-    opacity 0.5s var(--lp-ease),
-    transform 0.5s var(--lp-ease);
-  pointer-events: none;
-}
-.lp-showcase-panel.is-active {
-  position: relative;
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-@media (max-width: 860px) {
-  .lp-showcase {
-    grid-template-columns: 1fr;
-  }
-  .lp-showcase-rail {
-    position: static;
-  }
-}
-
 /* ============================== CTA band ================================== */
 .lp-cta-band {
   width: var(--lp-shell);
@@ -1471,7 +1434,7 @@
 }
 .lp-cta-band p {
   margin: 0 auto 28px;
-  max-width: 50ch;
+  max-width: 72ch;
   font-size: 17px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.82);
