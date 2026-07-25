@@ -247,7 +247,7 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
         next.composing = true;
         const moveStart = T.panelOpen + 80;
         const u = clamp((t - moveStart) / Math.max(1, T.pin1 - 180 - moveStart), 0, 1);
-        const kind: CursorKind = u > 0.72 ? "cross" : "pointer";
+        const kind: CursorKind = u > 0.1 ? "cross" : "pointer";
         next.cursor = move(create, pin1, u, kind, 2);
       } else if (t < T.pin2 - 180) {
         next.composing = true;
@@ -301,7 +301,7 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
         } else {
           const moveStart = T.pinWrong + Math.max(CLICK_HOLD_MS, DRAW_LEG_MS * 0.55);
           const u = clamp((t - moveStart) / Math.max(1, T.undoAt - 180 - moveStart), 0, 1);
-          const kind: CursorKind = u > 0.78 ? "pointer" : "arrow";
+          const kind: CursorKind = u > 0.78 ? "pointer" : "cross";
           next.cursor = move(pinWrong, undo, u, kind, 5);
           if (t >= T.pinWrong + DRAW_LEG_MS) next.drawUntil = WRONG_PATH_I;
         }
@@ -322,7 +322,7 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
         } else {
           const moveStart = T.undoAt + CLICK_HOLD_MS;
           const u = clamp((t - moveStart) / Math.max(1, T.pinPeak - 180 - moveStart), 0, 1);
-          const kind: CursorKind = u > 0.72 ? "cross" : "pointer";
+          const kind: CursorKind = u > 0.1 ? "cross" : "pointer";
           next.cursor = move(undo, pinPeak, u, kind, 6);
         }
       } else if (t < T.invertAt - 180) {
@@ -342,7 +342,7 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
         } else {
           const moveStart = T.pinPeak + Math.max(CLICK_HOLD_MS, DRAW_LEG_MS * 0.55);
           const u = clamp((t - moveStart) / Math.max(1, T.invertAt - 180 - moveStart), 0, 1);
-          const kind: CursorKind = u > 0.78 ? "pointer" : "arrow";
+          const kind: CursorKind = u > 0.78 ? "pointer" : "cross";
           next.cursor = move(pinPeak, invert, u, kind, 7);
           if (t >= T.pinPeak + DRAW_LEG_MS) next.drawUntil = LEG2;
         }
@@ -426,7 +426,7 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
                 d={routeD}
                 fill="none"
                 stroke="#fff"
-                strokeWidth="8"
+                strokeWidth="10"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 opacity={0.92}
@@ -438,7 +438,7 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
                 d={routeD}
                 fill="none"
                 stroke="#2563eb"
-                strokeWidth="4.5"
+                strokeWidth="6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -448,10 +448,10 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
                 <g className="lp-map-pin-pop">
                   <image
                     href={dots[w.kind]}
-                    x={-10.8}
-                    y={-10.8}
-                    width={21.6}
-                    height={21.6}
+                    x={-13}
+                    y={-13}
+                    width={26}
+                    height={26}
                   />
                 </g>
               </g>

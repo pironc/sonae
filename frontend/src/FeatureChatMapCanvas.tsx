@@ -450,7 +450,7 @@ export default function FeatureChatMapCanvas({
                 d={routeD}
                 fill="none"
                 stroke="#fff"
-                strokeWidth="8"
+                strokeWidth="10"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 opacity={0.92}
@@ -462,7 +462,7 @@ export default function FeatureChatMapCanvas({
                 d={routeD}
                 fill="none"
                 stroke="#2563eb"
-                strokeWidth="4.5"
+                strokeWidth="6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -472,10 +472,10 @@ export default function FeatureChatMapCanvas({
                 <g className="lp-map-pin-pop">
                   <image
                     href={dots[w.kind]}
-                    x={-10.8}
-                    y={-10.8}
-                    width={21.6}
-                    height={21.6}
+                    x={-13}
+                    y={-13}
+                    width={26}
+                    height={26}
                   />
                 </g>
               </g>
