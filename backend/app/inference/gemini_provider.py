@@ -75,7 +75,7 @@ class GeminiProvider(InferenceProvider):
         # Reasoning tokens for planning/selection turns (deliberate=True). Route
         # planning is a multi-constraint spatial task — with a zero budget flash
         # picks poorly; a modest budget markedly improves candidate selection.
-        # Weather/analysis turns keep 0 (fast, no reasoning needed).
+        # Weather/analysis turns omit thinking_config (fast); deliberate sets budget.
         self._thinking_budget = thinking_budget
 
     async def respond(
@@ -101,20 +101,24 @@ class GeminiProvider(InferenceProvider):
             )
             for turn in history
         ]
+        # gemini-flash-latest rejects thinking_budget=0 (400 INVALID_ARGUMENT).
+        # Omit thinking_config on fast turns; only set it for deliberate planning.
+        gen_config: types.GenerateContentConfigDict = {
+            "system_instruction": TRIP_ASSISTANT_SYSTEM_PROMPT,
+            "response_mime_type": "application/json",
+            "response_json_schema": ChatTurn.model_json_schema(),
+        }
+        if deliberate:
+            gen_config["thinking_config"] = types.ThinkingConfig(
+                thinking_budget=self._thinking_budget,
+                include_thoughts=False,
+            )
         try:
             response = await asyncio.wait_for(
                 self._client.aio.models.generate_content(
                     model=self._model,
                     contents=contents,
-                    config=types.GenerateContentConfig(
-                        system_instruction=TRIP_ASSISTANT_SYSTEM_PROMPT,
-                        response_mime_type="application/json",
-                        response_json_schema=ChatTurn.model_json_schema(),
-                        thinking_config=types.ThinkingConfig(
-                            thinking_budget=self._thinking_budget if deliberate else 0,
-                            include_thoughts=False,
-                        ),
-                    ),
+                    config=types.GenerateContentConfig(**gen_config),
                 ),
                 timeout=95.0,
             )
