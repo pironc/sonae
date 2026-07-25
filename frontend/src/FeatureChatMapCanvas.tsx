@@ -321,13 +321,21 @@ export default function FeatureChatMapCanvas({
       } else if (t < replyAt) {
         next.chatPhase = "thinking";
         next.composerChars = CHAT_USER.length;
-        next.cursor = {
-          visible: true,
-          x: input.x + 12,
-          y: input.y - 40,
-          click: false,
-          kind: "arrow",
-        };
+        const hoverX = input.x + 12;
+        const hoverY = input.y - 40;
+        const thinkMoveMs = 380;
+        if (t < thinkAt + thinkMoveMs) {
+          const u = clamp((t - thinkAt) / thinkMoveMs, 0, 1);
+          next.cursor = move({ x: input.x, y: input.y }, { x: hoverX, y: hoverY }, u, "arrow", 12);
+        } else {
+          next.cursor = {
+            visible: true,
+            x: hoverX,
+            y: hoverY,
+            click: false,
+            kind: "arrow",
+          };
+        }
       } else if (t < resetAt) {
         next.chatPhase = "reply";
         next.composerChars = CHAT_USER.length;
@@ -361,13 +369,21 @@ export default function FeatureChatMapCanvas({
         }
       } else {
         // Soft reset — clear route + collapse chat to the FAB idle map.
-        next.cursor = {
-          visible: true,
-          x: idle.x,
-          y: idle.y,
-          click: false,
-          kind: "arrow",
-        };
+        const resetMoveMs = 420;
+        if (t < resetAt + resetMoveMs) {
+          const from = { x: input.x + 8, y: input.y - 48 };
+          const to = { x: idle.x, y: idle.y };
+          const u = clamp((t - resetAt) / resetMoveMs, 0, 1);
+          next.cursor = move(from, to, u, "arrow", 13);
+        } else {
+          next.cursor = {
+            visible: true,
+            x: idle.x,
+            y: idle.y,
+            click: false,
+            kind: "arrow",
+          };
+        }
       }
 
       if (t >= T.chatOpen && t < resetAt && next.chatPhase === "closed") {
@@ -450,7 +466,7 @@ export default function FeatureChatMapCanvas({
                 d={routeD}
                 fill="none"
                 stroke="#fff"
-                strokeWidth="10"
+                strokeWidth="8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 opacity={0.92}
@@ -462,7 +478,7 @@ export default function FeatureChatMapCanvas({
                 d={routeD}
                 fill="none"
                 stroke="#2563eb"
-                strokeWidth="6"
+                strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -472,10 +488,10 @@ export default function FeatureChatMapCanvas({
                 <g className="lp-map-pin-pop">
                   <image
                     href={dots[w.kind]}
-                    x={-13}
-                    y={-13}
-                    width={26}
-                    height={26}
+                    x={-10.8}
+                    y={-10.8}
+                    width={21.6}
+                    height={21.6}
                   />
                 </g>
               </g>
