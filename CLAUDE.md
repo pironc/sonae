@@ -47,10 +47,11 @@ Ask before editing or committing:
 
 ## 6. Logging & Visitor Monitoring
 
-- **Nginx access logs** are enabled at `/var/log/nginx/access.log` inside the `frontend` container with a custom `realip` format that captures `$remote_addr` and `$http_x_forwarded_for` (the `forwarded=` field). Every request — landing page, app, API, static files — is logged.
-- **Client IP forwarding** (`nginx.conf`): `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` are set on `/api/` requests. The backend reads `X-Forwarded-For` in `_client_ip()` (`auth/router.py`).
-- **GeoIP reporting** (`scripts/geoip.sh`): pipe the access log through it for per-country request counts or per-IP activity traces. Requires Debian’s `geoip-bin` + `geoip-database` packages on the host (one-time: `sudo apt install geoip-bin geoip-database`). See the script header for interactive vs alias vs SSH usage (the `-T` docker flag is only needed in non-TTY contexts).
-- **Logs command:** `docker compose logs -f backend` (or `frontend`).
+- **Nginx access logs** are in the `proxy` container at `/var/log/nginx/access.log` (`detailed_ip` format with `client_ip=` field). The `frontend` container has access logging off (only sees proxy’s internal IP).
+- **Client IP chain:** internet → `proxy` (adds `X-Real-IP` + `X-Forwarded-For`) → `frontend:8080` (adds to `/api/` requests) → `backend:8000`. The backend reads `X-Forwarded-For` in `_client_ip()` (`auth/router.py`).
+- **Traffic monitoring** (`scripts/monitor-traffic.sh`): `live` tails the proxy log, `top` shows top 10 IPs, `geo` breaks down by country. All read through Docker so no host tools needed.
+- **GeoIP reporting** (`scripts/geoip.sh`): pipe the proxy log for per-country or per-IP detail. Needs `geoip-bin` + `geoip-database` on the host. `docker compose exec proxy cat /var/log/nginx/access.log | bash scripts/geoip.sh`.
+- **Logs command:** `docker compose logs -f proxy` (access log), `docker compose logs -f backend` (app logs).
 
 ## 7. 1 GB VM Survival Guide
 
@@ -59,3 +60,10 @@ Ask before editing or committing:
 - **Postgres** is tuned for low memory: `shared_buffers=32MB`, `max_connections=20`, `work_mem=2MB`.
 - **Don't enable the `ollama` profile** on a 1 GB VM; even the smallest model needs 2+ GB.
 - **Build on a bigger machine then copy images** (`docker save`/`docker load`) or use a registry. Building on 1 GB will thrash swap and take hours.
+
+## 8. Deployment Pipeline
+
+- **Proxy** (`nginx/sonae.conf`): edge reverse proxy container (port 80/443 → `frontend:8080`). HTTP redirects to HTTPS. Covers `sonae.io`, `www.sonae.io`, `app.sonae.io`. Certificates are managed by certbot on the host and bind-mounted read-only (`/etc/letsencrypt:/etc/letsencrypt:ro`). Renew with `sudo certbot renew --quiet && docker compose restart proxy`. Config is bind-mounted; no rebuild needed for nginx changes.
+- **CI/CD** (`.github/workflows/deploy.yml`): triggers on push to `main`. SSHes into the VM, `git pull`, `docker compose up -d --build`, runs migrations, prunes old images. No host-level nginx to manage — everything is Dockerized.
+- **Required GitHub Secrets**: `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`.
+- **Traffic monitor** (`scripts/monitor-traffic.sh`): `live` tails the proxy, `top` / `geo` read through Docker.

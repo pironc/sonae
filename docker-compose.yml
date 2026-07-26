@@ -1,6 +1,23 @@
 name: sonae
 
 services:
+  # Edge reverse proxy — access logging, SSL termination point.
+  # Binds to host ports 80/443. Config lives in nginx/sonae.conf.
+  proxy:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/sonae.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - proxy_logs:/var/log/nginx
+      - certbot_www:/var/www/certbot:ro
+    depends_on:
+      - frontend
+    restart: unless-stopped
+    mem_limit: 32m
+
   # Local LLM — opt-in via Compose profile `ollama`. Cloud providers
   # (gemini / anthropic / openai) do not need these services; skip the profile
   # so they never start or block `backend`. Enable with:
@@ -140,3 +157,5 @@ services:
 volumes:
   ollama_models:
   postgres_data:
+  proxy_logs:
+  certbot_www:

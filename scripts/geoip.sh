@@ -5,15 +5,15 @@
 #   sudo apt update && sudo apt install geoip-bin geoip-database
 #
 # Usage from inside the VM:
-#   docker compose exec frontend cat /var/log/nginx/access.log | bash scripts/geoip.sh
-#   docker compose exec frontend cat /var/log/nginx/access.log | bash scripts/geoip.sh detail 1.2.3.4
+#   docker compose exec proxy cat /var/log/nginx/access.log | bash scripts/geoip.sh
+#   docker compose exec proxy cat /var/log/nginx/access.log | bash scripts/geoip.sh detail 1.2.3.4
 #
 # Usage over SSH (needs -T because no TTY):
-#   ssh vm 'docker compose exec -T frontend cat /var/log/nginx/access.log' | bash scripts/geoip.sh
+#   ssh vm 'docker compose exec -T proxy cat /var/log/nginx/access.log' | bash scripts/geoip.sh
 #
 # .bashrc aliases (-T needed here too):
-#   alias geo='docker compose exec -T frontend cat /var/log/nginx/access.log | bash ~/sonae/scripts/geoip.sh'
-#   alias geo-ip='docker compose exec -T frontend cat /var/log/nginx/access.log | bash ~/sonae/scripts/geoip.sh detail'
+#   alias geo='docker compose exec -T proxy cat /var/log/nginx/access.log | bash ~/sonae/scripts/geoip.sh'
+#   alias geo-ip='docker compose exec -T proxy cat /var/log/nginx/access.log | bash ~/sonae/scripts/geoip.sh detail'
 
 set -euo pipefail
 
