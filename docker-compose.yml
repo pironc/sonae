@@ -17,6 +17,7 @@ services:
       timeout: 5s
       retries: 30
     restart: unless-stopped
+    mem_limit: 512m
 
   ollama-init:
     profiles: ["ollama"]
@@ -35,6 +36,15 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-sonae}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sonae}
       POSTGRES_DB: ${POSTGRES_DB:-sonae}
+    # Low-memory tuning for 1 GB VMs.
+    command: >
+      -c shared_buffers=32MB
+      -c effective_cache_size=64MB
+      -c maintenance_work_mem=16MB
+      -c wal_buffers=2MB
+      -c max_connections=20
+      -c work_mem=2MB
+      -c max_wal_size=256MB
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -43,6 +53,7 @@ services:
       timeout: 5s
       retries: 20
     restart: unless-stopped
+    mem_limit: 256m
 
   backend:
     build:
@@ -112,6 +123,7 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+    mem_limit: 256m
 
   frontend:
     build:
@@ -123,6 +135,7 @@ services:
     ports:
       - "8080:8080"
     restart: unless-stopped
+    mem_limit: 64m
 
 volumes:
   ollama_models:

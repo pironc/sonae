@@ -51,3 +51,11 @@ Ask before editing or committing:
 - **Client IP forwarding** (`nginx.conf`): `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` are set on `/api/` requests. The backend reads `X-Forwarded-For` in `_client_ip()` (`auth/router.py`).
 - **GeoIP reporting** (`scripts/geoip.sh`): pipe the access log through it for per-country request counts or per-IP activity traces. Requires Debian’s `geoip-bin` + `geoip-database` packages on the host (one-time: `sudo apt install geoip-bin geoip-database`). See the script header for interactive vs alias vs SSH usage (the `-T` docker flag is only needed in non-TTY contexts).
 - **Logs command:** `docker compose logs -f backend` (or `frontend`).
+
+## 7. 1 GB VM Survival Guide
+
+- **Swap is mandatory.** Run `sudo bash scripts/swap-1gb.sh` once — creates a 2 GB swapfile that survives reboots. Without it, Docker will OOM-kill containers randomly.
+- **Memory limits** are set in `docker-compose.yml`: `db` 256 MB, `backend` 256 MB, `frontend` 64 MB, `ollama` 512 MB. Total without Ollama: ~600 MB — leaves ~400 MB for OS.
+- **Postgres** is tuned for low memory: `shared_buffers=32MB`, `max_connections=20`, `work_mem=2MB`.
+- **Don't enable the `ollama` profile** on a 1 GB VM; even the smallest model needs 2+ GB.
+- **Build on a bigger machine then copy images** (`docker save`/`docker load`) or use a registry. Building on 1 GB will thrash swap and take hours.
