@@ -44,3 +44,10 @@ Ask before editing or committing:
 - `backend/alembic/versions/*` — additive migrations only; don’t rewrite applied revisions.
 - `data/`, `sprites/`, `fonts/` — binary/asset pipelines; don’t “clean up” without intent.
 - `.claude/skills/sonae-design/` — operative UI guide; don’t duplicate at repo root.
+
+## 6. Logging & Visitor Monitoring
+
+- **Nginx access logs** are enabled at `/var/log/nginx/access.log` inside the `frontend` container with a custom `realip` format that captures `$remote_addr` and `$http_x_forwarded_for` (the `forwarded=` field). Every request — landing page, app, API, static files — is logged.
+- **Client IP forwarding** (`nginx.conf`): `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` are set on `/api/` requests. The backend reads `X-Forwarded-For` in `_client_ip()` (`auth/router.py`).
+- **GeoIP reporting** (`scripts/geoip.sh`): pipe the access log through it for per-country request counts or per-IP activity traces. Requires Debian’s `geoip-bin` + `geoip-database` packages on the host (one-time: `sudo apt install geoip-bin geoip-database`). See the script header for interactive vs alias vs SSH usage (the `-T` docker flag is only needed in non-TTY contexts).
+- **Logs command:** `docker compose logs -f backend` (or `frontend`).
