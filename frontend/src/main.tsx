@@ -15,6 +15,7 @@ import OAuthPopupCallback from "./auth/OAuthPopupCallback";
 import PublicRoutePage from "./PublicRoutePage";
 import { AuthProvider } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
+import RequireGuest from "./auth/RequireGuest";
 import { isAppHost } from "./hosts";
 import "./styles.css";
 
@@ -24,8 +25,22 @@ import "./styles.css";
 // Map + Profile share AppShell so the map stays mounted across tab switches.
 // Data router so edit-mode can useBlocker for unsaved-change guards.
 const appRouter = createBrowserRouter([
-  { path: "/login", element: <AuthPage /> },
-  { path: "/register", element: <AuthPage /> },
+  {
+    path: "/login",
+    element: (
+      <RequireGuest>
+        <AuthPage />
+      </RequireGuest>
+    ),
+  },
+  {
+    path: "/register",
+    element: (
+      <RequireGuest>
+        <AuthPage />
+      </RequireGuest>
+    ),
+  },
   // Public: reachable from an email link, possibly without a session.
   { path: "/verify-email", element: <VerifyEmailPage /> },
   // Popup finisher for Google linking — posts the result to the opener.
