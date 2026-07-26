@@ -5,10 +5,11 @@ import { viewRouteHashFromPath } from "./RouteDetailPage";
 import AuthMenu from "./auth/AuthMenu";
 import { useAuth } from "./auth/AuthContext";
 
-type TabKey = "map" | "routes" | "profile";
+type TabKey = "map" | "routes";
 
-/** Product chrome: logo + centered Map/Routes/Profile tabs + admin + avatar.
- *  Map = editor (`/` or `/route/:hash/edit`); Routes covers My Routes + route view. */
+/** Product chrome: logo + centered Map/Routes tabs + admin + avatar.
+ *  Map = editor (`/` or `/route/:hash/edit`); Routes covers My Routes + route view.
+ *  Profile/settings are reached via the avatar (AuthMenu). */
 export default function AppNav() {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -18,15 +19,12 @@ export default function AppNav() {
     pathname === "/routes" ||
     pathname.startsWith("/routes/") ||
     viewRouteHashFromPath(pathname) != null;
-  const profileActive = pathname === "/account" || pathname.startsWith("/account/");
 
   const activeTab: TabKey | null = mapActive
     ? "map"
     : routesActive
       ? "routes"
-      : profileActive
-        ? "profile"
-        : null;
+      : null;
 
   const tabsRef = useRef<HTMLElement>(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0, visible: false });
@@ -91,15 +89,6 @@ export default function AppNav() {
             className={() => (routesActive ? "app-nav-tab is-active" : "app-nav-tab")}
           >
             Routes
-          </NavLink>
-          <NavLink
-            to="/account"
-            data-nav-tab="profile"
-            className={({ isActive }) =>
-              isActive ? "app-nav-tab is-active" : "app-nav-tab"
-            }
-          >
-            Profile
           </NavLink>
           <span
             className={

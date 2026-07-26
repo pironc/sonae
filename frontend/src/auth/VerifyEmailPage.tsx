@@ -66,7 +66,7 @@ export default function VerifyEmailPage() {
             <p className="auth-sub">
               Your sign-in email is now <strong>{email}</strong>. Use it next time you log in.
             </p>
-            <Link className="auth-submit account-modal-save verify-email-btn" to="/account?section=settings">
+            <Link className="auth-submit account-modal-save verify-email-btn" to="/settings">
               Go to account
             </Link>
           </>
@@ -74,7 +74,7 @@ export default function VerifyEmailPage() {
           <>
             <h2 className="auth-title">Couldn't confirm email</h2>
             <p className="auth-sub">{message}</p>
-            <Link className="auth-submit account-modal-save verify-email-btn" to="/account?section=settings">
+            <Link className="auth-submit account-modal-save verify-email-btn" to="/settings">
               Back to account
             </Link>
           </>

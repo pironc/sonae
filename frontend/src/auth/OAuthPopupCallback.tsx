@@ -24,8 +24,8 @@ export default function OAuthPopupCallback() {
     }
     // No opener: not a popup. Send the user back to settings with the outcome.
     const to = error
-      ? `/account?section=settings&error=${encodeURIComponent(error)}`
-      : "/account?section=settings";
+      ? `/settings?error=${encodeURIComponent(error)}`
+      : "/settings";
     window.location.replace(to);
   }, [params]);
 

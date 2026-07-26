@@ -7,8 +7,7 @@ function initial(user: AuthUser): string {
   return base.trim().charAt(0).toUpperCase() || "?";
 }
 
-/** Account control for the product nav: "Sign in" when logged out, avatar
- *  linking to Profile when logged in. */
+/** "Sign in" when logged out, avatar linking to Settings when logged in. */
 export default function AuthMenu() {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -16,7 +15,7 @@ export default function AuthMenu() {
   return (
     <div className="auth-menu">
       {user ? (
-        <Link className="auth-menu-user" to="/account" title={`${user.email} — account`}>
+        <Link className="auth-menu-user" to="/settings" title={`${user.email} — account`}>
           <span className="auth-avatar">{initial(user)}</span>
         </Link>
       ) : (
