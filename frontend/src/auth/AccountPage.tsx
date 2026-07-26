@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { apiGoogleLinkStart, apiUnlinkGoogle, apiUpdateEmail, apiUpdateName } from "../api";
+import { apiGoogleLinkStart, apiUnlinkGoogle, apiUpdateName } from "../api";
+import EmailDialog from "../EmailDialog";
 import ConfirmDialog from "../ConfirmDialog";
 import PasswordConfirmDialog from "../PasswordConfirmDialog";
 import PasswordDialog from "../PasswordDialog";
@@ -39,10 +40,7 @@ export default function AccountPage() {
   const [nameValue, setNameValue] = useState("");
   const [nameSaving, setNameSaving] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const [emailEditing, setEmailEditing] = useState(false);
-  const [emailValue, setEmailValue] = useState("");
-  const [emailSaving, setEmailSaving] = useState(false);
-  const emailInputRef = useRef<HTMLInputElement>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
   const [unitsBusy, setUnitsBusy] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -110,50 +108,23 @@ export default function AccountPage() {
     if (e.key === "Escape") setNameEditing(false);
   }
 
-  function startEditEmail() {
-    setEmailValue(user?.email || "");
-    setEmailEditing(true);
+  function openEmailDialog() {
+    if (googleLinked) return;
+    setBanner(null);
+    setEmailLinkSent(false);
+    if (emailLinkSentTimer.current) clearTimeout(emailLinkSentTimer.current);
+    setEmailOpen(true);
   }
 
-  async function saveEmail() {
-    const trimmed = emailValue.trim();
-    if (!trimmed || trimmed === (user?.email || "")) {
-      setEmailEditing(false);
-      return;
-    }
-    setEmailSaving(true);
-    try {
-      const result = await apiUpdateEmail(trimmed);
-      setEmailEditing(false);
-      setEmailLinkSent(true);
-      if (emailLinkSentTimer.current) clearTimeout(emailLinkSentTimer.current);
-      emailLinkSentTimer.current = setTimeout(() => {
-        setEmailLinkSent(false);
-        emailLinkSentTimer.current = null;
-      }, ROW_FLASH_MS);
-      if (result.email_sent) toast("Verification link sent", "success");
-    } catch (err: unknown) {
-      const code =
-        err instanceof Error && "code" in err ? (err as { code: string }).code : "";
-      if (code === "too_many_email_changes") {
-        setEmailEditing(false);
-        toast("You're doing that too fast — please retry later.");
-      } else {
-        toast("Couldn't update email. Please try again.");
-      }
-    } finally {
-      setEmailSaving(false);
-    }
+  function onEmailLinkSent(_pendingEmail: string, emailSent: boolean) {
+    setEmailLinkSent(true);
+    if (emailLinkSentTimer.current) clearTimeout(emailLinkSentTimer.current);
+    emailLinkSentTimer.current = setTimeout(() => {
+      setEmailLinkSent(false);
+      emailLinkSentTimer.current = null;
+    }, ROW_FLASH_MS);
+    if (emailSent) toast("Verification link sent", "success");
   }
-
-  function onEmailKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter") saveEmail();
-    if (e.key === "Escape") setEmailEditing(false);
-  }
-
-  useEffect(() => {
-    if (emailEditing && emailInputRef.current) emailInputRef.current.focus();
-  }, [emailEditing]);
 
   useEffect(() => {
     if (nameEditing && nameInputRef.current) nameInputRef.current.focus();
@@ -346,42 +317,26 @@ export default function AccountPage() {
                 className={
                   googleLinked
                     ? "account-row is-locked"
-                    : `account-row is-editable${emailEditing ? " is-editing" : ""}`
+                    : "account-row is-editable"
                 }
-                onClick={() => {
-                  if (!googleLinked && !emailEditing) startEditEmail();
-                }}
+                onClick={() => { if (!googleLinked) openEmailDialog(); }}
               >
                 <dt>Email</dt>
                 <dd className="account-row-value">
-                  {emailEditing ? (
-                    <input
-                      ref={emailInputRef}
-                      className="account-name-input"
-                      type="email"
-                      value={emailValue}
-                      onChange={(e) => setEmailValue(e.target.value)}
-                      onKeyDown={onEmailKeyDown}
-                      disabled={emailSaving}
-                      autoComplete="off"
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                  ) : (
-                    <span
-                      className={
-                        emailLinkSent ? "account-row-status is-success" : "account-row-status"
-                      }
-                      aria-live="polite"
+                  <span
+                    className={
+                      emailLinkSent ? "account-row-status is-success" : "account-row-status"
+                    }
+                    aria-live="polite"
+                  >
+                    <WipeCopy
+                      morphKey={emailLinkSent ? "sent" : user?.email || "—"}
+                      animateInitial={false}
+                      as="span"
                     >
-                      <WipeCopy
-                        morphKey={emailLinkSent ? "sent" : user?.email || "—"}
-                        animateInitial={false}
-                        as="span"
-                      >
-                        {emailLinkSent ? "Link sent" : user?.email || "—"}
-                      </WipeCopy>
-                    </span>
-                  )}
+                      {emailLinkSent ? "Link sent" : user?.email || "—"}
+                    </WipeCopy>
+                  </span>
                   {googleLinked ? (
                     <span
                       className="account-inline-btn is-disabled account-lock"
@@ -393,31 +348,6 @@ export default function AccountPage() {
                       <span className="account-lock-bubble" role="tooltip">
                         Your email is managed by Google. Unlink Google below to change it.
                       </span>
-                    </span>
-                  ) : emailEditing ? (
-                    <span className="account-edit-actions">
-                      <button
-                        type="button"
-                        className="account-row-edit-btn is-confirm"
-                        onClick={saveEmail}
-                        disabled={emailSaving}
-                        aria-label="Save email"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                          <path d="M2 7.5L5.5 11L12 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        className="account-row-edit-btn is-cancel"
-                        onClick={() => setEmailEditing(false)}
-                        disabled={emailSaving}
-                        aria-label="Cancel"
-                      >
-                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                          <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                        </svg>
-                      </button>
                     </span>
                   ) : (
                     <span className="account-row-edit-btn" aria-hidden="true">
@@ -593,6 +523,13 @@ export default function AccountPage() {
         passwordRequiredMessage="Set a password before linking Google."
         onClose={() => setLinkOpen(false)}
         onConfirm={onLinkConfirm}
+      />
+
+      <EmailDialog
+        open={emailOpen}
+        currentEmail={user?.email || ""}
+        onClose={() => setEmailOpen(false)}
+        onSent={onEmailLinkSent}
       />
 
       <PasswordDialog
