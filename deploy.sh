@@ -14,7 +14,7 @@ fi
 
 # 2. Latest code.
 echo "Pulling latest..."
-git pull origin main
+git pull origin "$(git branch --show-current)"
 
 # 3. Rebuild + restart. Any unchanged service starts instantly; only what
 #    changed rebuilds. The proxy picks up nginx/sonae.conf via bind-mount.

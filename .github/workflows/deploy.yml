@@ -2,7 +2,7 @@ name: Deploy to sonae.io
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
 
 jobs:
   deploy:
