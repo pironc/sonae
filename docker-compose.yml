@@ -74,6 +74,9 @@ services:
 
   backend:
     image: ghcr.io/pironc/sonae-backend:latest
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       ollama-init:
         condition: service_completed_successfully
@@ -142,6 +145,10 @@ services:
 
   frontend:
     image: ghcr.io/pironc/sonae-frontend:latest
+    build:
+      context: ./frontend
+      args:
+        VITE_MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
     depends_on:
       - backend
     ports:

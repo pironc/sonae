@@ -16,10 +16,14 @@ fi
 echo "Pulling latest..."
 git pull origin "$(git branch --show-current)"
 
-# 3. Log in to GHCR (images are built by GitHub Actions, not here).
+# 3. Pull pre-built images from GHCR, fall back to local build.
 echo "Pulling images..."
-echo "$GITHUB_TOKEN" | docker login ghcr.io -u pironc --password-stdin 2>/dev/null || true
-docker compose pull
+if docker compose pull 2>/dev/null; then
+  echo "Pulled from GHCR."
+else
+  echo "Pull failed — building locally (slow, but works)..."
+  docker compose build
+fi
 docker compose up -d
 
 # 4. DB migrations (no-op if already at head).
