@@ -314,12 +314,14 @@ export default function AccountPage() {
                 </dd>
               </div>
               <div
-                className={
-                  googleLinked
-                    ? "account-row is-locked"
-                    : "account-row is-editable"
-                }
-                onClick={() => { if (!googleLinked) openEmailDialog(); }}
+                className="account-row is-editable"
+                onClick={() => {
+                  if (googleLinked) {
+                    toast("Unlink Google to change your email", "notice");
+                  } else {
+                    openEmailDialog();
+                  }
+                }}
               >
                 <dt>Email</dt>
                 <dd className="account-row-value">
@@ -337,25 +339,11 @@ export default function AccountPage() {
                       {emailLinkSent ? "Link sent" : user?.email || "—"}
                     </WipeCopy>
                   </span>
-                  {googleLinked ? (
-                    <span
-                      className="account-inline-btn is-disabled account-lock"
-                      tabIndex={0}
-                      role="note"
-                      aria-label="Unlink Google to change your email"
-                    >
-                      Edit
-                      <span className="account-lock-bubble" role="tooltip">
-                        Your email is managed by Google. Unlink Google below to change it.
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="account-row-edit-btn" aria-hidden="true">
-                      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                        <path d="M1 9.5v2.5h2.5l7.37-7.37a1.77 1.77 0 00-2.5-2.5L1 9.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  )}
+                  <span className="account-row-edit-btn" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                      <path d="M1 9.5v2.5h2.5l7.37-7.37a1.77 1.77 0 00-2.5-2.5L1 9.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
                 </dd>
               </div>
               <div

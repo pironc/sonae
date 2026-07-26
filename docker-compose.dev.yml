@@ -53,6 +53,7 @@ services:
       VITE_MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
       VITE_API_PROXY: http://backend:8000
       CHOKIDAR_USEPOLLING: "true"
+    mem_limit: 256m
     ports:
       - "8080:8080"
 
@@ -60,3 +61,7 @@ services:
   db:
     ports:
       - "5432:5432"
+
+  # Production proxy needs Let's Encrypt certs — skip it in dev.
+  proxy:
+    profiles: ["prod"]

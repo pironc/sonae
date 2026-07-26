@@ -24,10 +24,10 @@ def is_configured() -> bool:
     return bool(settings.google_client_id and settings.google_client_secret)
 
 
-def authorize_url(state: str) -> str:
+def authorize_url(state: str, redirect_uri: str) -> str:
     params = {
         "client_id": settings.google_client_id,
-        "redirect_uri": settings.google_redirect_uri,
+        "redirect_uri": redirect_uri,
         "response_type": "code",
         "scope": "openid email profile",
         "state": state,
@@ -37,7 +37,7 @@ def authorize_url(state: str) -> str:
     return f"{AUTH_URL}?{urlencode(params)}"
 
 
-async def exchange_code(code: str) -> dict:
+async def exchange_code(code: str, redirect_uri: str) -> dict:
     async with httpx.AsyncClient(timeout=15) as client:
         resp = await client.post(
             TOKEN_URL,
@@ -45,7 +45,7 @@ async def exchange_code(code: str) -> dict:
                 "code": code,
                 "client_id": settings.google_client_id,
                 "client_secret": settings.google_client_secret,
-                "redirect_uri": settings.google_redirect_uri,
+                "redirect_uri": redirect_uri,
                 "grant_type": "authorization_code",
             },
         )

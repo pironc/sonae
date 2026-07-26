@@ -522,6 +522,23 @@ def _request_origin(request: Request) -> str:
     return f"{proto}://{_public_netloc(request)}"
 
 
+def _oauth_redirect_uri(request: Request) -> str:
+    """Derive the OAuth redirect URI from the request for localhost dev so it
+    works on any port without config changes; fall back to the configured value
+    for production (where Google requires pre-registered HTTPS URIs).
+
+    Google only permits http for plain ``localhost`` (not ``*.localhost``
+    subdomains), so rewrite any subdomain variant to ``localhost``. """
+    origin = _request_origin(request)
+    host = (urlparse(origin).hostname or "").lower()
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return f"{origin}/api/auth/google/callback"
+    if host.endswith(".localhost"):
+        port = f":{urlparse(origin).port}" if urlparse(origin).port else ""
+        return f"{urlparse(origin).scheme}://localhost{port}/api/auth/google/callback"
+    return settings.google_redirect_uri
+
+
 def _same_public_host(request: Request, origin: str) -> bool:
     """True when the browser host matches origin (port optional on either side)."""
     req_host = _public_netloc(request).lower()
@@ -746,7 +763,8 @@ async def google_login(
     if not google.is_configured():
         raise HTTPException(status_code=503, detail="google_oauth_not_configured")
 
-    callback_origin = _app_base_url()
+    redirect_uri = _oauth_redirect_uri(request)
+    callback_origin = redirect_uri.removesuffix("/api/auth/google/callback")
     # Linking requires an explicit, password step-up'd token from
     # /google/link/start (carried through the localhost bounce as `link`). We no
     # longer auto-mint a link-intent from the bare session -- a live session
@@ -766,7 +784,7 @@ async def google_login(
         return RedirectResponse(f"{callback_origin}/api/auth/google/login?{urlencode(params)}")
 
     state = secrets.token_urlsafe(24)
-    response = RedirectResponse(google.authorize_url(state))
+    response = RedirectResponse(google.authorize_url(state, redirect_uri))
     # Host-only on the callback host — never COOKIE_DOMAIN here.
     response.set_cookie(
         "g_oauth_state",
@@ -826,8 +844,12 @@ async def google_callback(
     if state != request.cookies.get("g_oauth_state"):
         return _fail("google_state")
 
+    # Derive the redirect URI the same way /google/login did so the token
+    # exchange matches (Google requires the same redirect_uri in both calls).
+    redirect_uri = _oauth_redirect_uri(request)
+
     try:
-        token = await google.exchange_code(code)
+        token = await google.exchange_code(code, redirect_uri)
         userinfo = await google.fetch_userinfo(token["access_token"])
     except Exception:  # noqa: BLE001 -- any provider error -> friendly redirect
         logger.exception("Google OAuth exchange failed")

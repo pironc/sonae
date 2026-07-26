@@ -9,11 +9,11 @@ import {
 interface ToastItem {
   id: number;
   message: string;
-  variant: "error" | "success";
+  variant: "error" | "success" | "notice";
 }
 
 interface ToastContextValue {
-  toast: (message: string, variant?: "error" | "success") => void;
+  toast: (message: string, variant?: "error" | "success" | "notice") => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -23,9 +23,9 @@ let _nextId = 0;
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const toast = useCallback((message: string, variant: "error" | "success" = "error") => {
+  const toast = useCallback((message: string, variant: "error" | "success" | "notice" = "error") => {
     const id = ++_nextId;
-    setToasts((prev) => [...prev, { id, message, variant }]);
+    setToasts((prev) => [{ id, message, variant }, ...prev]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4500);
