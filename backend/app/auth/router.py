@@ -150,10 +150,11 @@ class GoogleUnlinkRequest(BaseModel):
 
 async def _user_out(db: AsyncSession, user: User) -> UserOut:
     admin_emails = get_settings().admin_email_set
+    google_linked, has_password = await service.user_auth_status(db, user.id)
     return UserOut.from_user(
         user,
-        google_linked=await service.user_has_google(db, user.id),
-        has_password=await service.user_has_password(db, user.id),
+        google_linked=google_linked,
+        has_password=has_password,
         is_admin=bool(admin_emails) and user.email.lower() in admin_emails,
     )
 

@@ -166,6 +166,23 @@ async def user_has_google(db: AsyncSession, user_id: uuid.UUID) -> bool:
     return result.scalar_one_or_none() is not None
 
 
+async def user_auth_status(db: AsyncSession, user_id: uuid.UUID) -> tuple[bool, bool]:
+    """Single-query check: (google_linked, has_password)."""
+    result = await db.execute(
+        select(AuthIdentity.provider, AuthIdentity.password_hash).where(
+            AuthIdentity.user_id == user_id
+        )
+    )
+    has_google = False
+    has_password = False
+    for provider, pw_hash in result.all():
+        if provider == AuthProvider.google:
+            has_google = True
+        elif provider == AuthProvider.password and pw_hash:
+            has_password = True
+    return has_google, has_password
+
+
 async def user_has_password(db: AsyncSession, user_id: uuid.UUID) -> bool:
     identity = await get_password_identity(db, user_id)
     return identity is not None and bool(identity.password_hash)
