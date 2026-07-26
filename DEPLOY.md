@@ -7,7 +7,7 @@ Sonae runs on three managed platforms — zero VPS to maintain. Push to `master`
 | Layer | Platform | What it does | Monthly cost |
 |---|---|---|---|
 | **Frontend** | [Vercel](https://vercel.com) | Static SPA + rewrites `/api/*` → Fly.io. Global CDN, auto-deploys on Git push. | **$0** (100 GB bandwidth, 6000 build minutes) |
-| **Backend** | [Fly.io](https://fly.io) | FastAPI container (256 MB, Paris region). Deployed via GitHub Actions on push. | **$0 trial** → **~$1.94** after (256 MB, 1 shared CPU) |
+| **Backend** | [Fly.io](https://fly.io) | FastAPI container (256 MB, Tokyo region). Deployed via GitHub Actions on push. | **$0 trial** → **~$1.94** after (256 MB, 1 shared CPU) |
 | **Database** | [Supabase](https://supabase.com) | Managed Postgres. Automatic daily backups, point-in-time recovery. | **$0** (500 MB, 2 projects) |
 | **Maps** | [MapTiler](https://maptiler.com) | Outdoor v2 basemap tiles. | **$0** (100k tile requests/month) |
 | **Routing** | [Valhalla](https://valhalla.openstreetmap.de) | Free public routing instance (FOSSGIS). | **$0** (fair-use limit: 1 req/s per user) |
@@ -38,7 +38,7 @@ Browser → Vercel (sonae.io / app.sonae.io, global CDN)
 ### 1. Supabase
 
 1. Go to [supabase.com](https://supabase.com) → sign in with GitHub
-2. New project: name `sonae`, region **Frankfurt**, generate a password
+2. New project: name `sonae`, region closest to your users (e.g. Seoul), generate a password
 3. Settings → Database → Connection string → **URI** tab → copy it
 4. Looks like: `postgresql://postgres:[PASSWORD]@db.xxxxxx.supabase.co:5432/postgres`
 

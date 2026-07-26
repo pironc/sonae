@@ -172,7 +172,7 @@ Full deployment guide (Vercel, Fly.io, Supabase, pricing, custom domains): **[DE
 Sonae runs on three managed platforms — **Vercel** (frontend), **Fly.io** (backend), and **Supabase** (Postgres). Push to `master` and both deploy automatically in under two minutes.
 
 - **Vercel** — `frontend/vercel.json` rewrites `/api/*` → Fly.io backend. Auto-deploys on Git push. Env vars: `VITE_MAPTILER_API_KEY` (MapTiler basemap key).
-- **Fly.io** — `fly.toml` + `backend/Dockerfile`. 256 MB VM, Paris region, auto-deployed via GitHub Actions on push. All runtime config is set via `fly secrets`. Migrations run automatically on container start.
+- **Fly.io** — `fly.toml` + `backend/Dockerfile`. 256 MB VM, Tokyo region, auto-deployed via GitHub Actions on push. All runtime config is set via `fly secrets`. Migrations run automatically on container start.
 - **Supabase** — Managed Postgres. Backend connects via `DATABASE_URL` (set as a Fly.io secret). Automatic daily backups.
 
 See `.env.example` for the full environment variable list. The live app is at **[sonae.io](https://sonae.io)** (landing) and **[app.sonae.io](https://app.sonae.io)** (app).
