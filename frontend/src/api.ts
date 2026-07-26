@@ -237,6 +237,17 @@ export async function apiLogout(): Promise<void> {
   await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
 }
 
+export async function apiUpdateName(displayName: string): Promise<AuthUser> {
+  const response = await fetch("/api/auth/profile", {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ display_name: displayName }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
 export async function apiUpdateUnits(
   unitsPref: "metric" | "imperial",
 ): Promise<AuthUser> {
@@ -275,6 +286,19 @@ export interface EmailChangeResult {
 
 /** Starts an email change: the backend emails a confirmation link to the new
  *  address. The email only changes once that link is opened (apiVerifyEmailChange). */
+/** Start an email change (no password re-auth needed — session cookie suffices).
+ *  Rate-limited to 1 per 10 minutes. Sends a verification link to the new address. */
+export async function apiUpdateEmail(email: string): Promise<EmailChangeResult> {
+  const response = await fetch("/api/auth/email", {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
 export async function apiChangeEmail(
   email: string,
   currentPassword: string,

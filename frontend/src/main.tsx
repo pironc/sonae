@@ -16,6 +16,7 @@ import PublicRoutePage from "./PublicRoutePage";
 import { AuthProvider } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
 import RequireGuest from "./auth/RequireGuest";
+import { ToastProvider } from "./ToastContext";
 import { isAppHost } from "./hosts";
 import "./styles.css";
 
@@ -69,7 +70,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     {isAppHost() ? (
       <AuthProvider>
-        <RouterProvider router={appRouter} />
+        <ToastProvider>
+          <RouterProvider router={appRouter} />
+        </ToastProvider>
       </AuthProvider>
     ) : (
       <BrowserRouter>{landingRoutes}</BrowserRouter>

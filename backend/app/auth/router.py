@@ -94,6 +94,24 @@ class UnitsRequest(BaseModel):
     units_pref: Literal["metric", "imperial"]
 
 
+class UpdateProfileRequest(BaseModel):
+    display_name: str = Field(min_length=1, max_length=120)
+
+
+# ponytail: in-process rate limiter; move to Redis if multi-worker.
+_name_change_log: dict[uuid.UUID, list[float]] = {}
+_NAME_CHANGE_LIMIT = 3
+_NAME_CHANGE_WINDOW_S = 300  # 5 minutes
+
+_email_change_log: dict[uuid.UUID, list[float]] = {}
+_EMAIL_CHANGE_LIMIT = 1
+_EMAIL_CHANGE_WINDOW_S = 600  # 10 minutes
+
+
+class UpdateEmailRequest(BaseModel):
+    email: EmailStr
+
+
 class EmailChangeRequest(BaseModel):
     email: EmailStr
     # Re-auth: the current password must be re-entered to change the email.
@@ -280,6 +298,33 @@ async def update_units(
     return await _user_out(db, user)
 
 
+@router.patch("/profile", response_model=UserOut)
+async def update_profile(
+    payload: UpdateProfileRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    now = time.time()
+    if user.id in _name_change_log:
+        _name_change_log[user.id] = [
+            t for t in _name_change_log[user.id] if now - t < _NAME_CHANGE_WINDOW_S
+        ]
+        if len(_name_change_log[user.id]) >= _NAME_CHANGE_LIMIT:
+            raise HTTPException(status_code=429, detail="too_many_name_changes")
+    else:
+        _name_change_log[user.id] = []
+    _name_change_log[user.id].append(now)
+
+    if user.profile is None:
+        user.profile = Profile(display_name=payload.display_name)
+        db.add(user.profile)
+    else:
+        user.profile.display_name = payload.display_name
+    await db.commit()
+    await db.refresh(user)
+    return await _user_out(db, user)
+
+
 @router.post("/password", response_model=UserOut)
 async def set_password(
     payload: PasswordRequest,
@@ -305,6 +350,50 @@ _EMAIL_CHANGE_STATUS = {
     "password_required": status.HTTP_400_BAD_REQUEST,
     "unchanged": status.HTTP_400_BAD_REQUEST,
 }
+
+
+@router.patch("/email", response_model=EmailChangeResponse)
+async def start_email_change(
+    payload: UpdateEmailRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> EmailChangeResponse:
+    """Start an email change (no password re-auth, session is enough).
+    Rate-limited to 1 per 10 minutes. Sends a verification link."""
+    now = time.time()
+    if user.id in _email_change_log:
+        _email_change_log[user.id] = [
+            t for t in _email_change_log[user.id] if now - t < _EMAIL_CHANGE_WINDOW_S
+        ]
+        if len(_email_change_log[user.id]) >= _EMAIL_CHANGE_LIMIT:
+            raise HTTPException(status_code=429, detail="too_many_email_changes")
+    else:
+        _email_change_log[user.id] = []
+    _email_change_log[user.id].append(now)
+
+    new_email = payload.email.lower().strip()
+    existing = await service.get_user_by_email(db, new_email)
+    if existing and existing.id != user.id:
+        raise HTTPException(status_code=409, detail="email_taken")
+    if new_email == user.email.lower():
+        raise HTTPException(status_code=400, detail="unchanged")
+
+    token = _sign_email_change(str(user.id), new_email)
+    verify_url = f"{_app_url(request)}/verify-email?token={token}"
+    sent = await mailer.send_mail(
+        to=new_email,
+        subject="Confirm your new Sonae email",
+        html=_email_change_html(verify_url, new_email),
+        text=_email_change_text(verify_url, new_email),
+    )
+    await mailer.send_mail(
+        to=user.email,
+        subject="A Sonae email change was requested",
+        html=_email_change_notice_html(new_email),
+        text=_email_change_notice_text(new_email),
+    )
+    return EmailChangeResponse(status="verification_sent", email=new_email, email_sent=sent)
 
 
 @router.post("/email", response_model=EmailChangeResponse)

@@ -4581,7 +4581,6 @@ button:disabled {
 .account-panel {
   background: var(--canvas);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
   padding: 28px 32px 32px;
 }
 .account-panel + .account-panel {
@@ -4669,6 +4668,106 @@ button:disabled {
   word-break: break-word;
 }
 
+/* Editable rows — click anywhere to edit */
+.account-row.is-editable {
+  transition: background 0.15s ease;
+  margin: 0 -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  cursor: pointer;
+}
+.account-row.is-editable:hover {
+  background: var(--surface-soft);
+}
+
+/* Inline group for confirm + cancel — always occupies its space so the input
+   never shifts when toggling edit mode. */
+.account-edit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.account-edit-actions.is-hidden {
+  visibility: hidden;
+  width: 0;
+  overflow: hidden;
+}
+.account-edit-actions .account-row-edit-btn {
+  margin-left: 0;
+}
+
+/* Confirm / cancel icon buttons, visible only during editing */
+.account-row-edit-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+  margin-left: auto;
+}
+.account-row.is-editable .account-row-edit-btn {
+  opacity: 0;
+}
+.account-row.is-editable:hover .account-row-edit-btn,
+.account-row.is-editing .account-row-edit-btn {
+  opacity: 1;
+}
+
+.account-row-edit-btn:hover {
+  color: var(--ink);
+  background: var(--hairline);
+}
+.account-row-edit-btn.is-confirm {
+  color: var(--success);
+}
+.account-row-edit-btn.is-confirm:hover {
+  color: var(--success);
+  background: var(--success-tint, #e6f7ec);
+}
+.account-row-edit-btn.is-cancel {
+  color: var(--danger);
+}
+.account-row-edit-btn.is-cancel:hover {
+  color: var(--danger);
+  background: var(--danger-tint);
+}
+.account-row-edit-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Inline input for editing — sits exactly where the text was */
+.account-name-input {
+  flex: 1;
+  max-width: 260px;
+  padding: 0;
+  border: none;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--ink);
+  background: transparent;
+  outline: none;
+  line-height: 1.2;
+}
+.account-name-input:disabled {
+  opacity: 0.6;
+}
+
+/* Editing state: keep row visibly active */
+.account-row.is-editing,
+.account-row.is-editing:hover {
+  background: var(--surface-soft);
+}
+
 .account-rows-compact .account-row {
   padding: 10px 0;
 }
@@ -4753,6 +4852,10 @@ form.account-card {
 
 .account-hint-tight {
   margin: 0 0 14px;
+}
+
+.account-hint-bottom {
+  margin: 10px 0 0;
 }
 
 .account-units {
@@ -5417,4 +5520,48 @@ a.verify-email-btn {
   margin: 16px 0 0;
   font-size: 13px;
   color: var(--success);
+}
+
+/* --- Toast notifications (bottom-right stack) --- */
+.toast-stack {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  max-width: 360px;
+}
+
+.toast-item {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--danger);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 4px 16px rgba(24, 29, 38, 0.15);
+  animation: toast-in 0.22s ease both;
+}
+.toast-item.success {
+  background: var(--success);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-item {
+    animation: none;
+  }
 }

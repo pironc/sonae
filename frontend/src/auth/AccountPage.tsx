@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { apiGoogleLinkStart, apiUnlinkGoogle } from "../api";
+import { apiGoogleLinkStart, apiUnlinkGoogle, apiUpdateEmail, apiUpdateName } from "../api";
 import ConfirmDialog from "../ConfirmDialog";
 import PasswordConfirmDialog from "../PasswordConfirmDialog";
 import PasswordDialog from "../PasswordDialog";
-import EmailDialog from "../EmailDialog";
 import openCenteredPopup from "./openCenteredPopup";
 import WipeCopy from "../WipeCopy";
 import { SegmentedControl } from "../controls";
 import type { DistanceUnit } from "../types";
 import { useAuth } from "./AuthContext";
+import { useToast } from "../ToastContext";
 
 const UNIT_OPTIONS: { value: DistanceUnit; label: string }[] = [
   { value: "metric", label: "Metric" },
@@ -32,14 +32,22 @@ export default function AccountPage() {
   const { user, logout, refresh, setUnits } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const { toast } = useToast();
 
   const [busy, setBusy] = useState(false);
+  const [nameEditing, setNameEditing] = useState(false);
+  const [nameValue, setNameValue] = useState("");
+  const [nameSaving, setNameSaving] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const [emailEditing, setEmailEditing] = useState(false);
+  const [emailValue, setEmailValue] = useState("");
+  const [emailSaving, setEmailSaving] = useState(false);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [unitsBusy, setUnitsBusy] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
   const passwordUpdatedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [emailOpen, setEmailOpen] = useState(false);
   const [emailLinkSent, setEmailLinkSent] = useState(false);
   const emailLinkSentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
@@ -65,6 +73,91 @@ export default function AccountPage() {
       setUnitsBusy(false);
     }
   }
+
+  function startEditName() {
+    setNameValue(user?.display_name || "");
+    setNameEditing(true);
+  }
+
+  async function saveName() {
+    const trimmed = nameValue.trim();
+    if (!trimmed || trimmed === (user?.display_name || "")) {
+      setNameEditing(false);
+      return;
+    }
+    setNameSaving(true);
+    try {
+      await apiUpdateName(trimmed);
+      await refresh();
+      setNameEditing(false);
+      toast("Name updated", "success");
+    } catch (err: unknown) {
+      const code =
+        err instanceof Error && "code" in err ? (err as { code: string }).code : "";
+      if (code === "too_many_name_changes") {
+        setNameEditing(false);
+        toast("You're doing that too fast — please retry later.");
+      } else {
+        toast("Couldn't update name. Please try again.");
+      }
+    } finally {
+      setNameSaving(false);
+    }
+  }
+
+  function onNameKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Enter") saveName();
+    if (e.key === "Escape") setNameEditing(false);
+  }
+
+  function startEditEmail() {
+    setEmailValue(user?.email || "");
+    setEmailEditing(true);
+  }
+
+  async function saveEmail() {
+    const trimmed = emailValue.trim();
+    if (!trimmed || trimmed === (user?.email || "")) {
+      setEmailEditing(false);
+      return;
+    }
+    setEmailSaving(true);
+    try {
+      const result = await apiUpdateEmail(trimmed);
+      setEmailEditing(false);
+      setEmailLinkSent(true);
+      if (emailLinkSentTimer.current) clearTimeout(emailLinkSentTimer.current);
+      emailLinkSentTimer.current = setTimeout(() => {
+        setEmailLinkSent(false);
+        emailLinkSentTimer.current = null;
+      }, ROW_FLASH_MS);
+      if (result.email_sent) toast("Verification link sent", "success");
+    } catch (err: unknown) {
+      const code =
+        err instanceof Error && "code" in err ? (err as { code: string }).code : "";
+      if (code === "too_many_email_changes") {
+        setEmailEditing(false);
+        toast("You're doing that too fast — please retry later.");
+      } else {
+        toast("Couldn't update email. Please try again.");
+      }
+    } finally {
+      setEmailSaving(false);
+    }
+  }
+
+  function onEmailKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Enter") saveEmail();
+    if (e.key === "Escape") setEmailEditing(false);
+  }
+
+  useEffect(() => {
+    if (emailEditing && emailInputRef.current) emailInputRef.current.focus();
+  }, [emailEditing]);
+
+  useEffect(() => {
+    if (nameEditing && nameInputRef.current) nameInputRef.current.focus();
+  }, [nameEditing]);
 
   useEffect(() => {
     void refresh();
@@ -117,23 +210,6 @@ export default function AccountPage() {
     passwordUpdatedTimer.current = setTimeout(() => {
       setPasswordUpdated(false);
       passwordUpdatedTimer.current = null;
-    }, ROW_FLASH_MS);
-  }
-
-  function openEmailDialog() {
-    if (googleLinked) return;
-    setBanner(null);
-    setEmailLinkSent(false);
-    if (emailLinkSentTimer.current) clearTimeout(emailLinkSentTimer.current);
-    setEmailOpen(true);
-  }
-
-  function onEmailLinkSent(_pendingEmail: string, _emailSent: boolean) {
-    setEmailLinkSent(true);
-    if (emailLinkSentTimer.current) clearTimeout(emailLinkSentTimer.current);
-    emailLinkSentTimer.current = setTimeout(() => {
-      setEmailLinkSent(false);
-      emailLinkSentTimer.current = null;
     }, ROW_FLASH_MS);
   }
 
@@ -208,55 +284,104 @@ export default function AccountPage() {
             </div>
 
             <dl className="account-rows">
-              <div className="account-row">
+              <div
+                className={`account-row account-row-action is-editable${nameEditing ? " is-editing" : ""}`}
+                onClick={() => { if (!nameEditing) startEditName(); }}
+              >
                 <dt>Name</dt>
-                <dd>{user?.display_name || "—"}</dd>
+                <dd className="account-row-value">
+                  {nameEditing ? (
+                    <input
+                      ref={nameInputRef}
+                      className="account-name-input"
+                      type="text"
+                      value={nameValue}
+                      onChange={(e) => setNameValue(e.target.value)}
+                      onKeyDown={onNameKeyDown}
+                      disabled={nameSaving}
+                      maxLength={120}
+                      autoComplete="off"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  ) : (
+                    <span className="account-row-status">
+                      {user?.display_name || "—"}
+                    </span>
+                  )}
+                  {nameEditing ? (
+                    <span className="account-edit-actions">
+                      <button
+                        type="button"
+                        className="account-row-edit-btn is-confirm"
+                        onClick={saveName}
+                        disabled={nameSaving}
+                        aria-label="Save name"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                          <path d="M2 7.5L5.5 11L12 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="account-row-edit-btn is-cancel"
+                        onClick={() => setNameEditing(false)}
+                        disabled={nameSaving}
+                        aria-label="Cancel"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                          <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="account-row-edit-btn" aria-hidden="true">
+                      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                        <path d="M1 9.5v2.5h2.5l7.37-7.37a1.77 1.77 0 00-2.5-2.5L1 9.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                  )}
+                </dd>
               </div>
-              <div className="account-row">
-                <dt>Email</dt>
-                <dd>{user?.email || "—"}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="account-panel">
-            <h2 className="account-card-title">Units</h2>
-            <p className="account-hint account-hint-tight">
-              Distance and elevation across the map, My Routes, and route pages.
-            </p>
-            <div className={`account-units${unitsBusy ? " is-busy" : ""}`}>
-              <SegmentedControl
-                options={UNIT_OPTIONS}
-                value={unitsPref}
-                onChange={onUnitsChange}
-              />
-            </div>
-          </section>
-
-          <section className="account-panel">
-            <h2 className="account-card-title">Sign-in</h2>
-            <dl className="account-rows account-rows-compact">
               <div
                 className={
-                  googleLinked ? "account-row account-row-action is-locked" : "account-row account-row-action"
+                  googleLinked
+                    ? "account-row is-locked"
+                    : `account-row is-editable${emailEditing ? " is-editing" : ""}`
                 }
+                onClick={() => {
+                  if (!googleLinked && !emailEditing) startEditEmail();
+                }}
               >
                 <dt>Email</dt>
                 <dd className="account-row-value">
-                  <span
-                    className={
-                      emailLinkSent ? "account-row-status is-success" : "account-row-status"
-                    }
-                    aria-live="polite"
-                  >
-                    <WipeCopy
-                      morphKey={emailLinkSent ? "sent" : user?.email || "—"}
-                      animateInitial={false}
-                      as="span"
+                  {emailEditing ? (
+                    <input
+                      ref={emailInputRef}
+                      className="account-name-input"
+                      type="email"
+                      value={emailValue}
+                      onChange={(e) => setEmailValue(e.target.value)}
+                      onKeyDown={onEmailKeyDown}
+                      disabled={emailSaving}
+                      autoComplete="off"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  ) : (
+                    <span
+                      className={
+                        emailLinkSent ? "account-row-status is-success" : "account-row-status"
+                      }
+                      aria-live="polite"
                     >
-                      {emailLinkSent ? "Link sent" : user?.email || "—"}
-                    </WipeCopy>
-                  </span>
+                      <WipeCopy
+                        morphKey={emailLinkSent ? "sent" : user?.email || "—"}
+                        animateInitial={false}
+                        as="span"
+                      >
+                        {emailLinkSent ? "Link sent" : user?.email || "—"}
+                      </WipeCopy>
+                    </span>
+                  )}
                   {googleLinked ? (
                     <span
                       className="account-inline-btn is-disabled account-lock"
@@ -269,18 +394,44 @@ export default function AccountPage() {
                         Your email is managed by Google. Unlink Google below to change it.
                       </span>
                     </span>
+                  ) : emailEditing ? (
+                    <span className="account-edit-actions">
+                      <button
+                        type="button"
+                        className="account-row-edit-btn is-confirm"
+                        onClick={saveEmail}
+                        disabled={emailSaving}
+                        aria-label="Save email"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                          <path d="M2 7.5L5.5 11L12 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="account-row-edit-btn is-cancel"
+                        onClick={() => setEmailEditing(false)}
+                        disabled={emailSaving}
+                        aria-label="Cancel"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                          <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </span>
                   ) : (
-                    <button
-                      type="button"
-                      className="account-inline-btn"
-                      onClick={openEmailDialog}
-                    >
-                      Edit
-                    </button>
+                    <span className="account-row-edit-btn" aria-hidden="true">
+                      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                        <path d="M1 9.5v2.5h2.5l7.37-7.37a1.77 1.77 0 00-2.5-2.5L1 9.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
                   )}
                 </dd>
               </div>
-              <div className="account-row account-row-action">
+              <div
+                className="account-row account-row-action is-editable"
+                onClick={openPasswordDialog}
+              >
                 <dt>Password</dt>
                 <dd className="account-row-value">
                   <span
@@ -305,22 +456,34 @@ export default function AccountPage() {
                           : "Not set"}
                     </WipeCopy>
                   </span>
-                  <button
-                    type="button"
-                    className="account-inline-btn"
-                    onClick={openPasswordDialog}
-                  >
-                    {hasPassword ? "Edit" : "Set password"}
-                  </button>
+                  <span className="account-row-edit-btn" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                      <path d="M1 9.5v2.5h2.5l7.37-7.37a1.77 1.77 0 00-2.5-2.5L1 9.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
                 </dd>
               </div>
+              {!hasPassword && googleLinked ? (
+                <p className="account-hint account-hint-bottom">
+                  You signed in with Google. Add a password to sign in with email, or to unlink
+                  Google later.
+                </p>
+              ) : null}
             </dl>
-            {!hasPassword && googleLinked ? (
-              <p className="account-hint">
-                You signed in with Google. Add a password to sign in with email, or to unlink
-                Google later.
-              </p>
-            ) : null}
+          </section>
+
+          <section className="account-panel">
+            <h2 className="account-card-title">Units</h2>
+            <p className="account-hint account-hint-tight">
+              Distance and elevation across the map, My Routes, and route pages.
+            </p>
+            <div className={`account-units${unitsBusy ? " is-busy" : ""}`}>
+              <SegmentedControl
+                options={UNIT_OPTIONS}
+                value={unitsPref}
+                onChange={onUnitsChange}
+              />
+            </div>
           </section>
 
           <section className="account-panel">
@@ -439,12 +602,6 @@ export default function AccountPage() {
         onSaved={onPasswordSaved}
       />
 
-      <EmailDialog
-        open={emailOpen}
-        currentEmail={user?.email || ""}
-        onClose={() => setEmailOpen(false)}
-        onSent={onEmailLinkSent}
-      />
     </div>
   );
 }
