@@ -73,9 +73,7 @@ services:
     mem_limit: 256m
 
   backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    image: ghcr.io/pironc/sonae-backend:latest
     depends_on:
       ollama-init:
         condition: service_completed_successfully
@@ -143,10 +141,7 @@ services:
     mem_limit: 256m
 
   frontend:
-    build:
-      context: ./frontend
-      args:
-        VITE_MAPTILER_API_KEY: ${MAPTILER_API_KEY:-}
+    image: ghcr.io/pironc/sonae-frontend:latest
     depends_on:
       - backend
     ports:

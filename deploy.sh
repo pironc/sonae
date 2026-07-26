@@ -16,10 +16,11 @@ fi
 echo "Pulling latest..."
 git pull origin "$(git branch --show-current)"
 
-# 3. Rebuild + restart. Any unchanged service starts instantly; only what
-#    changed rebuilds. The proxy picks up nginx/sonae.conf via bind-mount.
-echo "Starting containers..."
-docker compose up -d --build
+# 3. Log in to GHCR (images are built by GitHub Actions, not here).
+echo "Pulling images..."
+echo "$GITHUB_TOKEN" | docker login ghcr.io -u pironc --password-stdin 2>/dev/null || true
+docker compose pull
+docker compose up -d
 
 # 4. DB migrations (no-op if already at head).
 echo "Running migrations..."
