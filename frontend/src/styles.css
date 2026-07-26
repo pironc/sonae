@@ -4224,6 +4224,12 @@ button:disabled {
   font-weight: 500;
 }
 
+img.auth-avatar {
+  object-fit: cover;
+  background: transparent;
+  text-indent: -9999px;
+}
+
 .auth-screen {
   height: 100%;
   width: 100%;
@@ -4555,6 +4561,7 @@ button:disabled {
 .account-nav-signout {
   color: var(--danger);
   font-weight: 400;
+  border-radius: var(--radius-lg);
 }
 
 .account-nav-signout:hover {
@@ -4581,6 +4588,7 @@ button:disabled {
 .account-panel {
   background: var(--canvas);
   border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   padding: 28px 32px 32px;
 }
 .account-panel + .account-panel {
@@ -4616,10 +4624,61 @@ button:disabled {
   margin-bottom: 8px;
 }
 
+.account-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.account-signout-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.account-signout-btn:hover {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--danger-tint);
+}
+
 .account-avatar-block {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 28px;
+}
+
+.account-avatar-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  border-radius: 50%;
+}
+.account-avatar-btn:hover:not(:disabled) .account-avatar-lg {
+  filter: brightness(0.9);
+  transition: filter 0.15s ease;
+}
+.account-avatar-btn .account-avatar-lg {
+  transition: filter 0.15s ease;
+}
+.account-avatar-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .account-avatar-lg {
@@ -4634,6 +4693,33 @@ button:disabled {
   color: var(--on-primary);
   font-size: 32px;
   font-weight: 500;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+img.account-avatar-lg {
+  object-fit: cover;
+  background: transparent;
+  border-color: var(--hairline);
+  text-indent: -9999px;
+}
+
+.account-avatar-remove {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.account-avatar-remove:hover {
+  color: var(--danger);
+  text-decoration: underline;
+}
+
+.account-avatar-input {
+  display: none;
 }
 
 .account-rows {
@@ -5004,6 +5090,7 @@ a.verify-email-btn {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  position: relative;
 }
 
 .account-connection-main {
@@ -5020,12 +5107,6 @@ a.verify-email-btn {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--hairline);
-  background: var(--canvas);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
 }
 
 .account-connection-name {
@@ -5048,6 +5129,7 @@ a.verify-email-btn {
   color: var(--link);
   font-size: 13px;
   font-family: inherit;
+  position: relative;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -5061,6 +5143,31 @@ a.verify-email-btn {
   color: var(--faint);
   cursor: not-allowed;
   text-decoration: none;
+}
+
+.account-connection-action:disabled::after {
+  content: attr(title);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  background: #181d26;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+
+.account-connection-action:disabled:hover::after {
+  opacity: 1;
+  visibility: visible;
 }
 
 /* Static (non-animated) error on the account page after a failed Google link. */
@@ -5178,11 +5285,17 @@ a.verify-email-btn {
   margin: 0;
   background: rgba(24, 29, 38, 0.28);
   cursor: pointer;
-  /* Never animate and never inherit `button:disabled { opacity: 0.4 }`.
+  animation: backdrop-in 0.22s ease both;
+  /* Never inherit `button:disabled { opacity: 0.4 }`.
      Password/Confirm dialogs set busy during the API check; EmailDialog's first
      client-side checks don't — so disabling the backdrop under busy made the
      gray blink only on "Current password is incorrect". Keep opacity at 1. */
   opacity: 1;
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 .confirm-backdrop:disabled {
@@ -5287,14 +5400,8 @@ a.verify-email-btn {
 }
 
 @keyframes confirm-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5517,9 +5624,7 @@ a.verify-email-btn {
   line-height: 1.4;
   box-shadow: 0 4px 16px rgba(24, 29, 38, 0.15);
   animation: toast-in 0.22s ease both;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 320px;
 }
 .toast-item.error {
   background: var(--danger);

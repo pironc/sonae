@@ -12,7 +12,7 @@ Mountain route planner: drawn/auto-routed paths → altitude-adjusted weather �
 ## 2. Essential Commands
 
 - **Local dev (prefer):** `./dev.sh` — bind-mount + reload (`docker-compose.dev.yml`). Frontend at `http://localhost:8080`, backend at `:8000`, DB at `:5432`. Google OAuth redirect URI is auto-derived (no config needed; register `http://localhost:8080/api/auth/google/callback` in Google Cloud Console).
-- **Prod-style local:** `./deploy.sh` / `docker compose up --build` — baked images, nginx proxy. Keep `COOKIE_DOMAIN` and cert paths commented out.
+- **Prod-style local:** `docker compose up --build` — baked images, nginx proxy. Keep `COOKIE_DOMAIN` and cert paths commented out.
 - **Backend local (no Docker):** `cd backend && source .venv/bin/activate && uvicorn app.main:app --reload` (port 8000). Frontend: `cd frontend && npm run dev` (5173, proxies `/api`).
 - **TypeScript:** `cd frontend && npm run build` (`tsc -b && vite build` — **only** typecheck; no separate lint/test scripts).
 - **Python:** `cd backend && source .venv/bin/activate && ruff check app/`.

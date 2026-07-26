@@ -17,10 +17,12 @@ import time
 import uuid
 from urllib.parse import urlencode, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.orm import undefer
 from typing import Literal
 
 from app.auth import google, mailer, service
@@ -49,6 +51,8 @@ class UserOut(BaseModel):
     email: str
     display_name: str | None = None
     units_pref: Literal["metric", "imperial"] = "metric"
+    avatar_color: str | None = None
+    has_avatar: bool = False
     google_linked: bool = False
     has_password: bool = False
     google_oauth_enabled: bool = False
@@ -65,6 +69,8 @@ class UserOut(BaseModel):
         is_admin: bool = False,
     ) -> "UserOut":
         display = user.profile.display_name if user.profile else None
+        color = user.profile.avatar_color if user.profile else None
+        has_av = bool(user.profile.avatar_content_type) if user.profile else False
         units = user.profile.units_pref if user.profile else "metric"
         if units not in ("metric", "imperial"):
             units = "metric"
@@ -72,6 +78,8 @@ class UserOut(BaseModel):
             id=str(user.id),
             email=user.email,
             display_name=display,
+            avatar_color=color,
+            has_avatar=has_av,
             units_pref=units,  # type: ignore[arg-type]
             google_linked=google_linked,
             has_password=has_password,
@@ -151,6 +159,10 @@ class GoogleUnlinkRequest(BaseModel):
 async def _user_out(db: AsyncSession, user: User) -> UserOut:
     admin_emails = get_settings().admin_email_set
     google_linked, has_password = await service.user_auth_status(db, user.id)
+    # Lazy backfill: existing users get their avatar color on first /me.
+    if user.profile and not user.profile.avatar_color:
+        user.profile.avatar_color = service._avatar_color(user.email)
+        await db.flush()
     return UserOut.from_user(
         user,
         google_linked=google_linked,
@@ -863,6 +875,19 @@ async def google_callback(
         return _fail("google_email")
 
     subject = userinfo["sub"]
+    picture_url = userinfo.get("picture") or None
+    # Download Google's picture once — don't hotlink their CDN forever.
+    avatar_bytes: bytes | None = None
+    avatar_ct: str | None = None
+    if picture_url:
+        try:
+            async with httpx.AsyncClient(timeout=10) as pic_client:
+                r = await pic_client.get(picture_url)
+                if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+                    avatar_bytes = r.content
+                    avatar_ct = r.headers["content-type"]
+        except Exception:
+            pass  # soft-fail; profile falls back to colored initial
     existing_session = request.cookies.get(settings.session_cookie_name)
     link_cookie = request.cookies.get("g_oauth_link")
 
@@ -882,7 +907,10 @@ async def google_callback(
         if link_user is None:
             return _fail("link_expired")
         try:
-            await service.link_google_to_user(db, link_user, subject, email)
+            await service.link_google_to_user(
+                db, link_user, subject, email,
+                avatar_data=avatar_bytes, avatar_content_type=avatar_ct,
+            )
         except service.GoogleLinkError as exc:
             return _fail(exc.code)
         # Keep the caller signed in: reuse their session if it's the same user,
@@ -896,7 +924,10 @@ async def google_callback(
             )
     else:
         # SIGN-IN path (Google verified the email; upsert links same-email).
-        user = await service.upsert_google_user(db, subject, email, userinfo.get("name"))
+        user = await service.upsert_google_user(
+            db, subject, email, userinfo.get("name"),
+            avatar_data=avatar_bytes, avatar_content_type=avatar_ct,
+        )
         session_token, _ = await service.create_session(
             db, user.id, request.headers.get("user-agent"), _client_ip(request)
         )
@@ -930,3 +961,67 @@ async def google_finish(request: Request, ticket: str | None = None) -> Redirect
     response = RedirectResponse(_oauth_success_url(return_to))
     _set_session_cookie(response, session_token, request)
     return response
+
+
+# ── Avatar ────────────────────────────────────────────────────────────────
+
+
+@router.get("/avatar")
+async def get_avatar(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Response:
+    """Serve the uploaded avatar image bytes (not Google's URL). 404 if none."""
+    from sqlalchemy import select as _sel
+    result = await db.execute(
+        _sel(Profile)
+        .options(undefer(Profile.avatar_data))
+        .where(Profile.user_id == user.id)
+    )
+    profile = result.scalar_one_or_none()
+    if not profile or not profile.avatar_data or not profile.avatar_content_type:
+        raise HTTPException(status_code=404, detail="no_avatar")
+    return Response(
+        content=bytes(profile.avatar_data),
+        media_type=profile.avatar_content_type,
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.put("/avatar")
+async def upload_avatar(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    """Upload a profile picture (max 2 MB). Replaces any existing one."""
+    if not user.profile:
+        user.profile = Profile(display_name=service.generate_display_name())
+        db.add(user.profile)
+    data = await file.read()
+    if len(data) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="avatar_too_large")
+    content_type = file.content_type or "image/jpeg"
+    if content_type not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+        content_type = "image/jpeg"
+    user.profile.avatar_data = data
+    user.profile.avatar_content_type = content_type
+    flag_modified(user.profile, "avatar_data")
+    await db.commit()
+    await db.refresh(user)
+    return await _user_out(db, user)
+
+
+@router.delete("/avatar")
+async def delete_avatar(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    """Remove the uploaded avatar (Google picture is unaffected)."""
+    if user.profile and user.profile.avatar_content_type is not None:
+        user.profile.avatar_data = None
+        user.profile.avatar_content_type = None
+        flag_modified(user.profile, "avatar_data")
+        await db.commit()
+        await db.refresh(user)
+    return await _user_out(db, user)

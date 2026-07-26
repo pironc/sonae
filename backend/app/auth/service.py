@@ -36,6 +36,15 @@ _NAME_ANIMALS = [
 ]
 
 
+def _avatar_color(seed: str) -> str:
+    """Deterministic pastel hue from a string, stored once on the profile."""
+    h = 0
+    for ch in seed:
+        h = ord(ch) + ((h << 5) - h)
+    hue = abs(h) % 360
+    return f"hsl({hue} 45% 65%)"
+
+
 def generate_display_name() -> str:
     """A friendly default handle (e.g. "AlpineMarmot482") for users who sign up
     without choosing a name -- they can change it later on the account page."""
@@ -73,7 +82,10 @@ async def create_user_with_password(
 ) -> User:
     email = normalize_email(email)
     user = User(email=email)
-    user.profile = Profile(display_name=display_name or generate_display_name())
+    user.profile = Profile(
+        display_name=display_name or generate_display_name(),
+        avatar_color=_avatar_color(email),
+    )
     user.identities = [
         AuthIdentity(
             provider=AuthProvider.password,
@@ -324,6 +336,9 @@ async def link_google_to_user(
     user: User,
     subject: str,
     email: str,
+    *,
+    avatar_data: bytes | None = None,
+    avatar_content_type: str | None = None,
 ) -> User:
     """Attach a Google identity to the currently signed-in account.
 
@@ -355,6 +370,10 @@ async def link_google_to_user(
             identity_pw.email = email
             identity_pw.provider_subject = email
             identity_pw.email_verified = True
+
+    if avatar_data and user.profile and not user.profile.avatar_data:
+        user.profile.avatar_data = avatar_data
+        user.profile.avatar_content_type = avatar_content_type
 
     db.add(
         AuthIdentity(
@@ -395,26 +414,42 @@ async def unlink_google_from_user(
 
 
 async def upsert_google_user(
-    db: AsyncSession, subject: str, email: str, name: str | None = None
+    db: AsyncSession, subject: str, email: str, name: str | None = None,
+    *,
+    avatar_data: bytes | None = None,
+    avatar_content_type: str | None = None,
 ) -> User:
     """Resolve a Google login to a user -- the account-linking path.
 
     If we've seen this Google `sub` before, return its user. Otherwise link the
     Google identity to an existing account with the same email (the caller must
     have confirmed the Google email is verified), or create a new user.
+    Google's profile picture is downloaded once and stored as avatar_data.
     """
     email = normalize_email(email)
 
     identity = await get_google_identity(db, subject)
     if identity is not None:
-        return await get_user_by_id(db, identity.user_id)
+        user = await get_user_by_id(db, identity.user_id)
+        if avatar_data and user and user.profile and not user.profile.avatar_data:
+            user.profile.avatar_data = avatar_data
+            user.profile.avatar_content_type = avatar_content_type
+        return user
 
     user = await get_user_by_email(db, email)
     if user is None:
         user = User(email=email)
-        user.profile = Profile(display_name=name or generate_display_name())
+        user.profile = Profile(
+            display_name=name or generate_display_name(),
+            avatar_data=avatar_data,
+            avatar_content_type=avatar_content_type,
+            avatar_color=_avatar_color(email),
+        )
         db.add(user)
         await db.flush()
+    elif avatar_data and user.profile and not user.profile.avatar_data:
+        user.profile.avatar_data = avatar_data
+        user.profile.avatar_content_type = avatar_content_type
 
     db.add(
         AuthIdentity(

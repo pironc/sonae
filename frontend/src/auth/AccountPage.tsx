@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { apiGoogleLinkStart, apiUnlinkGoogle, apiUpdateName } from "../api";
+import type { AuthUser } from "../api";
+import {
+  apiDeleteAvatar,
+  apiGoogleLinkStart,
+  apiUnlinkGoogle,
+  apiUpdateName,
+  apiUploadAvatar,
+} from "../api";
 import EmailDialog from "../EmailDialog";
 import ConfirmDialog from "../ConfirmDialog";
 import PasswordConfirmDialog from "../PasswordConfirmDialog";
@@ -29,8 +36,19 @@ const LINK_ERRORS: Record<string, string> = {
 /** How long the Password-row "Updated" / Email-row "Link sent" flash stays. */
 const ROW_FLASH_MS = 2000;
 
+function avatarSrc(user: AuthUser | null): string | null {
+  if (!user) return null;
+  if (user.has_avatar) return "/api/auth/avatar";
+  return null;
+}
+
+function avatarInitial(user: AuthUser | null): string {
+  if (!user) return "?";
+  return (user.display_name || user.email || "?").trim().charAt(0).toUpperCase();
+}
+
 export default function AccountPage() {
-  const { user, logout, refresh, setUnits } = useAuth();
+  const { user, loading, logout, refresh, setUnits } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { toast } = useToast();
@@ -49,14 +67,64 @@ export default function AccountPage() {
   const [emailLinkSent, setEmailLinkSent] = useState(false);
   const emailLinkSentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
-  // Google link/unlink step-up dialogs (each re-collects the password).
+  const [googleConnectTick, setGoogleConnectTick] = useState(0);
   const [linkOpen, setLinkOpen] = useState(false);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
 
+  // Avatar
+  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
+  const [avatarDeleteOpen, setAvatarDeleteOpen] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const hasAvatar = user ? !!user.has_avatar : false;
   const hasPassword = Boolean(user?.has_password);
   const googleLinked = Boolean(user?.google_linked);
   const unitsPref: DistanceUnit =
     user?.units_pref === "imperial" ? "imperial" : "metric";
+
+  function onAvatarClick() {
+    if (avatarBusy) return;
+    if (hasAvatar) {
+      setAvatarDialogOpen(true);
+    } else {
+      fileInputRef.current?.click();
+    }
+  }
+
+  async function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast("Image too large — max 2 MB.");
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      await apiUploadAvatar(file);
+      await refresh();
+    } catch {
+      toast("Couldn't upload picture. Please try again.");
+    } finally {
+      setAvatarBusy(false);
+      // Reset so picking the same file re-fires onChange.
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function onAvatarDelete() {
+    setAvatarBusy(true);
+    setAvatarDeleteOpen(false);
+    try {
+      await apiDeleteAvatar();
+      await refresh();
+      setAvatarDialogOpen(false);
+    } catch {
+      toast("Couldn't remove picture. Please try again.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
 
   async function onUnitsChange(next: DistanceUnit) {
     if (next === unitsPref || unitsBusy) return;
@@ -94,7 +162,7 @@ export default function AccountPage() {
         err instanceof Error && "code" in err ? (err as { code: string }).code : "";
       if (code === "too_many_name_changes") {
         setNameEditing(false);
-        toast("You're doing that too fast — please retry later.");
+        toast("Too fast — please try again in a bit...");
       } else {
         toast("Couldn't update name. Please try again.");
       }
@@ -204,9 +272,6 @@ export default function AccountPage() {
   }
 
   async function onLinkConfirm(password: string) {
-    // Verify the password *before* opening any OAuth window — a wrong password
-    // must only show the dialog error, not flash a popup / start Google.
-    // window.open after await can be blocked; fall back to a full-page redirect.
     const { token } = await apiGoogleLinkStart(password);
     const returnTo = `${window.location.origin}/oauth/callback`;
     const url = `${window.location.origin}/api/auth/google/login?return_to=${encodeURIComponent(
@@ -218,22 +283,38 @@ export default function AccountPage() {
     }
   }
 
-  // Result of the Google-link popup (posted by /oauth/callback on this origin).
   useEffect(() => {
+    let pendingOk = false;
+
     function onMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
       const data = event.data as { type?: string; ok?: boolean; error?: string } | null;
       if (!data || data.type !== "sonae-oauth-link") return;
       if (data.ok) {
         setBanner(null);
-        void refresh();
+        pendingOk = true;
       } else {
         setBanner(LINK_ERRORS[data.error ?? ""] ?? "Couldn't link Google. Please try again.");
       }
     }
+
+    function onFocus() {
+      if (!pendingOk) return;
+      pendingOk = false;
+      void refresh();
+      setGoogleConnectTick((t) => t + 1);
+    }
+
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [refresh]);
+
+  const src = avatarSrc(user);
+  const initial = avatarInitial(user);
 
   return (
     <div className="account-page">
@@ -246,12 +327,67 @@ export default function AccountPage() {
           ) : null}
 
           <section className="account-panel">
-            <h1 className="account-heading">Account</h1>
+            <div className="account-header-row">
+              <h1 className="account-heading">Account</h1>
+              <button
+                type="button"
+                className="account-signout-btn"
+                onClick={() => setConfirmSignOut(true)}
+                disabled={busy}
+                title="Sign out"
+              >
+                <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path
+                    d="M7 1H3a2 2 0 00-2 2v12a2 2 0 002 2h4M11 13l4-4-4-4M15 9H7"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
 
-            <div className="account-avatar-block" aria-hidden="true">
-              <span className="account-avatar-lg">
-                {(user?.display_name || user?.email || "?").trim().charAt(0).toUpperCase()}
-              </span>
+            <div className="account-avatar-block">
+              {loading ? (
+                <span className="account-avatar-lg skeleton-bone" aria-hidden="true" />
+              ) : (
+              <button
+                type="button"
+                className="account-avatar-btn"
+                onClick={onAvatarClick}
+                disabled={avatarBusy}
+                aria-label={hasAvatar ? "Change profile picture" : "Upload profile picture"}
+              >
+                {src ? (
+                  <img className="account-avatar-lg" src={src} alt="" />
+                ) : (
+                  <span
+                    className="account-avatar-lg"
+                    style={{ backgroundColor: user?.avatar_color || undefined }}
+                  >
+                    {initial}
+                  </span>
+                )}
+              </button>
+              )}
+              {hasAvatar ? (
+                <button
+                  type="button"
+                  className="account-avatar-remove"
+                  onClick={() => setAvatarDeleteOpen(true)}
+                  disabled={avatarBusy}
+                >
+                  Remove
+                </button>
+              ) : null}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="account-avatar-input"
+                onChange={onFilePicked}
+              />
             </div>
 
             <dl className="account-rows">
@@ -383,8 +519,7 @@ export default function AccountPage() {
               </div>
               {!hasPassword && googleLinked ? (
                 <p className="account-hint account-hint-bottom">
-                  You signed in with Google. Add a password to sign in with email, or to unlink
-                  Google later.
+                  You signed in with Google. Set a password to sign in with email or unlink.
                 </p>
               ) : null}
             </dl>
@@ -409,13 +544,18 @@ export default function AccountPage() {
             <div className="account-connection">
               <div className="account-connection-main">
                 <span className="account-connection-brand" aria-hidden="true">
-                  G
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                  </svg>
                 </span>
                 <div>
                   <div className="account-connection-name">Google</div>
                   <div className="account-connection-meta">
                     <WipeCopy
-                      morphKey={googleLinked ? "connected" : "prompt"}
+                      morphKey={googleLinked ? `connected-${googleConnectTick}` : "prompt"}
                       animateInitial={false}
                       as="span"
                     >
@@ -458,20 +598,6 @@ export default function AccountPage() {
                 <span className="account-unlinked">Unavailable</span>
               )}
             </div>
-            {googleLinked && !hasPassword ? (
-              <p className="account-hint">Set a password before you can disconnect Google.</p>
-            ) : null}
-          </section>
-
-          <section className="account-panel">
-            <button
-              type="button"
-              className="account-nav-item account-nav-signout"
-              onClick={() => setConfirmSignOut(true)}
-              disabled={busy}
-            >
-              Sign out
-            </button>
           </section>
         </main>
       </div>
@@ -525,6 +651,34 @@ export default function AccountPage() {
         hasPassword={hasPassword}
         onClose={() => setPasswordOpen(false)}
         onSaved={onPasswordSaved}
+      />
+
+      {/* Avatar management dialog */}
+      {avatarDialogOpen ? (
+        <ConfirmDialog
+          open
+          title="Profile picture"
+          body="Upload a new picture from your device."
+          confirmLabel="Upload"
+          busyLabel="Uploading…"
+          busy={avatarBusy}
+          onCancel={() => setAvatarDialogOpen(false)}
+          onConfirm={() => {
+            setAvatarDialogOpen(false);
+            fileInputRef.current?.click();
+          }}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={avatarDeleteOpen}
+        title="Remove picture?"
+        body="Your profile picture will revert to your initial letter."
+        confirmLabel="Remove"
+        busyLabel="Removing…"
+        busy={avatarBusy}
+        onCancel={() => setAvatarDeleteOpen(false)}
+        onConfirm={onAvatarDelete}
       />
 
     </div>

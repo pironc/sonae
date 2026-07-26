@@ -142,8 +142,8 @@ Vercel dashboard: deployment history, request logs, analytics.
 The platforms above are production-only. For local work, Docker Compose is unchanged:
 
 ```bash
-./dev.sh    # hot-reload (recommended)
-./deploy.sh # production-style static build
+./dev.sh                     # hot-reload (recommended)
+docker compose up --build    # production-style static build
 ```
 
 Google OAuth in local dev: the backend auto-detects localhost and derives the redirect URI from your request origin. Just register `http://localhost:8080/api/auth/google/callback` in Google Cloud Console.

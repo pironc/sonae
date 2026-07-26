@@ -191,14 +191,14 @@ cd sonae
 ./dev.sh
 
 # Production-style static build:
-./deploy.sh
+docker compose up --build
 ```
 
 The first run copies `.env.example` → `.env` and stops. Add your [MapTiler API key](https://cloud.maptiler.com/account/keys/) (free), then run again.
 
 Open [http://localhost:8080](http://localhost:8080) once it's up. For Google OAuth in dev, register `http://localhost:8080/api/auth/google/callback` in Google Cloud Console — the backend auto-derives the redirect URI from your request origin.
 
-**Edits are not live in `./deploy.sh` mode** (baked images). Use `./dev.sh` for hot reload — it bind-mounts source and runs uvicorn `--reload` + Vite.
+Use `./dev.sh` for hot reload — it bind-mounts source and runs uvicorn `--reload` + Vite.
 
 ### Environment variables
 

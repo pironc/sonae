@@ -112,6 +112,9 @@ class Profile(Base):
     display_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    avatar_data: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True, nullable=True)
+    avatar_content_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    avatar_color: Mapped[str | None] = mapped_column(String(24), nullable=True)
     units_pref: Mapped[str] = mapped_column(
         String(16), nullable=False, default="metric", server_default="metric"
     )

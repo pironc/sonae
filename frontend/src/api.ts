@@ -169,6 +169,8 @@ export interface AuthUser {
   id: string;
   email: string;
   display_name: string | null;
+  avatar_color: string | null;
+  has_avatar: boolean;
   units_pref?: "metric" | "imperial";
   google_linked?: boolean;
   has_password?: boolean;
@@ -385,6 +387,27 @@ export async function apiAdminWipe(password: string): Promise<AdminWipeResult> {
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiUploadAvatar(file: File): Promise<AuthUser> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch("/api/auth/avatar", {
+    method: "PUT",
+    credentials: "include",
+    body: form,
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiDeleteAvatar(): Promise<AuthUser> {
+  const response = await fetch("/api/auth/avatar", {
+    method: "DELETE",
+    credentials: "include",
   });
   if (!response.ok) throw new AuthError(await detailCode(response), response.status);
   return response.json();
