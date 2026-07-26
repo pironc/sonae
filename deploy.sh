@@ -1,29 +1,38 @@
 #!/usr/bin/env bash
-# One-click deploy: docker compose up --build, with a couple of sanity checks
-# and a friendlier first-run experience than typing the compose command by hand.
+# Production deploy for sonae.io. Safe to run repeatedly — every step is
+# idempotent. Run from the repo root:  bash deploy.sh
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
 
-if ! command -v docker >/dev/null 2>&1; then
-    echo "Docker is required. Install it from https://docs.docker.com/get-docker/" >&2
-    exit 1
+echo "=== Deploy sonae.io ==="
+
+# 1. Free port 80/443 if host nginx is squatting (one-time).
+if systemctl is-active --quiet nginx 2>/dev/null; then
+  echo "Stopping host nginx (Docker proxy takes over 80/443)..."
+  sudo systemctl stop nginx
+  sudo systemctl disable nginx
 fi
 
-compose_cmd=()
-if docker compose version >/dev/null 2>&1; then
-    compose_cmd=(docker compose)
-elif command -v docker-compose >/dev/null 2>&1; then
-    compose_cmd=(docker-compose)
-else
-    echo "Docker Compose is required. Install the Docker Compose plugin or the docker-compose package." >&2
-    exit 1
-fi
+# 2. Latest code.
+echo "Pulling latest..."
+git pull origin main
 
-if [ ! -f .env ]; then
-    cp .env.example .env
-    echo "Created .env from .env.example -- add a MapTiler API key (free at https://cloud.maptiler.com/account/keys/), the only required value, then re-run this script. (Routing defaults to the free public Valhalla instance -- no key needed.)"
-    exit 0
-fi
+# 3. Rebuild + restart. Any unchanged service starts instantly; only what
+#    changed rebuilds. The proxy picks up nginx/sonae.conf via bind-mount.
+echo "Starting containers..."
+docker compose up -d --build
 
-echo "Starting Sonae. First run pulls a local LLM model -- this can take several minutes."
-"${compose_cmd[@]}" -p sonae up --build
+# 4. DB migrations (no-op if already at head).
+echo "Running migrations..."
+docker compose exec -T backend alembic upgrade head || echo "  (backend not ready yet — retry in a moment)"
+
+# 5. Cleanup.
+docker image prune -f
+
+# 6. Quick status.
+echo ""
+echo "=== Done ==="
+docker compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
+echo ""
+echo "Access:  https://sonae.io"
+echo "Logs:    docker compose logs -f proxy"
+echo "Top IPs: bash scripts/monitor-traffic.sh top"
