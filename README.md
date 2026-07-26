@@ -165,6 +165,8 @@ The model is constrained to return a predictable JSON schema that the frontend a
 
 # Getting Started
 
+Full deployment guide (Vercel, Fly.io, Supabase, pricing, custom domains): **[DEPLOY.md](DEPLOY.md)**.
+
 ## Production
 
 Sonae runs on three managed platforms — **Vercel** (frontend), **Fly.io** (backend), and **Supabase** (Postgres). Push to `master` and both deploy automatically in under two minutes.
