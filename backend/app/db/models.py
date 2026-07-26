@@ -296,3 +296,17 @@ class Photo(Base):
     bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     taken_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = _created()
+
+
+class Visitor(Base):
+    """Anonymous visitor tracking: unique IP, first/last request, hit count."""
+
+    __tablename__ = "visitors"
+
+    ip: Mapped[str] = mapped_column(String(64), primary_key=True)
+    country: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    first_seen: Mapped[datetime] = _created()
+    last_seen: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    visit_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")

@@ -1,21 +1,95 @@
+from __future__ import annotations
+
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.auth.router import router as auth_router
 from app.config import get_settings
+from app.db.session import AsyncSessionLocal
 from app.routers.admin import router as admin_router
 from app.routers.routes import router
 from app.routers.saved_routes import router as saved_routes_router
 
 settings = get_settings()
 
+
+class VisitorMiddleware:
+    """Upsert anonymous visitor on every request (IP, country, first/last seen, count)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            ip = self._client_ip(scope)
+            if ip:
+                await self._track(ip)
+        await self.app(scope, receive, send)
+
+    @staticmethod
+    def _client_ip(scope: Scope) -> str | None:
+        for header, value in scope.get("headers", []):
+            if header == b"x-forwarded-for":
+                return value.decode("latin-1").split(",")[0].strip()[:64]
+        client = scope.get("client")
+        if client:
+            return client[0]
+        return None
+
+    @staticmethod
+    async def _resolve_country(ip: str) -> str | None:
+        # Skip private/local IPs — ip-api.com can't resolve them anyway.
+        if ip.startswith(("127.", "10.", "192.168.", "172.16.", "172.17.", "172.18.",
+                          "172.19.", "172.20.", "172.21.", "172.22.", "172.23.",
+                          "172.24.", "172.25.", "172.26.", "172.27.", "172.28.",
+                          "172.29.", "172.30.", "172.31.", "::1", "fc", "fd")):
+            return None
+        try:
+            async with httpx.AsyncClient(timeout=3) as client:
+                r = await client.get(f"http://ip-api.com/json/{ip}?fields=country")
+                if r.status_code == 200:
+                    return (r.json().get("country") or None)
+        except Exception:
+            pass
+        return None
+
+    @staticmethod
+    async def _track(ip: str) -> None:
+        try:
+            async with AsyncSessionLocal() as db:
+                result = await db.execute(
+                    text("SELECT 1 FROM visitors WHERE ip = :ip"), {"ip": ip}
+                )
+                is_new = result.scalar() is None
+                if is_new:
+                    country = await VisitorMiddleware._resolve_country(ip)
+                    await db.execute(
+                        text("INSERT INTO visitors (ip, country) VALUES (:ip, :country)"),
+                        {"ip": ip, "country": country},
+                    )
+                else:
+                    await db.execute(
+                        text(
+                            "UPDATE visitors SET last_seen = now(), "
+                            "visit_count = visit_count + 1 WHERE ip = :ip"
+                        ),
+                        {"ip": ip},
+                    )
+                await db.commit()
+        except Exception:
+            pass  # never let visitor tracking break the request
+
+
 app = FastAPI(title="Sonae", description="Mountain route planner API")
+
+app.add_middleware(VisitorMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    # Cookies (the session) must be allowed to ride cross-origin requests; this
-    # requires an explicit origin list (not "*"), which cors_origins already is.
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
