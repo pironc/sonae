@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,27 +28,32 @@ class VisitorMiddleware:
         if scope["type"] == "http":
             ip = self._client_ip(scope)
             if ip:
-                await self._track(ip)
+                asyncio.create_task(self._track(ip))
         await self.app(scope, receive, send)
 
     @staticmethod
     def _client_ip(scope: Scope) -> str | None:
         for header, value in scope.get("headers", []):
             if header == b"x-forwarded-for":
-                return value.decode("latin-1").split(",")[0].strip()[:64]
+                ip = value.decode("latin-1").split(",")[0].strip()[:64]
+                if VisitorMiddleware._is_private(ip):
+                    return None
+                return ip
         client = scope.get("client")
         if client:
             return client[0]
         return None
 
     @staticmethod
+    def _is_private(ip: str) -> bool:
+        return ip.startswith(("127.", "10.", "192.168.", "172.16.", "172.17.",
+                              "172.18.", "172.19.", "172.20.", "172.21.", "172.22.",
+                              "172.23.", "172.24.", "172.25.", "172.26.", "172.27.",
+                              "172.28.", "172.29.", "172.30.", "172.31.",
+                              "::1", "fc", "fd"))
+
+    @staticmethod
     async def _resolve_country(ip: str) -> str | None:
-        # Skip private/local IPs — ip-api.com can't resolve them anyway.
-        if ip.startswith(("127.", "10.", "192.168.", "172.16.", "172.17.", "172.18.",
-                          "172.19.", "172.20.", "172.21.", "172.22.", "172.23.",
-                          "172.24.", "172.25.", "172.26.", "172.27.", "172.28.",
-                          "172.29.", "172.30.", "172.31.", "::1", "fc", "fd")):
-            return None
         try:
             async with httpx.AsyncClient(timeout=3) as client:
                 r = await client.get(f"http://ip-api.com/json/{ip}?fields=country")
