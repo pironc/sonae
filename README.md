@@ -165,65 +165,38 @@ The model is constrained to return a predictable JSON schema that the frontend a
 
 # Getting Started
 
-## One-click deploy (recommended)
+## Production
 
-The entire stack (frontend, backend, Postgres for accounts/sessions, local LLM) is
-bundled into Docker Compose — no local Python/Node install required. Map tiles and
-routing are hosted services (MapTiler, Valhalla), so there's no OSM extract to
-download or routing graph to build.
+Sonae runs on three managed platforms — **Vercel** (frontend), **Fly.io** (backend), and **Supabase** (Postgres). Push to `master` and both deploy automatically in under two minutes.
 
-**Prerequisites:** [Docker](https://docs.docker.com/get-docker/) with Compose v2 (bundled
-with recent Docker Desktop / Docker Engine).
+- **Vercel** — `frontend/vercel.json` rewrites `/api/*` → Fly.io backend. Auto-deploys on Git push. Env vars: `VITE_MAPTILER_API_KEY` (MapTiler basemap key).
+- **Fly.io** — `fly.toml` + `backend/Dockerfile`. 256 MB VM, Paris region, auto-deployed via GitHub Actions on push. All runtime config is set via `fly secrets`. Migrations run automatically on container start.
+- **Supabase** — Managed Postgres. Backend connects via `DATABASE_URL` (set as a Fly.io secret). Automatic daily backups.
 
-```Bash
-git clone https://sonae.io/ sonae
+See `.env.example` for the full environment variable list. The live app is at **[sonae.io](https://sonae.io)** (landing) and **[app.sonae.io](https://app.sonae.io)** (app).
+
+## Local development
+
+Run the full stack locally with Docker Compose — no Vercel/Fly.io account needed:
+
+**Prerequisites:** [Docker](https://docs.docker.com/get-docker/) with Compose v2.
+
+```bash
+git clone https://github.com/pironc/sonae.git
 cd sonae
+
+# Hot-reload dev mode (preferred for daily work):
+./dev.sh
+
+# Production-style static build:
 ./deploy.sh
 ```
 
-The first run creates `.env` from `.env.example` and stops so you can add a
-[MapTiler API key](https://cloud.maptiler.com/account/keys/) (free, no payment info) —
-that's the only required value. Routing defaults to Valhalla's free public instance (no
-signup) and hazard analysis defaults to a local Ollama model, so everything else already
-has a working default. Run `./deploy.sh` again to start the stack.
+The first run copies `.env.example` → `.env` and stops. Add your [MapTiler API key](https://cloud.maptiler.com/account/keys/) (free), then run again.
 
-Open [http://localhost:8080](http://localhost:8080) once it's up (or
-[http://app.sonae.localhost:8080](http://app.sonae.localhost:8080) with `./dev.sh` when
-using shared cookies / Google OAuth — see `COOKIE_DOMAIN` in `.env.example`). First start
-pulls a local LLM model (a few GB) — that's the only slow step. Subsequent runs reuse the
-cached model and start in seconds.
+Open [http://localhost:8080](http://localhost:8080) once it's up. For Google OAuth in dev, register `http://localhost:8080/api/auth/google/callback` in Google Cloud Console — the backend auto-derives the redirect URI from your request origin.
 
-**Edits are not live in this mode.** `./deploy.sh` bakes the backend and a static
-frontend into images, so code changes only appear after another `--build`. For
-day-to-day work use hot reload instead:
-
-```Bash
-./dev.sh
-# same as: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
-
-That bind-mounts source and runs uvicorn `--reload` + Vite — save a file and the
-containers pick it up. Keep using `./deploy.sh` for the production-style nginx build.
-
-Both the basemap (MapTiler) and routing (Valhalla/ORS) have **global coverage** — you
-can plan a route anywhere on Earth, not just a pre-configured region. The tradeoff is
-that both are third-party services rather than unlimited self-hosted infrastructure
-(self-hosting global routing requires a 64-128GB+ RAM server just for the one-time
-graph build) — though Valhalla's fair-use rate limit (100 calls/sec) is generous enough
-that this rarely matters in practice.
-
-By default, hazard analysis uses [Gemini](https://aistudio.google.com/apikey)
-(`LLM_PROVIDER=gemini`). Set `GEMINI_API_KEY` in `.env`. For a fully local model,
-set `LLM_PROVIDER=ollama` and start Compose with the `ollama` profile
-(`COMPOSE_PROFILES=ollama` or `docker compose --profile ollama up --build`) so the
-bundled Ollama containers run and pull the model. Anthropic and OpenAI work the
-same way as Gemini (API key in `.env`, no Ollama profile).
-
-Equivalent manual command (what `deploy.sh` runs):
-
-```Bash
-docker compose up --build
-```
+**Edits are not live in `./deploy.sh` mode** (baked images). Use `./dev.sh` for hot reload — it bind-mounts source and runs uvicorn `--reload` + Vite.
 
 ### Environment variables
 
@@ -231,37 +204,27 @@ See `.env.example` for the full list. The essentials:
 
 | Variable | Purpose |
 | --- | --- |
-| `MAPTILER_API_KEY` | MapTiler basemap (required). Baked into the frontend at build time as `VITE_MAPTILER_API_KEY`. |
-| `ROUTING_PROVIDER` | `valhalla` (default, free public instance, no signup) or `ors`. |
-| `ORS_API_KEY` | Only used when `ROUTING_PROVIDER=ors`. Free signup, no payment info. |
+| `MAPTILER_API_KEY` | MapTiler basemap (required). Baked into the frontend at build time. |
 | `LLM_PROVIDER` | `gemini` (default), `anthropic`, `openai`, or `ollama`. |
-| `COMPOSE_PROFILES` | Set to `ollama` only when `LLM_PROVIDER=ollama` (starts the bundled Ollama services). |
-| `ORS_BASE_URL` | Only when pointing at a different ORS instance (e.g. self-hosted) instead of the hosted API. |
-| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Session cookie scope. Use `.sonae.localhost` with `./dev.sh` so landing and `app.*` share login. |
-| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Optional Sign in with Google. Leave blank to disable (the sign-in button still shows but returns 503; the account "Connect" control reads "Unavailable"). Redirect must match Google Console exactly (localhost for local http). |
-| `APP_BASE_URL` | Public app origin for email-change links (`/verify-email`). With `./dev.sh` use `http://app.sonae.localhost:8080`. Falls back to the origin from `GOOGLE_REDIRECT_URI` when unset. |
-| `SMTP_*` / `BREVO_API_KEY` | Optional Brevo (or other) SMTP for email-change confirmation. When unset or send fails, the backend **logs the link** instead — fine for local dev. |
+| `GEMINI_API_KEY` | Google AI Studio key (free tier). Only when `LLM_PROVIDER=gemini`. |
+| `ROUTING_PROVIDER` | `valhalla` (default, free public instance) or `ors`. |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Optional Sign in with Google. In production set `GOOGLE_REDIRECT_URI=https://app.sonae.io/api/auth/google/callback` on Fly.io. In local dev the backend derives it automatically. |
+| `DATABASE_URL` | Postgres connection string. Set on Fly.io via `fly secrets` (points to Supabase). |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` | Session cookie scope. Production: `.sonae.io` / `true`. |
 
 ### Troubleshooting
 
 **Route planning fails with 429 (using ORS)**
 
-You've hit the free tier's rate limit for the hosted ORS API (40 requests/min, shared
-across every visitor). Either switch `ROUTING_PROVIDER` back to `valhalla` (the
-default — its fair-use limit is ~150x more generous), or upgrade your plan on the ORS
-dashboard.
-
-**Route planning fails with 401/403 (using ORS)**
-
-`ORS_API_KEY` is missing or invalid. Get a free key at
-[openrouteservice.org](https://openrouteservice.org/dev/#/signup), set it in `.env`,
-then `docker compose up -d backend` (no rebuild needed — it's read at runtime, not
-baked into an image).
+You've hit the free tier's rate limit. Switch `ROUTING_PROVIDER` back to `valhalla` (the default) or upgrade your ORS plan.
 
 **Map shows blank tiles**
 
-Set `MAPTILER_API_KEY` in `.env`, then rebuild the frontend image so the key is
-baked in: `docker compose up --build frontend` (or rebuild the whole stack).
+Set `MAPTILER_API_KEY` in `.env` (local) or `VITE_MAPTILER_API_KEY` on Vercel, then rebuild the frontend.
+
+**Google OAuth fails locally**
+
+Make sure `http://localhost:8080/api/auth/google/callback` is registered in Google Cloud Console → Credentials → Authorized redirect URIs. No `.env` change needed — the backend auto-detects localhost.
 
 ## Manual / local development setup
 

@@ -11,12 +11,13 @@ Mountain route planner: drawn/auto-routed paths → altitude-adjusted weather �
 
 ## 2. Essential Commands
 
-- **Full stack (prefer):** `./dev.sh` — bind-mount + reload (`docker-compose.dev.yml`). Prod-style: `./deploy.sh` / `docker compose up --build` (code baked in; rebuild to pick up edits). First run of either only copies `.env.example` → `.env` and exits.
-- **Build / typecheck (frontend):** `cd frontend && npm run build` (`tsc -b && vite build` — **only** typecheck; no separate lint/test scripts).
-- **Backend local:** `cd backend && source .venv/bin/activate && uvicorn app.main:app --reload` (port 8000). Frontend: `npm run dev` (5173, proxies `/api`).
-- **Migrations:** `alembic upgrade head` from `backend/` (also auto-run in `entrypoint.sh` on container start). New revisions under `backend/alembic/versions/`.
-- **Ollama profile (optional):** `docker compose --profile ollama up` or `COMPOSE_PROFILES=ollama` when `LLM_PROVIDER=ollama`.
-- **Logs:** `docker compose logs -f backend` (or `frontend`).
+- **Local dev (prefer):** `./dev.sh` — bind-mount + reload (`docker-compose.dev.yml`). Frontend at `http://localhost:8080`, backend at `:8000`, DB at `:5432`. Google OAuth redirect URI is auto-derived (no config needed; register `http://localhost:8080/api/auth/google/callback` in Google Cloud Console).
+- **Prod-style local:** `./deploy.sh` / `docker compose up --build` — baked images, nginx proxy. Keep `COOKIE_DOMAIN` and cert paths commented out.
+- **Backend local (no Docker):** `cd backend && source .venv/bin/activate && uvicorn app.main:app --reload` (port 8000). Frontend: `cd frontend && npm run dev` (5173, proxies `/api`).
+- **TypeScript:** `cd frontend && npm run build` (`tsc -b && vite build` — **only** typecheck; no separate lint/test scripts).
+- **Python:** `cd backend && source .venv/bin/activate && ruff check app/`.
+- **Deploy:** push to `master` — Vercel auto-deploys the frontend; GitHub Actions deploys the backend to Fly.io via `flyctl deploy --remote-only`. Migrations run automatically in `entrypoint.sh` on container start.
+- **Fly.io CLI:** `fly status`, `fly logs`, `fly secrets list`, `fly deploy`.
 
 ## 3. Strict Development Rules (Do Not Violate)
 
@@ -45,25 +46,29 @@ Ask before editing or committing:
 - `data/`, `sprites/`, `fonts/` — binary/asset pipelines; don’t “clean up” without intent.
 - `.claude/skills/sonae-design/` — operative UI guide; don’t duplicate at repo root.
 
-## 6. Logging & Visitor Monitoring
+## 6. Logging
 
-- **Nginx access logs** are in the `proxy` container at `/var/log/nginx/access.log` (`detailed_ip` format with `client_ip=` field). The `frontend` container has access logging off (only sees proxy’s internal IP).
-- **Client IP chain:** internet → `proxy` (adds `X-Real-IP` + `X-Forwarded-For`) → `frontend:8080` (adds to `/api/` requests) → `backend:8000`. The backend reads `X-Forwarded-For` in `_client_ip()` (`auth/router.py`).
-- **Traffic monitoring** (`scripts/monitor-traffic.sh`): `live` tails the proxy log, `top` shows top 10 IPs, `geo` breaks down by country. All read through Docker so no host tools needed.
-- **GeoIP reporting** (`scripts/geoip.sh`): pipe the proxy log for per-country or per-IP detail. Needs `geoip-bin` + `geoip-database` on the host. `docker compose exec proxy cat /var/log/nginx/access.log | bash scripts/geoip.sh`.
-- **Logs command:** `docker compose logs -f proxy` (access log), `docker compose logs -f backend` (app logs).
+- **Fly.io:** `fly logs` — streams app logs. Add `-a sonae-api` if running from outside the repo.
+- **Vercel:** Dashboard → Logs for request/error visibility.
 
-## 7. 1 GB VM Survival Guide
+## 7. Production Stack
 
-- **Swap is mandatory.** Run `sudo bash scripts/swap-1gb.sh` once — creates a 2 GB swapfile that survives reboots. Without it, Docker will OOM-kill containers randomly.
-- **Memory limits** are set in `docker-compose.yml`: `db` 256 MB, `backend` 256 MB, `frontend` 64 MB, `ollama` 512 MB. Total without Ollama: ~600 MB — leaves ~400 MB for OS.
-- **Postgres** is tuned for low memory: `shared_buffers=32MB`, `max_connections=20`, `work_mem=2MB`.
-- **Don't enable the `ollama` profile** on a 1 GB VM; even the smallest model needs 2+ GB.
-- **Build on a bigger machine then copy images** (`docker save`/`docker load`) or use a registry. Building on 1 GB will thrash swap and take hours.
+The production app runs on three managed platforms — no VPS, no Docker to maintain:
+
+| Layer | Platform | What it does |
+|---|---|---|
+| Frontend | **Vercel** | Static SPA + rewrites `/api/*` → Fly.io. Auto-deploys on Git push. |
+| Backend | **Fly.io** | FastAPI container (256 MB, Paris). Deploys via GitHub Actions on push to `master`. |
+| Database | **Supabase** | Managed Postgres. Automatic daily backups + point-in-time recovery. |
+
+- **SSL / CDN** is automatic on both Vercel and Fly.io (Let’s Encrypt, global edge).
+- **Session cookies** are `Secure; HttpOnly; SameSite=Lax; Domain=.sonae.io` in production, set by the backend through Vercel’s rewrite proxy (same-origin from the browser’s perspective).
+- **Migrations** run automatically in `backend/entrypoint.sh` on every Fly.io deploy.
+- **Config** is managed via `fly secrets` (never committed). See `scripts/fly-setup.sh` for the full list.
 
 ## 8. Deployment Pipeline
 
-- **Proxy** (`nginx/sonae.conf`): edge reverse proxy container (port 80/443 → `frontend:8080`). HTTP redirects to HTTPS. Covers `sonae.io`, `www.sonae.io`, `app.sonae.io`. Certificates are managed by certbot on the host and bind-mounted read-only (`/etc/letsencrypt:/etc/letsencrypt:ro`). Renew with `sudo certbot renew --quiet && docker compose restart proxy`. Config is bind-mounted; no rebuild needed for nginx changes.
-- **CI/CD** (`.github/workflows/deploy.yml`): triggers on push to `main`. SSHes into the VM, `git pull`, `docker compose up -d --build`, runs migrations, prunes old images. No host-level nginx to manage — everything is Dockerized.
-- **Required GitHub Secrets**: `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`.
-- **Traffic monitor** (`scripts/monitor-traffic.sh`): `live` tails the proxy, `top` / `geo` read through Docker.
+- **Vercel:** connected to the GitHub repo. Push to `master` → auto-builds `frontend/` → live in ~15s. Rewrites in `frontend/vercel.json` proxy `/api/*` to `sonae-api.fly.dev`.
+- **Fly.io** (`.github/workflows/deploy.yml`): push to `master` → `flyctl deploy --remote-only`. Builds from `backend/Dockerfile` in Fly.io’s cloud builder, pushes the image, replaces the running VM. ~2 min.
+- **Required GitHub Secret:** `FLY_API_TOKEN` (from `fly auth token`).
+- **Feconfig:** edit `fly.toml` (VM size, region, health checks) or `frontend/vercel.json` (rewrite target). Commit and push — no manual SSH.
