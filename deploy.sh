@@ -12,9 +12,14 @@ if systemctl is-active --quiet nginx 2>/dev/null; then
   sudo systemctl disable nginx
 fi
 
-# 2. Latest code.
+# 2. Latest code. If a GITHUB_TOKEN is available, use HTTPS to pull (CI).
+#    Otherwise use the default git remote (your SSH key on the VM).
 echo "Pulling latest..."
-git pull origin "$(git branch --show-current)"
+REMOTE="origin"
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  REMOTE="https://x-access-token:${GITHUB_TOKEN}@github.com/pironc/sonae"
+fi
+git pull "$REMOTE" "$(git branch --show-current)"
 
 # 3. Pull pre-built images from GHCR, fall back to local build.
 echo "Pulling images..."
