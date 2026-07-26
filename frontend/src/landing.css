@@ -1310,14 +1310,13 @@
   /* Trailing gap so each half is identical — keeps translateX(-50%) seamless. */
   padding-right: 56px;
 }
-.lp-marquee:hover .lp-marquee-track {
-  animation-play-state: paused;
-}
 .lp-marquee span {
   font-size: 15px;
   font-weight: 500;
   color: var(--lp-muted);
   white-space: nowrap;
+  cursor: default;
+  user-select: none;
 }
 
 /* ============================= Sections =================================== */
