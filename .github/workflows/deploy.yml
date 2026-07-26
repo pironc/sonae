@@ -1,5 +1,8 @@
 name: Deploy to sonae.io
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [master, main]
