@@ -20,6 +20,11 @@ export function useInView<T extends HTMLElement>(
     if (reduced) return; // already "in view"; nothing to observe
     const el = ref.current;
     if (!el) return;
+    // Already scrolled past → show instantly (no animation on scroll-back).
+    if (el.getBoundingClientRect().bottom <= 0) {
+      setInView(true);
+      return;
+    }
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
