@@ -23,7 +23,6 @@ settings = get_settings()
 
 engine = create_async_engine(
     settings.database_url,
-    pool_pre_ping=True,  # transparently recycle connections dropped by the server
     pool_size=10,
     max_overflow=20,
 )
