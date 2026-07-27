@@ -1413,6 +1413,8 @@
 
 /* ============================== CTA band ================================== */
 .lp-cta-band {
+  position: relative;
+  overflow: hidden;
   width: var(--lp-shell);
   margin: 0 auto clamp(64px, 12vh, 140px);
   padding: clamp(40px, 8vw, 80px);
@@ -1422,6 +1424,24 @@
   background:
     radial-gradient(120% 140% at 50% 0%, #2f6d4f 0%, #1b3d2c 55%, #10201a 100%);
   box-shadow: 0 40px 80px -50px rgba(16, 19, 26, 0.6);
+}
+
+/* Floating animated path lines — decorative background layer */
+.floating-paths {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.floating-paths-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lp-cta-band > :not(.floating-paths) {
+  position: relative;
+  z-index: 1;
 }
 .lp-cta-band h2 {
   margin: 0 auto 14px;

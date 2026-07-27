@@ -5,6 +5,7 @@ import { useInView } from "./useInView";
 import HeroStage from "./HeroStage";
 import FeatureMapCanvas from "./FeatureMapCanvas";
 import FeatureChatMapCanvas from "./FeatureChatMapCanvas";
+import FloatingPaths from "./FloatingPaths";
 import "./landing.css";
 
 // The landing is intentionally STATIC — no auth state, no session check, so it
@@ -335,6 +336,7 @@ export default function Landing() {
 
       {/* ---------------- CTA band ---------------- */}
       <Reveal className="lp-cta-band">
+        <FloatingPaths />
         <h2>Plan smarter. Hike safer.</h2>
         <p>
           Draw your route, read the mountain, and set out knowing what&rsquo;s waiting up there.
