@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /** Option shape for the custom Dropdown: a value, label, leading icon, and an
  * optional honest caveat surfaced via an InfoTip. */
@@ -10,7 +10,7 @@ export type PrefOption<T extends string> = {
 };
 
 /** Two-or-more mutually-exclusive choices as a hairline-bordered toggle; the
- * active option gets the near-black fill. */
+ * active option gets the near-black fill with a sliding indicator. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -20,12 +20,45 @@ export function SegmentedControl<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  const [indicator, setIndicator] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
+
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const btn = root.querySelector<HTMLElement>(`[data-seg-value="${value}"]`);
+    if (!btn) return;
+
+    const measure = () => {
+      const rr = root.getBoundingClientRect();
+      const br = btn.getBoundingClientRect();
+      setIndicator({ left: br.left - rr.left, width: br.width });
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    ro.observe(btn);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [value]);
+
   return (
-    <div className="segmented" role="group">
+    <div ref={ref} className="segmented" role="group">
+      <span
+        className="segmented-indicator"
+        style={{ left: indicator.left, width: indicator.width }}
+        aria-hidden="true"
+      />
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
+          data-seg-value={option.value}
           className={option.value === value ? "active" : ""}
           aria-pressed={option.value === value}
           title={option.caveat}

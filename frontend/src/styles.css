@@ -1158,33 +1158,38 @@ body,
 /* --- Segmented (2-choice) toggle --- */
 .segmented {
   display: inline-flex;
+  position: relative;
   padding: 2px;
   gap: 2px;
   background: var(--surface-soft);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
+  isolation: isolate;
 }
 
 .segmented button {
+  position: relative;
+  z-index: 1;
   padding: 5px 14px;
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--body);
+  color: #fff;
   font-size: 13px;
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  outline: none;
+  mix-blend-mode: difference;
 }
 
-.segmented button:hover:not(.active) {
-  color: var(--ink);
-}
-
-.segmented button.active {
+.segmented-indicator {
+  position: absolute;
+  top: 2px;
+  height: calc(100% - 4px);
+  border-radius: 7px;
   background: var(--primary);
-  color: var(--on-primary);
+  transition: left 0.15s ease, width 0.15s ease;
 }
 
 /* --- Dropdowns (routing preferences) --- */

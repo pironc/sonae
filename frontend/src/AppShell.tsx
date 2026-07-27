@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { prefetchSavedRoutes } from "./api";
 import AdminPage from "./AdminPage";
 import App from "./App";
 import AppNav from "./AppNav";
@@ -42,6 +43,11 @@ export default function AppShell() {
   useEffect(() => {
     if (onAdmin && user?.is_admin) setAdminMounted(true);
   }, [onAdmin, user?.is_admin]);
+
+  // Pre-warm the routes cache so /routes renders instantly.
+  useEffect(() => {
+    prefetchSavedRoutes();
+  }, []);
 
   return (
     <div className="app-shell">

@@ -82,13 +82,35 @@ export async function saveRoute(payload: SaveRouteRequest): Promise<SavedRouteDe
     body: JSON.stringify(payload),
   });
   if (!response.ok) await throwForStatus(response, "Save route");
+  invalidateRoutesCache();
   return response.json();
 }
 
-export async function listSavedRoutes(): Promise<SavedRouteSummary[]> {
+let _routesCache: SavedRouteSummary[] | null = null;
+
+async function _fetchRoutes(): Promise<SavedRouteSummary[]> {
   const response = await fetch("/api/routes", { credentials: "include" });
   if (!response.ok) await throwForStatus(response, "List routes");
   return response.json();
+}
+
+export function prefetchSavedRoutes(): void {
+  if (!_routesCache) {
+    _fetchRoutes().then((r) => { _routesCache = r; }).catch(() => {});
+  }
+}
+
+export function invalidateRoutesCache(): void {
+  _routesCache = null;
+}
+
+export async function listSavedRoutes(): Promise<SavedRouteSummary[]> {
+  if (_routesCache) {
+    const r = _routesCache;
+    _routesCache = null; // serve once, re-fetch next time
+    return r;
+  }
+  return _fetchRoutes();
 }
 
 export async function getSavedRoute(hash: string): Promise<SavedRouteDetail> {
@@ -105,6 +127,7 @@ export async function deleteSavedRoute(hash: string): Promise<void> {
     credentials: "include",
   });
   if (!response.ok) await throwForStatus(response, "Delete route");
+  invalidateRoutesCache();
 }
 
 export async function updateSavedRoute(
@@ -133,6 +156,7 @@ export async function updateSavedRoute(
     body: JSON.stringify(patch),
   });
   if (!response.ok) await throwForStatus(response, "Update route");
+  invalidateRoutesCache();
   return response.json();
 }
 
