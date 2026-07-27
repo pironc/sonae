@@ -128,12 +128,7 @@ export default function AccountPage() {
   async function onUnitsChange(next: DistanceUnit) {
     if (next === unitsPref) return;
     setBanner(null);
-    try {
-      await setUnits(next);
-    } catch (err) {
-      console.error(err);
-      setBanner("Couldn't update units. Please try again.");
-    }
+    setUnits(next);
   }
 
   function startEditName() {

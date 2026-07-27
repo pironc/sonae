@@ -78,8 +78,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setUnits = useCallback(async (units: DistanceUnit) => {
-    setUser(await apiUpdateUnits(units));
-  }, []);
+    // Optimistic: flip immediately, revert on failure.
+    setUser((prev) => prev ? { ...prev, units_pref: units } : prev);
+    try {
+      setUser(await apiUpdateUnits(units));
+    } catch {
+      void refresh();
+    }
+  }, [refresh]);
 
   const value = useMemo(
     () => ({ user, loading, login, register, logout, refresh, setUnits }),
