@@ -78,10 +78,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setUnits = useCallback(async (units: DistanceUnit) => {
-    // Optimistic: flip immediately, revert on failure.
+    // Optimistic: flip immediately. The API response is redundant — replacing
+    // the entire user object with it creates a race on slow connections where
+    // a stale response can overwrite a newer optimistic update.
     setUser((prev) => prev ? { ...prev, units_pref: units } : prev);
     try {
-      setUser(await apiUpdateUnits(units));
+      await apiUpdateUnits(units);
     } catch {
       void refresh();
     }
