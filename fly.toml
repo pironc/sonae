@@ -2,7 +2,7 @@
 # Deploy with: fly deploy
 
 app = "sonae-api"
-primary_region = "icn"
+primary_region = "nrt"
 
 [build]
   dockerfile = "backend/Dockerfile"
