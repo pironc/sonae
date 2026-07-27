@@ -10,3 +10,4 @@ dist/
 *.osm.pbf
 *.geojson
 .DS_Store
+graphify-out/
