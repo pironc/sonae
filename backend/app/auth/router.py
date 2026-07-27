@@ -115,6 +115,25 @@ _email_change_log: dict[uuid.UUID, list[float]] = {}
 _EMAIL_CHANGE_LIMIT = 1
 _EMAIL_CHANGE_WINDOW_S = 600  # 10 minutes
 
+# ponytail: in-process rate limiter; move to Redis if multi-worker.
+_login_attempts: dict[str, list[float]] = {}
+_LOGIN_LIMIT = 10
+_LOGIN_WINDOW_S = 60
+
+
+def _check_login_rate(ip: str | None) -> None:
+    """Raise 429 if *ip* has exceeded the login-attempt limit."""
+    if not ip:
+        return  # can't rate-limit without an IP
+    now = time.monotonic()
+    if ip in _login_attempts:
+        _login_attempts[ip] = [t for t in _login_attempts[ip] if now - t < _LOGIN_WINDOW_S]
+        if len(_login_attempts[ip]) >= _LOGIN_LIMIT:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="rate_limit")
+    else:
+        _login_attempts[ip] = []
+    _login_attempts[ip].append(now)
+
 
 class UpdateEmailRequest(BaseModel):
     email: EmailStr
@@ -241,6 +260,7 @@ async def register(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> UserOut:
+    _check_login_rate(_client_ip(request))
     email = service.normalize_email(payload.email)
     if await service.get_user_by_email(db, email) is not None:
         # Converge on the existing account instead of creating a duplicate.
@@ -262,6 +282,7 @@ async def login(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> UserOut:
+    _check_login_rate(_client_ip(request))
     user = await service.authenticate(db, payload.email, payload.password)
     if user is None:
         # Deliberately generic -- don't reveal whether the email exists.
@@ -621,7 +642,9 @@ def _oauth_success_url(return_to: str) -> str:
 
 
 def _oauth_ticket_secret() -> bytes:
-    raw = settings.google_client_secret or settings.google_client_id or "sonae-dev"
+    raw = settings.google_client_secret or settings.google_client_id
+    if not raw:
+        raise RuntimeError("Google OAuth not configured (missing client_secret and client_id)")
     return raw.encode("utf-8")
 
 

@@ -172,19 +172,19 @@ Desktop / Docker Engine 已内置）。
 ```Bash
 git clone https://sonae.io/ sonae
 cd sonae
-./deploy.sh
+docker compose up --build
 ```
 
 首次运行会从 `.env.example` 创建 `.env` 并停止，以便你添加
 [MapTiler API 密钥](https://cloud.maptiler.com/account/keys/)（免费，无需支付信息）——这是唯一必填的值。
 路线规划默认使用 Valhalla 的免费公共实例（无需注册），危险分析默认使用本地 Ollama 模型，因此其余一切都已有可用的默认值。
-再次运行 `./deploy.sh` 以启动技术栈。
+再次运行 `docker compose up --build` 以启动技术栈。
 
 启动后打开 [http://localhost:8080](http://localhost:8080)（或在使用共享 cookie / Google OAuth 时，用 `./dev.sh` 访问
 [http://app.sonae.localhost:8080](http://app.sonae.localhost:8080)——参见 `.env.example` 中的 `COOKIE_DOMAIN`）。首次启动会拉取一个本地 LLM 模型（几 GB）——这是唯一较慢的步骤。
 后续运行会复用缓存的模型并在几秒内启动。
 
-**在此模式下，编辑不会实时生效。** `./deploy.sh` 会将后端和静态前端打包进镜像，因此代码更改只有在再次
+**在此模式下，编辑不会实时生效。** `docker compose up --build` 会将后端和静态前端打包进镜像，因此代码更改只有在再次
 `--build` 后才会出现。日常开发请改用热重载：
 
 ```Bash
@@ -192,7 +192,7 @@ cd sonae
 # same as: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-它会绑定挂载源代码并运行 uvicorn `--reload` + Vite——保存文件后容器会自动应用。生产风格的 nginx 构建请继续使用 `./deploy.sh`。
+它会绑定挂载源代码并运行 uvicorn `--reload` + Vite——保存文件后容器会自动应用。生产风格的 nginx 构建请继续使用 `docker compose up --build`。
 
 底图（MapTiler）和路线规划（Valhalla/ORS）都具有**全球覆盖**——你可以在地球上任何地方规划路线，而不仅限于预先配置的区域。
 代价是两者都是第三方服务，而非无限量的自托管基础设施（自托管全球路线规划仅一次性图构建就需要一台 64-128GB+ 内存的服务器）——
@@ -202,7 +202,7 @@ cd sonae
 若要改用 Anthropic、OpenAI 或 Gemini，或指向运行在你网络其他位置的更大模型，请编辑 `.env`（参见 `.env.example` 中的注释）并重新运行
 `docker compose up --build`。
 
-等效的手动命令（`deploy.sh` 所运行的）：
+等效的手动命令（`docker compose up --build` 所运行的）：
 
 ```Bash
 docker compose up --build

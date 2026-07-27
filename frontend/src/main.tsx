@@ -17,6 +17,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
 import RequireGuest from "./auth/RequireGuest";
 import { ToastProvider } from "./ToastContext";
+import ErrorBoundary from "./ErrorBoundary";
 import { isAppHost } from "./hosts";
 import "./styles.css";
 
@@ -68,14 +69,16 @@ const landingRoutes = (
 // touch the session (no /api/auth/me), so it can never flash between states.
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {isAppHost() ? (
-      <AuthProvider>
-        <ToastProvider>
-          <RouterProvider router={appRouter} />
-        </ToastProvider>
-      </AuthProvider>
-    ) : (
-      <BrowserRouter>{landingRoutes}</BrowserRouter>
-    )}
+    <ErrorBoundary>
+      {isAppHost() ? (
+        <AuthProvider>
+          <ToastProvider>
+            <RouterProvider router={appRouter} />
+          </ToastProvider>
+        </AuthProvider>
+      ) : (
+        <BrowserRouter>{landingRoutes}</BrowserRouter>
+      )}
+    </ErrorBoundary>
   </React.StrictMode>,
 );

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hot-reload Docker stack for day-to-day coding. Source is bind-mounted;
 # backend (uvicorn --reload) and frontend (Vite) pick up edits without
-# rebuilding. Use ./deploy.sh for the production-style baked images.
+# rebuilding. Use `docker compose up --build` for production-style baked images.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 

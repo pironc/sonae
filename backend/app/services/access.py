@@ -27,6 +27,7 @@ import httpx
 
 from app.services.meteorology import fetch_elevations
 from app.routing.valhalla_provider import _decode_polyline6
+from app.utils.geo import haversine_km as _haversine_km
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 # Public Overpass instances are aggressively rate-limited and go busy/503 under
@@ -834,14 +835,6 @@ async def _drive_minutes(
     )
     return None if result is None else result[0]
 
-
-def _haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
-    lat1, lon1 = map(math.radians, a)
-    lat2, lon2 = map(math.radians, b)
-    dlat = lat2 - lat1
-    dlon = lon2 - lon1
-    h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return 2 * 6371.0088 * math.asin(math.sqrt(h))
 
 
 def _above_town_m(point: AccessPoint, town_elev: float | None) -> float:

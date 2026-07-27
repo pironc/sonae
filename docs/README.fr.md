@@ -180,7 +180,7 @@ les versions récentes de Docker Desktop / Docker Engine).
 ```Bash
 git clone https://sonae.io/ sonae
 cd sonae
-./deploy.sh
+docker compose up --build
 ```
 
 La première exécution crée `.env` à partir de `.env.example` et s'arrête pour que vous
@@ -188,7 +188,7 @@ puissiez ajouter une [clé API MapTiler](https://cloud.maptiler.com/account/keys
 sans informations de paiement) — c'est la seule valeur requise. Le routage utilise par
 défaut l'instance publique gratuite de Valhalla (sans inscription) et l'analyse des dangers
 utilise par défaut un modèle Ollama local, donc tout le reste a déjà une valeur par défaut
-fonctionnelle. Exécutez `./deploy.sh` à nouveau pour démarrer la stack.
+fonctionnelle. Exécutez `docker compose up --build` à nouveau pour démarrer la stack.
 
 Ouvrez [http://localhost:8080](http://localhost:8080) une fois prête (ou
 [http://app.sonae.localhost:8080](http://app.sonae.localhost:8080) avec `./dev.sh` lorsque
@@ -197,7 +197,7 @@ vous utilisez des cookies partagés / Google OAuth — voir `COOKIE_DOMAIN` dans
 la seule étape lente. Les exécutions suivantes réutilisent le modèle en cache et démarrent
 en quelques secondes.
 
-**Les modifications ne sont pas en direct dans ce mode.** `./deploy.sh` compile le backend
+**Les modifications ne sont pas en direct dans ce mode.** `docker compose up --build` compile le backend
 et un frontend statique dans des images, donc les changements de code n'apparaissent
 qu'après un nouveau `--build`. Pour le travail quotidien, utilisez plutôt le rechargement à
 chaud :
@@ -208,7 +208,7 @@ chaud :
 ```
 
 Cela monte le code source et exécute uvicorn `--reload` + Vite — enregistrez un fichier et
-les conteneurs le prennent en compte. Continuez à utiliser `./deploy.sh` pour la
+les conteneurs le prennent en compte. Continuez à utiliser `docker compose up --build` pour la
 compilation de production avec nginx.
 
 Le fond de carte (MapTiler) comme le routage (Valhalla/ORS) ont une **couverture
@@ -225,7 +225,7 @@ nécessaire. Pour utiliser Anthropic, OpenAI ou Gemini à la place, ou pointer v
 modèle plus grand tournant ailleurs sur votre réseau, modifiez `.env` (voir les
 commentaires dans `.env.example`) et relancez `docker compose up --build`.
 
-Commande manuelle équivalente (ce que `deploy.sh` exécute) :
+Commande manuelle équivalente (ce que `docker compose up --build` exécute) :
 
 ```Bash
 docker compose up --build

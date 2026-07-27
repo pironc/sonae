@@ -180,7 +180,7 @@ no hay ningún extracto de OSM que descargar ni grafo de rutas que construir.
 ```Bash
 git clone https://sonae.io/ sonae
 cd sonae
-./deploy.sh
+docker compose up --build
 ```
 
 La primera ejecución crea `.env` a partir de `.env.example` y se detiene para que puedas
@@ -188,7 +188,7 @@ añadir una [clave de API de MapTiler](https://cloud.maptiler.com/account/keys/)
 sin datos de pago) — ese es el único valor obligatorio. El enrutamiento usa por defecto la
 instancia pública gratuita de Valhalla (sin registro) y el análisis de riesgos usa por
 defecto un modelo local de Ollama, así que todo lo demás ya tiene un valor por defecto
-funcional. Ejecuta `./deploy.sh` de nuevo para iniciar el stack.
+funcional. Ejecuta `docker compose up --build` de nuevo para iniciar el stack.
 
 Abre [http://localhost:8080](http://localhost:8080) cuando esté listo (o
 [http://app.sonae.localhost:8080](http://app.sonae.localhost:8080) con `./dev.sh` cuando
@@ -196,7 +196,7 @@ uses cookies compartidas / Google OAuth — consulta `COOKIE_DOMAIN` en `.env.ex
 primer inicio descarga un modelo LLM local (varios GB) — ese es el único paso lento. Las
 siguientes ejecuciones reutilizan el modelo en caché y arrancan en segundos.
 
-**Las ediciones no son en vivo en este modo.** `./deploy.sh` compila el backend y un
+**Las ediciones no son en vivo en este modo.** `docker compose up --build` compila el backend y un
 frontend estático en imágenes, así que los cambios de código solo aparecen tras otro
 `--build`. Para el trabajo diario usa recarga en caliente en su lugar:
 
@@ -206,7 +206,7 @@ frontend estático en imágenes, así que los cambios de código solo aparecen t
 ```
 
 Eso monta el código fuente y ejecuta uvicorn `--reload` + Vite — guarda un archivo y los
-contenedores lo recogen. Sigue usando `./deploy.sh` para la compilación de producción con
+contenedores lo recogen. Sigue usando `docker compose up --build` para la compilación de producción con
 nginx.
 
 Tanto el mapa base (MapTiler) como el enrutamiento (Valhalla/ORS) tienen **cobertura
@@ -223,7 +223,7 @@ necesita ninguna clave de API. Para usar Anthropic, OpenAI o Gemini en su lugar,
 a un modelo más grande que se ejecute en otra parte de tu red, edita `.env` (consulta los
 comentarios en `.env.example`) y vuelve a ejecutar `docker compose up --build`.
 
-Comando manual equivalente (lo que ejecuta `deploy.sh`):
+Comando manual equivalente (lo que ejecuta `docker compose up --build`):
 
 ```Bash
 docker compose up --build

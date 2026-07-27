@@ -16,6 +16,8 @@ import time
 
 import httpx
 
+from app.utils.geo import haversine_km
+
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
 _USER_AGENT = "SonaeHikingApp/0.1 (https://sonae.io/; route chat geocoder)"
 _geocode_lock = asyncio.Lock()
@@ -80,15 +82,6 @@ def _query_variants(place_name: str) -> list[str]:
     if "," in raw:
         add(raw.split(",", 1)[0])
     return variants
-
-
-def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
-    lat1, lon1 = map(math.radians, a)
-    lat2, lon2 = map(math.radians, b)
-    dlat = lat2 - lat1
-    dlon = lon2 - lon1
-    h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return 2 * 6371.0088 * math.asin(math.sqrt(h))
 
 
 def _viewbox(lat: float, lon: float, radius_km: float) -> str:

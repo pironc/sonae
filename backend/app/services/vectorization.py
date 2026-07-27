@@ -3,7 +3,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-EARTH_RADIUS_KM = 6371.0088
+from app.utils.geo import haversine_km
+
 TARGET_MIN_CHECKPOINTS = 10
 TARGET_MAX_CHECKPOINTS = 15
 
@@ -119,14 +120,6 @@ def snap_to_path(
             best_point = candidate
             best_index = index
     return best_point, best_index
-
-
-def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
-    lat1, lon1 = map(math.radians, a)
-    lat2, lon2 = map(math.radians, b)
-    dlat, dlon = lat2 - lat1, lon2 - lon1
-    h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(h))
 
 
 # Tobler's classic curve is unloaded walking. Sonae targets overnight mountain

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 import httpx
 from fastapi import FastAPI
@@ -87,7 +88,8 @@ class VisitorMiddleware:
                     )
                 await db.commit()
         except Exception:
-            pass  # never let visitor tracking break the request
+            logger = logging.getLogger(__name__)
+            logger.warning("visitor track failed for %s", ip, exc_info=True)
 
 
 app = FastAPI(title="Sonae", description="Mountain route planner API")
