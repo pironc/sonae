@@ -1187,8 +1187,12 @@ body,
   position: absolute;
   top: 2px;
   height: calc(100% - 4px);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--primary);
+  transition: none;
+}
+
+.segmented-indicator.is-ready {
   transition: left 0.15s ease, width 0.15s ease;
 }
 

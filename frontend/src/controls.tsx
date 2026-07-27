@@ -23,6 +23,7 @@ export function SegmentedControl<T extends string>({
   const ref = useRef<HTMLDivElement>(null);
 
   const [indicator, setIndicator] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
+  const [ready, setReady] = useState(false);
 
   useLayoutEffect(() => {
     const root = ref.current;
@@ -33,15 +34,19 @@ export function SegmentedControl<T extends string>({
     const measure = () => {
       const rr = root.getBoundingClientRect();
       const br = btn.getBoundingClientRect();
-      setIndicator({ left: br.left - rr.left, width: br.width });
+      const style = getComputedStyle(root);
+      const bl = parseFloat(style.borderLeftWidth) || 0;
+      setIndicator({ left: br.left - rr.left - bl, width: br.width });
     };
 
     measure();
+    const frame = requestAnimationFrame(() => setReady(true));
     const ro = new ResizeObserver(measure);
     ro.observe(root);
     ro.observe(btn);
     window.addEventListener("resize", measure);
     return () => {
+      cancelAnimationFrame(frame);
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
@@ -50,7 +55,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div ref={ref} className="segmented" role="group">
       <span
-        className="segmented-indicator"
+        className={`segmented-indicator${ready ? " is-ready" : ""}`}
         style={{ left: indicator.left, width: indicator.width }}
         aria-hidden="true"
       />
