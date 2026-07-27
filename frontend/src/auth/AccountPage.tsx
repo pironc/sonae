@@ -59,7 +59,6 @@ export default function AccountPage() {
   const [nameSaving, setNameSaving] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [emailOpen, setEmailOpen] = useState(false);
-  const [unitsBusy, setUnitsBusy] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
@@ -127,16 +126,13 @@ export default function AccountPage() {
   }
 
   async function onUnitsChange(next: DistanceUnit) {
-    if (next === unitsPref || unitsBusy) return;
-    setUnitsBusy(true);
+    if (next === unitsPref) return;
     setBanner(null);
     try {
       await setUnits(next);
     } catch (err) {
       console.error(err);
       setBanner("Couldn't update units. Please try again.");
-    } finally {
-      setUnitsBusy(false);
     }
   }
 
@@ -530,7 +526,7 @@ export default function AccountPage() {
             <p className="account-hint account-hint-tight">
               Distance and elevation across the map, My Routes, and route pages.
             </p>
-            <div className={`account-units${unitsBusy ? " is-busy" : ""}`}>
+            <div className="account-units">
               <SegmentedControl
                 options={UNIT_OPTIONS}
                 value={unitsPref}
