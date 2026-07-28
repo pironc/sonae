@@ -4,8 +4,8 @@ import LogoMark from "./LogoMark";
 import { useInView } from "./useInView";
 import HeroStage from "./HeroStage";
 import FeatureMapCanvas from "./FeatureMapCanvas";
-import FeatureChatMapCanvas from "./FeatureChatMapCanvas";
 import FloatingPaths from "./FloatingPaths";
+import LandingChat from "./LandingChat";
 import "./landing.css";
 
 // The landing is intentionally STATIC — no auth state, no session check, so it
@@ -122,16 +122,18 @@ function Media({
   label,
   children,
   demo,
+  className = "",
 }: {
   src?: string;
   alt?: string;
   label?: string;
   children?: ReactNode;
-  demo?: "routing" | "chat";
+  demo?: "routing";
+  className?: string;
 }) {
   const { ref, inView } = useInView<HTMLDivElement>(FEATURE_DEMO_IO);
   return (
-    <div className="lp-media" ref={demo ? ref : undefined}>
+    <div className={`lp-media ${className}`} ref={demo ? ref : undefined}>
       <div className="lp-media-chrome" aria-hidden="true">
         <i />
         <i />
@@ -140,8 +142,6 @@ function Media({
       <div className="lp-media-pane">
         {demo === "routing" ? (
           <FeatureMapCanvas active={inView} />
-        ) : demo === "chat" ? (
-          <FeatureChatMapCanvas active={inView} />
         ) : src ? (
           <img src={src} alt={alt ?? ""} />
         ) : (
@@ -207,23 +207,6 @@ const MARQUEE = [
   "Aoraki",
 ];
 
-const FEATURES = [
-  {
-    kicker: "Plan",
-    title: "Snap any line to real trails",
-    body: "Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths — shaped by your surface and elevation preferences, never a hard-coded trail list.",
-    bullets: ["Foot & trail-biased routing", "Surface + elevation knobs", "Draw or auto-route"],
-    demo: "routing" as const,
-  },
-  {
-    kicker: "Ask",
-    title: "Describe a hike — Sonae builds the map",
-    body: "Name a massif, how long you have, and how you travel. Sonae finds live OSM access and drops a trail-biased route on your map — no pin-by-pin drawing required.",
-    bullets: ["Place-name trip planning", "Live OSM access discovery", "Waypoints appear on the map"],
-    demo: "chat" as const,
-  },
-];
-
 export default function Landing() {
   const app = appOrigin();
   // Static UI — only the link *target* varies, decided synchronously from the
@@ -253,6 +236,7 @@ export default function Landing() {
         </div>
         <nav className="lp-nav-links" aria-label="Primary">
           <a href="#plan">Plan</a>
+          <a href="#ask">Ask</a>
           <a href="#start">Start</a>
         </nav>
         <OpenSonae className="lp-btn primary" href={target} />
@@ -301,37 +285,48 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* ---------------- Feature rows ---------------- */}
+      {/* ---------------- Plan ---------------- */}
       <section className="lp-section" id="plan">
-        <Reveal className="lp-section-head">
-          <p className="lp-kicker">The pipeline</p>
-          <h2>From a drawn line to a decision you can trust.</h2>
-          <p>
-            Every route flows through the same pipeline: snap to real paths, resolve altitude-aware
-            weather along your timeline, then get a grounded hazard read.
-          </p>
-        </Reveal>
+        <div className="lp-feature-row reverse plan-bigger">
+          <Reveal className="lp-feature-copy">
+            <p className="lp-kicker">Plan</p>
+            <h3>Snap any line to real trails</h3>
+            <p>
+              Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths —
+              shaped by your surface and elevation preferences, never a hard-coded trail list.
+            </p>
+            <ul>
+              <li>Foot &amp; trail-biased routing</li>
+              <li>Surface + elevation knobs</li>
+              <li>Draw or auto-route</li>
+            </ul>
+          </Reveal>
+          <Reveal delay={1}>
+            <Media demo="routing" />
+          </Reveal>
+        </div>
+      </section>
 
-        {FEATURES.map((f, i) => (
-          <div
-            className={`lp-feature-row ${i % 2 ? "reverse" : ""}`}
-            key={f.title}
-          >
-            <Reveal className="lp-feature-copy">
-              <p className="lp-kicker">{f.kicker}</p>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
-              <ul>
-                {f.bullets.map((b) => (
-                  <li key={b}>{b}</li>
-                ))}
-              </ul>
-            </Reveal>
-            <Reveal delay={1}>
-              <Media demo={f.demo} />
-            </Reveal>
-          </div>
-        ))}
+      {/* ---------------- Ask ---------------- */}
+      <section className="lp-section" id="ask">
+        <div className="lp-feature-row">
+          <Reveal className="lp-feature-copy">
+            <p className="lp-kicker">Ask</p>
+            <h3>Describe a hike — Sonae builds the map</h3>
+            <p>
+              Name a massif, how long you have, and how you travel. Sonae finds live OSM access
+              and drops a trail-biased route on your map — no pin-by-pin drawing required.
+            </p>
+            <ul>
+              <li>Place-name trip planning</li>
+              <li>Live OSM access discovery</li>
+              <li>Waypoints appear on the map</li>
+            </ul>
+          </Reveal>
+          <Reveal delay={1}>
+              <LandingChat />
+          </Reveal>
+        </div>
       </section>
 
       {/* ---------------- CTA band ---------------- */}

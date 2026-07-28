@@ -48,3 +48,23 @@ class OllamaProvider(InferenceProvider):
             response.raise_for_status()
         content = response.json()["message"]["content"]
         return ChatTurn.model_validate_json(content)
+
+    async def simple_chat(
+        self, messages: list[ChatMessage], system_prompt: str
+    ) -> str:
+        payload = {
+            "model": self._model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                *[
+                    {"role": m.role.value, "content": m.content}
+                    for m in messages
+                ],
+            ],
+            "stream": False,
+            "options": {"temperature": 0.2},
+        }
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            response = await client.post(f"{self._base_url}/api/chat", json=payload)
+            response.raise_for_status()
+        return response.json()["message"]["content"]

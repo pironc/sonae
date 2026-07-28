@@ -7,6 +7,8 @@ from app.inference.base import (
 )
 from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 
+_CHAT_ROLE: dict[str, str] = {"user": "user", "assistant": "assistant"}
+
 
 class AnthropicProvider(InferenceProvider):
     def __init__(self, api_key: str | None, model: str) -> None:
@@ -37,3 +39,18 @@ class AnthropicProvider(InferenceProvider):
             output_format=ChatTurn,
         )
         return response.parsed_output
+
+    async def simple_chat(
+        self, messages: list[ChatMessage], system_prompt: str
+    ) -> str:
+        response = await self._client.messages.create(
+            model=self._model,
+            max_tokens=1024,
+            system=system_prompt,
+            messages=[
+                {"role": _CHAT_ROLE.get(m.role.value, m.role.value), "content": m.content}
+                for m in messages
+            ],
+        )
+        content = response.content[0]
+        return content.text

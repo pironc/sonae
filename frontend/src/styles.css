@@ -3146,9 +3146,10 @@ button:disabled {
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--hairline);
   background: var(--canvas);
+  position: relative;
 }
 
 .chat-panel-title {
@@ -3159,6 +3160,10 @@ button:disabled {
 }
 
 .chat-panel-minimize {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3195,6 +3200,10 @@ button:disabled {
   background: var(--canvas);
 }
 
+.chat-composer-input {
+  position: relative;
+}
+
 .chat-panel-composer textarea {
   display: block;
   width: 100%;
@@ -3219,6 +3228,62 @@ button:disabled {
 .chat-panel-composer textarea:focus-visible {
   outline: 2px solid var(--focus-border);
   outline-offset: 2px;
+}
+
+/* --- Shimmer placeholder overlay (cycling questions on idle) --- */
+.chat-wipe-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 9px 11px; /* match textarea padding */
+  font-size: 14px;
+  line-height: 1.4;
+  font-family: inherit;
+  pointer-events: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  border: 1px solid transparent;
+}
+
+.chat-wipe-text {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--faint) 55%, var(--canvas)) 0%,
+    color-mix(in srgb, var(--faint) 55%, var(--canvas)) 35%,
+    var(--ink) 50%,
+    color-mix(in srgb, var(--faint) 55%, var(--canvas)) 65%,
+    color-mix(in srgb, var(--faint) 55%, var(--canvas)) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    chat-placeholder-wipe 280ms ease-out both,
+    chat-placeholder-shimmer 1.6s linear 280ms infinite;
+}
+
+@keyframes chat-placeholder-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes chat-placeholder-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-wipe-text {
+    animation: none;
+    color: var(--muted);
+    -webkit-text-fill-color: var(--muted);
+  }
 }
 
 /* --- Chat turn stack (message + optional title / hazard cards) --- */

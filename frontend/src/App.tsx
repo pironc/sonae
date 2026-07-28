@@ -471,6 +471,16 @@ function StreamingText({
   return <>{words.slice(0, visibleCount).join("")}</>;
 }
 
+const LANDING_QUESTIONS = [
+  "How's the weather this weekend on Puigmal?",
+  "What gear do I need for a winter ascent of Mont Blanc?",
+  "Plan a 3-day trek in the Pyrenees for me.",
+  "Is it safe to hike the GR20 in October?",
+  "Find me a moderate day hike near Chamonix.",
+  "What are the conditions on the Matterhorn right now?",
+  "Any thunderstorm risk on the Eiger trail tomorrow?",
+];
+
 const THINKING_PHRASES = [
   "Thinking",
   "Reading the route",
@@ -1326,6 +1336,9 @@ export default function App() {
   const [chatInput, setChatInput] = useState("");
   const [chatSending, setChatSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  // Shimmer placeholder cycling
+  const [shimmerIdx, setShimmerIdx] = useState(0);
+  const [shimmerKey, setShimmerKey] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
   // Route composer (floating panel): Create Route / edit URL / existing pins.
   const [composing, setComposing] = useState(
@@ -1424,6 +1437,17 @@ export default function App() {
   useEffect(() => {
     if (chatOpen) chatInputRef.current?.focus();
   }, [chatOpen]);
+
+  // Cycle shimmer placeholder text when idle.
+  const idle = messages.length === 0 && !chatSending;
+  useEffect(() => {
+    if (!idle) return;
+    const t = setInterval(() => {
+      setShimmerIdx((i) => (i + 1) % LANDING_QUESTIONS.length);
+      setShimmerKey((k) => k + 1);
+    }, 4200);
+    return () => clearInterval(t);
+  }, [idle]);
 
   // Persist is offered whenever a complete route is on the map. In edit mode,
   // Save stays off until the hiker changes something (and while the route loads).
@@ -3404,12 +3428,7 @@ export default function App() {
 
             <div className="chat-panel-body" ref={transcriptRef}>
               {messages.length === 0 && !chatSending ? (
-                <p className="hint">
-                  Ask Sonae to plan a hike — it will ask how long you have, how you get
-                  there, where you sleep (tent, shelter, refuge), and whether you need a
-                  loop or can finish elsewhere. Or draw a route on the map and ask about
-                  weather and gear.
-                </p>
+                <p className="hint">Ask about routes, weather, gear, or trip planning.</p>
               ) : null}
 
               {messages.map((message, index) => (
@@ -3518,24 +3537,33 @@ export default function App() {
               <label className="sr-only" htmlFor="chat-input">
                 {messages.length === 0 ? "Ask about your trip" : "Ask a follow-up"}
               </label>
-              <textarea
-                id="chat-input"
-                ref={chatInputRef}
-                value={chatInput}
-                onChange={(event) => setChatInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    handleSendChat();
+              <div className="chat-composer-input">
+                <textarea
+                  id="chat-input"
+                  ref={chatInputRef}
+                  value={chatInput}
+                  onChange={(event) => setChatInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      handleSendChat();
+                    }
+                  }}
+                  placeholder={
+                    idle ? undefined : messages.length === 0 ? "Ask about your trip…" : "Ask a follow-up…"
                   }
-                }}
-                placeholder={
-                  messages.length === 0 ? "Ask about your trip…" : "Ask a follow-up…"
-                }
-                disabled={chatSending}
-                tabIndex={chatOpen ? 0 : -1}
-                rows={2}
-              />
+                  disabled={chatSending}
+                  tabIndex={chatOpen ? 0 : -1}
+                  rows={2}
+                />
+                {idle && chatInput === "" && (
+                  <div className="chat-wipe-overlay" aria-hidden="true">
+                    <span className="chat-wipe-text" key={shimmerKey}>
+                      {LANDING_QUESTIONS[shimmerIdx]}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

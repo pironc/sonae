@@ -125,3 +125,28 @@ class GeminiProvider(InferenceProvider):
         except asyncio.TimeoutError as exc:
             raise TimeoutError("Gemini generate_content timed out after 95s") from exc
         return _chat_turn_from_response(response)
+
+    async def simple_chat(
+        self, messages: list[ChatMessage], system_prompt: str
+    ) -> str:
+        contents = [
+            types.Content(
+                role=_GEMINI_ROLE_BY_ROLE.get(m.role.value, m.role.value),
+                parts=[types.Part(text=m.content)],
+            )
+            for m in messages
+        ]
+        try:
+            response = await asyncio.wait_for(
+                self._client.aio.models.generate_content(
+                    model=self._model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                    ),
+                ),
+                timeout=60.0,
+            )
+        except asyncio.TimeoutError as exc:
+            raise TimeoutError("Gemini simple_chat timed out after 60s") from exc
+        return _text_from_response(response)

@@ -16,6 +16,7 @@ logger = logging.getLogger("uvicorn.error")
 from app.config import get_settings
 from app.db.session import get_db
 from app.inference.factory import get_inference_provider
+from app.inference.base import LANDING_CHAT_SYSTEM_PROMPT
 from app.models.schemas import (
     ApproachOption,
     CampsiteSuggestion,
@@ -24,6 +25,8 @@ from app.models.schemas import (
     Checkpoint,
     ElevationPreference,
     ElevationSample,
+    LandingChatRequest,
+    LandingChatResponse,
     Metrics,
     ProposedWaypoint,
     ResolvedCampsite,
@@ -1614,4 +1617,20 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
         # Approach options only ship from the early return above; this main
         # proposal path never has any.
         approach_options=[],
+    )
+
+
+@router.post("/landing/chat", response_model=LandingChatResponse)
+async def landing_chat(payload: LandingChatRequest) -> LandingChatResponse:
+    """Public chat for the landing page — restrictive system prompt, plain text."""
+    provider = get_inference_provider(get_settings())
+    try:
+        content = await provider.simple_chat(
+            payload.messages, LANDING_CHAT_SYSTEM_PROMPT
+        )
+    except Exception:
+        logger.exception("Landing chat call failed")
+        content = "I'm having trouble right now — try again in a moment."
+    return LandingChatResponse(
+        message=ChatMessage(role=ChatRole.assistant, content=content)
     )

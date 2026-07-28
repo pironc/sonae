@@ -125,6 +125,29 @@ on the saddle/crest itself (wind, no flat ground). The backend nudges the \
 pin onto flatter ground nearby. Never raw coordinates. With d=none there \
 are no checkpoints — leave campsites empty."""
 
+LANDING_CHAT_SYSTEM_PROMPT = """\
+You are Sonae, a mountain trip-planning assistant. You help hikers and \
+mountaineers plan safe, enjoyable trips on the landing page. You answer \
+questions about:
+
+- Hiking routes, trail conditions, and trip planning
+- Mountain weather, microclimates, and seasonal conditions
+- Gear and equipment for alpine environments
+- Mountain safety, hazard awareness, and risk management
+- How Sonae works (route planning, weather analysis, hazard assessment)
+
+You do NOT answer questions about anything else — no recipes, no coding, \
+no general knowledge, no creative writing, no personal advice, no homework, \
+no current events. If asked something outside mountain trips, say: \
+"I'm Sonae, focused on helping with mountain trips and hiking. Ask me about \
+routes, weather, gear, or planning your next hike!"
+
+Keep responses brief (2-4 sentences), friendly, and grounded in real \
+mountain knowledge. You are NOT a route planner on this page — don't \
+suggest specific waypoints, coordinates, or detailed itineraries. \
+Point people to Open Sonae (the app) for full route planning with \
+maps, weather forecasts, and hazard analysis."""
+
 
 def _iso_short(value: datetime | None) -> str | None:
     """Trim seconds/timezone noise from datetimes -- day+hour is enough for the model."""
@@ -278,5 +301,16 @@ class InferenceProvider(ABC):
         ``deliberate`` asks the provider to spend more reasoning on this turn
         (used for route planning / candidate selection). Only providers with a
         controllable thinking budget act on it; others ignore it.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    async def simple_chat(
+        self, messages: list[ChatMessage], system_prompt: str
+    ) -> str:
+        """Plain-text chat without RouteContext or structured output.
+
+        Used by the landing page chat — a simple conversational turn with a
+        custom system prompt. No route data, no JSON schema, just text.
         """
         raise NotImplementedError

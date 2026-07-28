@@ -267,6 +267,18 @@ class RouteChatResponse(BaseModel):
     )
 
 
+class LandingChatRequest(BaseModel):
+    """Lightweight chat from the landing page — no route, no structured output."""
+
+    messages: list[ChatMessage] = Field(
+        ..., min_length=1, max_length=50, description="Conversation history."
+    )
+
+
+class LandingChatResponse(BaseModel):
+    message: ChatMessage
+
+
 class SavedRouteWaypoint(BaseModel):
     """A route waypoint as stored with a saved route (already snapped on-trail)."""
 

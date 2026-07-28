@@ -21,6 +21,20 @@ async function throwForStatus(response: Response, action: string): Promise<never
   throw new Error(`${action} failed (${response.status}): ${detail}`);
 }
 
+export async function sendLandingChatMessage(
+  messages: ChatMessage[],
+): Promise<{ message: ChatMessage }> {
+  const response = await fetch("/api/landing/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+  });
+  if (!response.ok) {
+    await throwForStatus(response, "Chat");
+  }
+  return response.json();
+}
+
 export async function sendChatMessage(
   path: [number, number][] | null,
   plannedStart: string | null,

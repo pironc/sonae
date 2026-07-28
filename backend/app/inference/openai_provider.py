@@ -38,3 +38,20 @@ class OpenAIProvider(InferenceProvider):
             response_format=ChatTurn,
         )
         return completion.choices[0].message.parsed
+
+    async def simple_chat(
+        self, messages: list[ChatMessage], system_prompt: str
+    ) -> str:
+        completion = await self._client.chat.completions.create(
+            model=self._model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                *[
+                    {"role": m.role.value, "content": m.content}
+                    for m in messages
+                ],
+            ],
+            max_completion_tokens=1024,
+        )
+        content = completion.choices[0].message.content
+        return content or ""
