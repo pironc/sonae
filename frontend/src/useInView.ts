@@ -32,7 +32,7 @@ export function useInView<T extends HTMLElement>(
           io.disconnect(); // reveal once
         }
       },
-      { threshold: 0.15, rootMargin: "0px 0px -10% 0px", ...options },
+      { threshold: 0, rootMargin: "0px 0px 40px 0px", ...options },
     );
     io.observe(el);
     return () => io.disconnect();

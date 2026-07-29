@@ -381,13 +381,7 @@ export default function Landing() {
           <LogoMark />
           <span>Sonae</span>
         </div>
-        <nav className="lp-nav-links" aria-label="Primary">
-          <a href="#plan">Plan</a>
-          <a href="#snapshots">Snapshot</a>
-          <a href="#ask">Ask</a>
-          <a href="#start">Start</a>
-        </nav>
-        <OpenSonae className="lp-btn primary" href={target} />
+        <OpenSonae className="lp-btn primary" href={target} label="Launch App" />
       </header>
 
       {/* ---------------- Hero ---------------- */}
@@ -461,7 +455,7 @@ export default function Landing() {
           <div className="lp-section-head">
             <h2>Everything you need, at a glance</h2>
             <p>
-              Weather, elevation, gear, and shelter — the four things that matter on any route.
+              The key data points that matter on any route, side by side.
             </p>
           </div>
         </Reveal>
