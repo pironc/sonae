@@ -540,21 +540,21 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ---------------- Ask ---------------- */}
+      {/* ---------------- Chat ---------------- */}
       <section className="lp-section" id="ask">
-        <div className="lp-feature-row top ask-chat-only">
-          <Reveal className="lp-feature-copy">
-            <p className="lp-kicker">Ask</p>
-            <h3>Chat with a mountain guide</h3>
+        <Reveal>
+          <div className="lp-section-head">
+            <h2>Chat with a mountain guide</h2>
             <p>
-              Ask about conditions, gear, routes, or weather. Sonae reads real forecast data
-              and terrain — so you get an informed answer, not a generic one.
+              Sonae reads real forecast data and terrain, so you get an informed answer, not a generic one.
             </p>
-          </Reveal>
-          <Reveal delay={1}>
-              <LandingChat />
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
+        <Reveal delay={1}>
+          <div className="lp-chat-centered">
+            <LandingChat />
+          </div>
+        </Reveal>
       </section>
 
       {/* ---------------- CTA band ---------------- */}

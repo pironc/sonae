@@ -1535,6 +1535,21 @@
   aspect-ratio: 16 / 9;
 }
 
+/* ---- Centered chat wrapper (below section head) ---- */
+
+.lp-chat-centered {
+  display: flex;
+  justify-content: center;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.lp-chat-centered .lp-chat-shell {
+  width: 100%;
+  max-width: none;
+  height: 550px;
+}
+
 /* ---- Landing chat widget (matches in-app chat panel) ---- */
 /* Alias app chat CSS variables to landing palette so .chat-panel-* rules
    from styles.css render identically in the landing context. */

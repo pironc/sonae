@@ -181,7 +181,7 @@
   border-style: dashed;
 }
 
-/* ---- Top row: title left, badge right ---- */
+/* ---- Top row: title left, badge right, vertically centered ---- */
 
 .iw-top {
   position: relative;
@@ -317,6 +317,12 @@
 /* Viz slot */
 .iw-viz {
   margin-top: 10px;
+}
+
+.iw-moon .iw-badge {
+  --iw-badge-size: 24px;
+  --iw-badge-icon-size: 36px;
+  background: color-mix(in srgb, var(--iw-badge-color, var(--iw-color)) 60%, transparent);
 }
 
 /* ---- Moon variant — night sky with softly blinking stars ---- */

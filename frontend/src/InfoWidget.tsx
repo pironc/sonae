@@ -112,7 +112,7 @@ export default function InfoWidget({
       style={style}
     >
       {/* Dot-matrix texture — ::after on .iw, masked to top-right corner */}
-      {/* Top row: title (left) + badge (right) */}
+      {/* Top row: title (left) + badge (right), vertically centered together */}
       <div className="iw-top">
         <span className="iw-title">{title}</span>
         <span className="iw-badge" aria-hidden="true">
