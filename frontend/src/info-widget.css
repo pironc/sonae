@@ -136,21 +136,21 @@
   background:
     linear-gradient(
       90deg,
-      /* full day — left third */
-      #3b7fba 0%,
-      #3b7fba 35%,
-      /* straight fade from day → dusk → night */
-      #3879b0 40%,
-      #3471a4 46%,
-      #2f678f 52%,
-      #285a7c 58%,
-      #224d6a 64%,
-      #1c4058 70%,
-      #163448 76%,
-      #112838 82%,
-      #0c1d2a 88%,
-      #08131c 94%,
-      #020812 100%
+      /* night — left edge */
+      #020812 0%,
+      #08131c 6%,
+      #0c1d2a 12%,
+      #112838 18%,
+      #163448 24%,
+      #1c4058 30%,
+      #224d6a 36%,
+      #285a7c 42%,
+      #2f678f 48%,
+      #3471a4 54%,
+      #3879b0 60%,
+      /* full day — right two-thirds */
+      #3b7fba 65%,
+      #3b7fba 100%
     );
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
