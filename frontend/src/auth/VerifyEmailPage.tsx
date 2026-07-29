@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthError, apiVerifyEmailChange } from "../api";
 import { useAuth } from "./AuthContext";
@@ -6,15 +7,13 @@ import Spinner from "../Spinner";
 
 type Status = "verifying" | "ok" | "error";
 
-const ERRORS: Record<string, string> = {
-  invalid_token: "This confirmation link is invalid or has expired. Request a new one from your account settings.",
-  email_taken: "That email is now in use by another account.",
-  google_linked: "Google was linked to this account, so its email can't be changed. Unlink Google first.",
-};
+
+
 
 /** Landing page for the email-change confirmation link (/verify-email?token=…).
  *  Redeems the token once, then reports the result. */
 export default function VerifyEmailPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const { refresh } = useAuth();
   const [status, setStatus] = useState<Status>("verifying");
@@ -31,7 +30,7 @@ export default function VerifyEmailPage() {
     const token = params.get("token");
     if (!token) {
       setStatus("error");
-      setMessage("This link is missing its confirmation token.");
+      setMessage(t("auth.verifyEmail.tokenMissing"));
       return;
     }
     (async () => {
@@ -43,7 +42,12 @@ export default function VerifyEmailPage() {
       } catch (err) {
         const code = err instanceof AuthError ? err.code : "unknown";
         setStatus("error");
-        setMessage(ERRORS[code] ?? "Couldn't confirm your email. Please try again.");
+        const ERROR_MAP: Record<string, string> = {
+          invalid_token: t("auth.verifyEmail.errors.invalid_token"),
+          email_taken: t("auth.verifyEmail.errors.email_taken"),
+          google_linked: t("auth.verifyEmail.errors.google_linked"),
+        };
+        setMessage(ERROR_MAP[code] ?? t("auth.verifyEmail.failed"));
         console.error(err);
       }
     })();
@@ -54,28 +58,28 @@ export default function VerifyEmailPage() {
       <div className="auth-card">
         {status === "verifying" ? (
           <>
-            <h2 className="auth-title">Confirming your email…</h2>
+            <h2 className="auth-title">{t("auth.verifyEmail.confirming")}</h2>
             <p className="auth-sub verify-email-row">
               <Spinner />
-              <span>Hold on a moment.</span>
+              <span>{t("auth.verifyEmail.holdOn")}</span>
             </p>
           </>
         ) : status === "ok" ? (
           <>
-            <h2 className="auth-title">Email confirmed</h2>
+            <h2 className="auth-title">{t("auth.verifyEmail.confirmed")}</h2>
             <p className="auth-sub">
-              Your sign-in email is now <strong>{email}</strong>. Use it next time you log in.
+              {t("auth.verifyEmail.confirmedText")} <strong>{email}</strong>. {t("auth.verifyEmail.useIt")}
             </p>
             <Link className="auth-submit account-modal-save verify-email-btn" to="/settings">
-              Go to account
+              {t("auth.verifyEmail.goToAccount")}
             </Link>
           </>
         ) : (
           <>
-            <h2 className="auth-title">Couldn't confirm email</h2>
+            <h2 className="auth-title">{t("auth.verifyEmail.failed")}</h2>
             <p className="auth-sub">{message}</p>
             <Link className="auth-submit account-modal-save verify-email-btn" to="/settings">
-              Back to account
+              {t("auth.verifyEmail.backToAccount")}
             </Link>
           </>
         )}

@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import LogoMark from "./LogoMark";
 import { viewRouteHashFromPath } from "./RouteDetailPage";
 import AuthMenu from "./auth/AuthMenu";
+import LanguageSelector from "./LanguageSelector";
 import { useAuth } from "./auth/AuthContext";
 
 type TabKey = "map" | "routes";
@@ -11,6 +13,7 @@ type TabKey = "map" | "routes";
  *  Map = editor (`/` or `/route/:hash/edit`); Routes covers My Routes + route view.
  *  Profile/settings are reached via the avatar (AuthMenu). */
 export default function AppNav() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { pathname } = useLocation();
   const mapActive = pathname === "/" || /^\/route\/[^/]+\/edit\/?$/.test(pathname);
@@ -71,7 +74,7 @@ export default function AppNav() {
           <span>Sonae</span>
         </Link>
 
-        <nav ref={tabsRef} className="app-nav-tabs" aria-label="Primary">
+        <nav ref={tabsRef} className="app-nav-tabs" aria-label={t("nav.primary")}>
           <NavLink
             to="/"
             end
@@ -81,14 +84,14 @@ export default function AppNav() {
             data-nav-tab="map"
             className={() => (mapActive ? "app-nav-tab is-active" : "app-nav-tab")}
           >
-            Map
+            {t("nav.map")}
           </NavLink>
           <NavLink
             to="/routes"
             data-nav-tab="routes"
             className={() => (routesActive ? "app-nav-tab is-active" : "app-nav-tab")}
           >
-            Routes
+            {t("nav.routes")}
           </NavLink>
           <span
             className={
@@ -112,10 +115,11 @@ export default function AppNav() {
                 isActive ? "app-nav-admin is-active" : "app-nav-admin"
               }
             >
-              Admin
+              {t("nav.admin")}
             </NavLink>
           ) : null}
           <AuthMenu />
+          <LanguageSelector />
         </div>
       </div>
     </header>

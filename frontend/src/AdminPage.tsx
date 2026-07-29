@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
 import {
@@ -17,6 +18,7 @@ import useConfirmEnter from "./useConfirmEnter";
 
 /** Admin-only danger zone: collection counts + wipe everything except this account. */
 export default function AdminPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export default function AdminPage() {
           setStatsError(null);
         }
       } catch {
-        if (active) setStatsError("Couldn't load admin stats.");
+        if (active) setStatsError(t("errors.adminLoadFailed"));
       }
     })();
     return () => {
@@ -50,11 +52,8 @@ export default function AdminPage() {
     <div className="admin-page">
       <div className="admin-shell">
         <header className="admin-header">
-          <h1>Admin</h1>
-          <p className="admin-lede">
-            Dev / ops tools. Wiping deletes every user except yours and clears all
-            routes and related tables. This cannot be undone.
-          </p>
+          <h1>{t("admin.title")}</h1>
+          <p className="admin-lede">{t("admin.lede")}</p>
         </header>
 
         <section className="admin-card" aria-labelledby="admin-counts-title">
@@ -63,48 +62,50 @@ export default function AdminPage() {
           {stats ? (
             <ul className="admin-stats">
               <li>
-                <span>Users</span>
+                <span>{t("admin.stats.users")}</span>
                 <strong>{stats.users}</strong>
               </li>
               <li>
-                <span>Routes</span>
+                <span>{t("admin.stats.routes")}</span>
                 <strong>{stats.routes}</strong>
               </li>
               <li>
-                <span>Route permissions</span>
+                <span>{t("admin.stats.routePermissions")}</span>
                 <strong>{stats.route_permissions}</strong>
               </li>
               <li>
-                <span>Sessions</span>
+                <span>{t("admin.stats.sessions")}</span>
                 <strong>{stats.sessions}</strong>
               </li>
               <li>
-                <span>Activities</span>
+                <span>{t("admin.stats.activities")}</span>
                 <strong>{stats.activities}</strong>
               </li>
               <li>
-                <span>Follows</span>
+                <span>{t("admin.stats.follows")}</span>
                 <strong>{stats.follows}</strong>
               </li>
               <li>
-                <span>Photos</span>
+                <span>{t("admin.stats.photos")}</span>
                 <strong>{stats.photos}</strong>
               </li>
             </ul>
           ) : !statsError ? (
-            <p className="hint">Loading counts…</p>
+            <p className="hint">{t("admin.stats.loading")}</p>
           ) : null}
           {lastWipe ? (
             <p className="admin-wipe-result" role="status">
-              Last wipe removed {lastWipe.deleted_users} users,{" "}
-              {lastWipe.deleted_routes} routes, {lastWipe.deleted_sessions} other
-              sessions.
+              {t("admin.wipe.result", {
+                users: lastWipe.deleted_users,
+                routes: lastWipe.deleted_routes,
+                other: lastWipe.deleted_sessions,
+              })}
             </p>
           ) : null}
         </section>
 
         <section className="admin-card admin-danger" aria-labelledby="admin-wipe-title">
-          <h2 id="admin-wipe-title">Wipe database</h2>
+          <h2 id="admin-wipe-title">{t("admin.wipe.title")}</h2>
           <p>
             Deletes <strong>all routes</strong> (including yours), activities, follows,
             photos, and <strong>every user except</strong> {user.email}. Your login
@@ -138,6 +139,7 @@ function AdminWipeDialog({
   onClose: () => void;
   onWiped: (result: AdminWipeResult) => void;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const errorId = useId();
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -174,7 +176,7 @@ function AdminWipeDialog({
 
     if (!password) {
       setPasswordInvalid(true);
-      showError("Enter your current password.");
+      showError(t("errors.passwordRequired"));
       return;
     }
     setPasswordInvalid(false);
@@ -190,12 +192,12 @@ function AdminWipeDialog({
       const code = err instanceof AuthError ? err.code : "unknown";
       if (code === "invalid_credentials") {
         setPasswordInvalid(true);
-        showError("Current password is incorrect.");
+        showError(t("errors.currentPasswordIncorrect"));
       } else if (code === "password_required") {
         setPasswordInvalid(true);
-        showError("Set a password before wiping.");
+        showError(t("errors.passwordBeforeGoogle"));
       } else {
-        showError("Couldn't wipe the database. Please try again.");
+        showError(t("errors.wipeFailed"));
       }
     } finally {
       inFlightRef.current = false;
@@ -208,7 +210,7 @@ function AdminWipeDialog({
       <button
         type="button"
         className={enter.backdropClassName}
-        aria-label="Dismiss"
+        aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
         }}
@@ -233,7 +235,7 @@ function AdminWipeDialog({
         <FormErrorBanner error={error} errorGen={errorGen} id={errorId} />
         <AuthField
           ref={passwordRef}
-          label="Current password"
+          label={t("auth.fields.currentPassword")}
           type="password"
           autoComplete="current-password"
           value={password}

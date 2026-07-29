@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import heroMapUrl from "./assets/landing/almaty-map.jpg";
 import heroMap from "./assets/landing/almaty-map.json";
 import { waypointDotUrls } from "./waypointMarkers";
@@ -132,6 +133,7 @@ export default function FeatureChatMapCanvas({
 }: {
   active?: boolean;
 }) {
+  const { t } = useTranslation();
   const [s, setS] = useState<DemoState>(INITIAL);
   const dots = waypointDotUrls();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -416,7 +418,7 @@ export default function FeatureChatMapCanvas({
     >
       <aside className={`lp-map-panel${s.composing ? " is-open" : ""}`}>
         <div className="lp-map-panel-banner">
-          <span>Build your route</span>
+          <span>{t("map.buildRoute")}</span>
           <span className="lp-map-panel-close">
             <IconClose />
           </span>
@@ -426,13 +428,13 @@ export default function FeatureChatMapCanvas({
             <IconSearch />
             <span>
               {s.waypoints === 0
-                ? "Ask Sonae to plan a hike…"
-                : "Search a place…"}
+                ? t("chat.placeholder.ask")
+                : t("map.searchHintPlace")}
             </span>
           </div>
         </div>
         <div className="lp-map-panel-scroll">
-          <p className="lp-map-section-label">Waypoints</p>
+          <p className="lp-map-section-label">{t("map.waypoints")}</p>
           <ul className="lp-map-waypoints">
             {liveWaypoints.map((w) => (
               <li key={w.label} className="is-in">
@@ -441,7 +443,7 @@ export default function FeatureChatMapCanvas({
               </li>
             ))}
             {s.waypoints === 0 && (
-              <li className="lp-map-empty">No waypoints yet</li>
+              <li className="lp-map-empty">{t("map.noWaypoints")}</li>
             )}
           </ul>
         </div>
@@ -502,11 +504,11 @@ export default function FeatureChatMapCanvas({
         <div className={`lp-map-float-left${s.composing ? " is-hidden" : ""}`}>
           <div className="lp-map-float-search">
             <IconSearch />
-            <span>Search for a location</span>
+            <span>{t("map.searchPlaceholder")}</span>
           </div>
           <div className="lp-map-create">
             <IconPencil />
-            Create Route
+            {t("map.createRoute")}
           </div>
         </div>
 
@@ -523,13 +525,13 @@ export default function FeatureChatMapCanvas({
           <span className="lp-map-edit-btn">
             <IconTrash />
           </span>
-          <span className="lp-map-save">Save</span>
+          <span className="lp-map-save">{t("common.save")}</span>
         </div>
 
         <div className="lp-map-float-right">
           <div className="lp-map-routes">
             <IconBookmark />
-            My Routes
+            {t("map.myRoutes")}
             <span aria-hidden="true">›</span>
           </div>
           <div className="lp-map-zoom">z12.0</div>
@@ -544,12 +546,12 @@ export default function FeatureChatMapCanvas({
           <div className="lp-map-chat-panel">
             <header className="lp-map-chat-header">
               <LogoMark />
-              <span>Sonae</span>
+              <span>{t("chat.assistant")}</span>
             </header>
             <div className="lp-map-chat-body" ref={chatBodyRef}>
               {s.chatPhase === "open" || s.chatPhase === "typing" ? (
                 <p className="lp-map-chat-hint">
-                  Ask Sonae to plan a hike — it finds real trails and drops them on
+                  {t("chat.placeholder.ask")} — it finds real trails and drops them on
                   your map.
                 </p>
               ) : null}
@@ -563,7 +565,7 @@ export default function FeatureChatMapCanvas({
               {s.chatPhase === "thinking" ? (
                 <div className="chat-turn chat-turn-assistant">
                   <div className="chat-bubble assistant thinking">
-                    <span className="thinking-text">Finding a route…</span>
+                    <span className="thinking-text">{t("chat.thinking.finding")}</span>
                   </div>
                 </div>
               ) : null}
@@ -588,14 +590,14 @@ export default function FeatureChatMapCanvas({
                 {s.chatPhase === "typing" || s.chatPhase === "open" ? (
                   <>
                     {CHAT_USER.slice(0, s.composerChars) || (
-                      <span className="lp-map-chat-placeholder">Ask Sonae…</span>
+                      <span className="lp-map-chat-placeholder">{t("chat.placeholder.compose")}</span>
                     )}
                     {s.chatPhase === "typing" ? (
                       <span className="lp-map-chat-caret is-input" aria-hidden="true" />
                     ) : null}
                   </>
                 ) : (
-                  <span className="lp-map-chat-placeholder">Ask Sonae…</span>
+                  <span className="lp-map-chat-placeholder">{t("chat.placeholder.compose")}</span>
                 )}
               </div>
             </div>

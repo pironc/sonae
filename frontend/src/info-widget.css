@@ -121,6 +121,7 @@
   text-align: center;
   margin: 0;
   opacity: 0;
+  white-space: pre-line;
   transition: opacity 0.25s ease;
 }
 

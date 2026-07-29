@@ -118,6 +118,9 @@ class Profile(Base):
     units_pref: Mapped[str] = mapped_column(
         String(16), nullable=False, default="metric", server_default="metric"
     )
+    language_pref: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="en", server_default="en"
+    )
     # Optional "home" location -- a geospatial touch even on the profile.
     home_point = mapped_column(
         Geometry(geometry_type="POINT", srid=4326, spatial_index=False), nullable=True

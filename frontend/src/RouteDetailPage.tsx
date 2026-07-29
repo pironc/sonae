@@ -1,6 +1,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { deleteSavedRoute, getSavedRoute, saveRoute, updateSavedRoute } from "./api";
 import ConfirmDialog from "./ConfirmDialog";
@@ -37,6 +38,7 @@ type LoadState =
 /** `/route/{hash}` view page — not the map editor. Breadcrumb + meta sidebar +
  *  map/elevation. Edit opens `/route/{hash}/edit`. */
 export default function RouteDetailPage() {
+  const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const hash = viewRouteHashFromPath(pathname);
@@ -306,13 +308,13 @@ export default function RouteDetailPage() {
       <div className="route-detail-page">
         <div className="route-detail-shell">
           <nav className="route-detail-crumb" aria-label="Breadcrumb">
-            <Link to="/routes">My Routes</Link>
+            <Link to="/routes">{t("routes.title")}</Link>
             <span aria-hidden="true">/</span>
-            <span>Unavailable</span>
+            <span>{t("common.unavailable")}</span>
           </nav>
           <div className="route-detail-empty">
-            <h1>Route not available</h1>
-            <p>This route is private or no longer exists.</p>
+            <h1>{t("errors.routeNotFound")}</h1>
+            <p>{t("errors.routeNotFoundDescription")}</p>
             <Link to="/routes" className="route-detail-primary">
               Back to My Routes
             </Link>
@@ -325,13 +327,13 @@ export default function RouteDetailPage() {
   const loading = state.status === "loading" || !detail;
   const awaitingReveal = MAP_LOAD_COVER && !mapSettled;
   const title = detail?.title || "Untitled route";
-  const created = detail ? formatCreatedAt(detail.created_at) : "";
+  const created = detail ? formatCreatedAt(detail.created_at, i18n.language) : "";
   const visibilityLabel =
     detail?.visibility === "public"
-      ? "Public"
+      ? t("routes.public")
       : detail?.visibility === "shared"
-        ? "Shared"
-        : "Private";
+        ? t("routes.shared")
+        : t("routes.private");
 
   return (
     <div
@@ -378,7 +380,7 @@ export default function RouteDetailPage() {
                 />
               </div>
             ) : (
-              <p className="hint route-detail-no-terrain">No elevation profile for this route.</p>
+              <p className="hint route-detail-no-terrain">{t("map.noElevation")}</p>
             )}
           </section>
 
@@ -421,21 +423,21 @@ export default function RouteDetailPage() {
                     to={`/route/${detail.hash}/edit`}
                     className="route-detail-secondary route-detail-edit"
                   >
-                    Edit
+                    {t("common.edit")}
                   </Link>
                 ) : (
                   <Link
                     to={`/route/${detail.hash}/edit`}
                     className="route-detail-secondary route-detail-edit"
                   >
-                    Open in editor
+                    {t("routes.openInEditor")}
                   </Link>
                 )}
                 <div className="route-detail-more" ref={menuRef}>
                   <button
                     type="button"
                     className={`route-detail-icon-btn${menuOpen ? " is-open" : ""}`}
-                    aria-label="More actions"
+                    aria-label={t("routes.moreActions")}
                     aria-expanded={menuOpen}
                     aria-haspopup="menu"
                     disabled={busy}
@@ -452,11 +454,11 @@ export default function RouteDetailPage() {
                           disabled={!detail.geometry || detail.path.length < 2}
                           onClick={handleDuplicate}
                         >
-                          Duplicate
+                          {t("common.duplicate")}
                         </button>
                       ) : null}
                       <button type="button" role="menuitem" onClick={handleCopyUrl}>
-                        {copied ? "Copied" : "Copy URL"}
+                        {copied ? t("common.copied") : t("routes.share.shareLink")}
                       </button>
                       {detail.is_owner ? (
                         <button
@@ -467,14 +469,14 @@ export default function RouteDetailPage() {
                             setShareOpen(true);
                           }}
                         >
-                          Share
+                          {t("common.share")}
                         </button>
                       ) : null}
                       <button type="button" role="menuitem" onClick={handleExport}>
-                        Export GPX
+                        {t("routes.export.gpx")}
                       </button>
                       <button type="button" role="menuitem" onClick={handlePrint}>
-                        Print
+                        {t("common.print")}
                       </button>
                       {detail.is_owner ? (
                         <button
@@ -483,7 +485,7 @@ export default function RouteDetailPage() {
                           className="is-danger"
                           onClick={openDeleteConfirm}
                         >
-                          Delete
+                          {t("common.delete")}
                         </button>
                       ) : null}
                     </div>
@@ -499,7 +501,7 @@ export default function RouteDetailPage() {
                 <li>
                   <IconDistance />
                   <div>
-                    <span className="route-detail-stat-label">Distance</span>
+                    <span className="route-detail-stat-label">{t("map.distance")}</span>
                     <span className="route-detail-stat-value">
                       {detail.distance_km != null
                         ? formatDistance(detail.distance_km, unit)
@@ -510,7 +512,7 @@ export default function RouteDetailPage() {
                 <li>
                   <IconElevation />
                   <div>
-                    <span className="route-detail-stat-label">Elevation gain</span>
+                    <span className="route-detail-stat-label">{t("map.elevationGain")}</span>
                     <span className="route-detail-stat-value">
                       {detail.elevation_gain_m != null
                         ? formatElevation(detail.elevation_gain_m, unit)
@@ -521,7 +523,7 @@ export default function RouteDetailPage() {
                 <li>
                   <IconElevationLoss />
                   <div>
-                    <span className="route-detail-stat-label">Elevation loss</span>
+                    <span className="route-detail-stat-label">{t("map.elevationLoss")}</span>
                     <span className="route-detail-stat-value">
                       {detail.elevation_loss_m != null
                         ? formatElevation(detail.elevation_loss_m, unit)
@@ -532,7 +534,7 @@ export default function RouteDetailPage() {
                 <li>
                   <IconTime />
                   <div>
-                    <span className="route-detail-stat-label">Est. moving time</span>
+                    <span className="route-detail-stat-label">{t("map.estMovingTime")}</span>
                     <span className="route-detail-stat-value">
                       {detail.duration_hours != null
                         ? formatDuration(detail.duration_hours)
@@ -543,14 +545,14 @@ export default function RouteDetailPage() {
               </ul>
 
               <div className="route-detail-creator">
-                <span className="route-detail-creator-label">Created by</span>
+                <span className="route-detail-creator-label">{t("routes.createdBy")}</span>
                 <div className="route-detail-creator-row">
                   <span className="route-detail-avatar" aria-hidden="true">
                     {(detail.owner_display_name || "?").charAt(0).toUpperCase()}
                   </span>
                   <div>
                     <div className="route-detail-creator-name">
-                      {detail.owner_display_name || "Hiker"}
+                      {detail.owner_display_name || t("routes.hiker")}
                     </div>
                     <div className="route-detail-creator-meta">
                       {created}
@@ -573,14 +575,12 @@ export default function RouteDetailPage() {
       />
       <ConfirmDialog
         open={deleteOpen}
-        title="Delete route?"
+        title={t("routes.deleteConfirm.title")}
         body={
-          <>
-            Delete <strong>{title}</strong>? This can’t be undone.
-          </>
+          <>{t("routes.deleteConfirm.body", { name: title })}</>
         }
-        confirmLabel="Delete"
-        busyLabel="Deleting…"
+        confirmLabel={t("routes.deleteConfirm.label")}
+        busyLabel={t("routes.deleteConfirm.deleting")}
         busy={busy}
         onCancel={() => {
           if (!busy) setDeleteOpen(false);
@@ -597,10 +597,10 @@ export function viewRouteHashFromPath(pathname: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-function formatCreatedAt(iso: string): string {
+function formatCreatedAt(iso: string, lang: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(lang, {
     month: "long",
     day: "numeric",
     year: "numeric",

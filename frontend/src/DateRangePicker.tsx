@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-// Sunday-first, matching JS Date.getDay().
-const WEEKDAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-const MONTH_SHORT = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 const STRIP_DAYS = 7;
+
+/** Returns a locale-aware month+year header string, e.g. "January 2026". */
+function fmtMonthYear(date: Date, lang: string): string {
+  return new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(date);
+}
+
+/** Returns e.g. "Wed 12 Jan" for the given ISO date string. */
+function prettyDate(iso: string, lang: string): string {
+  // Use a 2026 date to get the right month abbreviation
+  return new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
+}
+
+/** Single-letter weekday: "S", "M", "T", … */
+function weekdayLetter(date: Date, lang: string): string {
+  return new Intl.DateTimeFormat(lang, { weekday: "narrow" }).format(date);
+}
 
 /** Local-calendar date as `YYYY-MM-DD` (lexicographic order == chronological,
  * so plain string comparison works for range checks). Deliberately not UTC:
@@ -19,11 +26,6 @@ function toISODate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${m}-${day}`;
-}
-
-function fromISODate(s: string): Date {
-  const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d);
 }
 
 function startOfToday(): Date {
@@ -38,11 +40,6 @@ function addDays(d: Date, n: number): Date {
   return c;
 }
 
-function prettyDate(iso: string): string {
-  const d = fromISODate(iso);
-  return `${WEEKDAY_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
-}
-
 type DayState = "start" | "end" | "in" | "none";
 
 interface DateRangePickerProps {
@@ -55,6 +52,8 @@ interface DateRangePickerProps {
  * card grows downward — not a separate popup). Selects a trip start + end at
  * day granularity. */
 export default function DateRangePicker({ start, end, onChange }: DateRangePickerProps) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const [expanded, setExpanded] = useState(false);
   const today = useMemo(() => startOfToday(), []);
   const todayIso = toISODate(today);
@@ -123,11 +122,17 @@ export default function DateRangePicker({ start, end, onChange }: DateRangePicke
     });
   }
 
+  const viewDate = new Date(view.year, view.month, 1);
+  const dowLetters = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => weekdayLetter(new Date(2024, 0, i + 1), lang)),
+    [lang],
+  );
+
   const summary = start
     ? end && end !== start
-      ? `${prettyDate(start)} – ${prettyDate(end)}`
-      : prettyDate(start)
-    : "Select your trip days";
+      ? `${prettyDate(start, lang)} – ${prettyDate(end, lang)}`
+      : prettyDate(start, lang)
+    : t("date.selectDays");
 
   return (
     <div className={`date-picker ${expanded ? "expanded" : ""}`} ref={ref}>
@@ -141,7 +146,7 @@ export default function DateRangePicker({ start, end, onChange }: DateRangePicke
               className={`date-cell ${dayState(iso)}`}
               onClick={() => pick(iso)}
             >
-              <span className="date-dow">{WEEKDAY_LETTERS[d.getDay()]}</span>
+              <span className="date-dow">{weekdayLetter(d, lang)}</span>
               <span className="date-num">{d.getDate()}</span>
             </button>
           );
@@ -149,7 +154,7 @@ export default function DateRangePicker({ start, end, onChange }: DateRangePicke
         <button
           type="button"
           className="date-expand"
-          aria-label={expanded ? "Close calendar" : "Open calendar"}
+          aria-label={expanded ? t("date.closeCalendar") : t("date.openCalendar")}
           aria-expanded={expanded}
           onClick={() => setExpanded((e) => !e)}
         >
@@ -162,18 +167,18 @@ export default function DateRangePicker({ start, end, onChange }: DateRangePicke
 
       <div className="date-calendar">
         <div className="date-cal-header">
-          <button type="button" className="date-cal-nav" onClick={() => shiftMonth(-1)} disabled={!canGoPrev} aria-label="Previous month">
+          <button type="button" className="date-cal-nav" onClick={() => shiftMonth(-1)} disabled={!canGoPrev} aria-label={t("date.prevMonth")}>
             ‹
           </button>
           <span className="date-cal-title">
-            {MONTH_NAMES[view.month]} {view.year}
+            {fmtMonthYear(viewDate, lang)}
           </span>
-          <button type="button" className="date-cal-nav" onClick={() => shiftMonth(1)} aria-label="Next month">
+          <button type="button" className="date-cal-nav" onClick={() => shiftMonth(1)} aria-label={t("date.nextMonth")}>
             ›
           </button>
         </div>
         <div className="date-cal-dow-row">
-          {WEEKDAY_LETTERS.map((letter, i) => (
+          {dowLetters.map((letter, i) => (
             <span key={i} className="date-cal-dow">
               {letter}
             </span>

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import TypeVar
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -980,6 +980,7 @@ async def _plan_from_candidates(
     weather_unavailable: bool,
     access_note: str | None,
     candidates: list[RouteCandidate],
+    lang: str = "en",
 ) -> RouteChatResponse:
     """Let the model pick a pre-measured corridor; draw it, or relay its question.
 
@@ -998,6 +999,7 @@ async def _plan_from_candidates(
             weather_unavailable=weather_unavailable,
             access_note=cand_ctx,
             deliberate=True,
+            lang=lang,
         )
     )
     chosen = _match_candidate(turn.chosen_route_id, candidates)
@@ -1034,7 +1036,8 @@ async def _plan_from_candidates(
 
 
 @router.post("/route/chat", response_model=RouteChatResponse)
-async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
+async def chat_about_route(payload: RouteChatRequest, request: Request) -> RouteChatResponse:
+    lang = getattr(request.state, "language", "en")
     weather_unavailable = False
     if len(payload.path) >= 2:
         start_offset_hours = _resolve_start_offset_hours(payload.planned_start)
@@ -1267,6 +1270,7 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
                     intake_status=intake_status,
                     weather_unavailable=weather_unavailable,
                     access_note=approach_ctx,
+                    lang=lang,
                 )
             )
             narrative = (turn.narrative or "").strip() or _fallback_approach_narrative(
@@ -1312,6 +1316,7 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
                 intake_status=intake_status,
                 weather_unavailable=weather_unavailable,
                 access_note=access_note,
+                lang=lang,
             )
         )
         return RouteChatResponse(
@@ -1368,6 +1373,7 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
                 weather_unavailable=weather_unavailable,
                 access_note=access_note,
                 candidates=candidates,
+                lang=lang,
             )
     geo_note = _local_geo_note(
         trip_days=trip_days, base_place=base_place, one_way=one_way
@@ -1391,6 +1397,7 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
                 intake_status=intake_status,
                 weather_unavailable=weather_unavailable,
                 access_note=note,
+                lang=lang,
             )
         )
 
@@ -1621,12 +1628,13 @@ async def chat_about_route(payload: RouteChatRequest) -> RouteChatResponse:
 
 
 @router.post("/landing/chat", response_model=LandingChatResponse)
-async def landing_chat(payload: LandingChatRequest) -> LandingChatResponse:
+async def landing_chat(payload: LandingChatRequest, request: Request) -> LandingChatResponse:
     """Public chat for the landing page — restrictive system prompt, plain text."""
+    lang = getattr(request.state, "language", "en")
     provider = get_inference_provider(get_settings())
     try:
         content = await provider.simple_chat(
-            payload.messages, LANDING_CHAT_SYSTEM_PROMPT
+            payload.messages, LANDING_CHAT_SYSTEM_PROMPT, lang=lang
         )
     except Exception:
         logger.exception("Landing chat call failed")

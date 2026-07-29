@@ -9,6 +9,7 @@ from app.inference.base import (
     InferenceProvider,
     build_message_history,
 )
+from app.i18n import get_llm_prefix
 from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 
 # Gemini calls the model's own turns "model", not "assistant" like every other
@@ -83,6 +84,7 @@ class GeminiProvider(InferenceProvider):
         context: RouteContext,
         messages: list[ChatMessage],
         *,
+        lang: str = "en",
         intake_status: str | None = None,
         weather_unavailable: bool = False,
         access_note: str | None = None,
@@ -104,7 +106,7 @@ class GeminiProvider(InferenceProvider):
         # gemini-flash-latest rejects thinking_budget=0 (400 INVALID_ARGUMENT).
         # Omit thinking_config on fast turns; only set it for deliberate planning.
         gen_config: types.GenerateContentConfigDict = {
-            "system_instruction": TRIP_ASSISTANT_SYSTEM_PROMPT,
+            "system_instruction": (f"{get_llm_prefix(lang)}\n\n{TRIP_ASSISTANT_SYSTEM_PROMPT}" if get_llm_prefix(lang) else TRIP_ASSISTANT_SYSTEM_PROMPT),
             "response_mime_type": "application/json",
             "response_json_schema": ChatTurn.model_json_schema(),
         }
@@ -127,8 +129,10 @@ class GeminiProvider(InferenceProvider):
         return _chat_turn_from_response(response)
 
     async def simple_chat(
-        self, messages: list[ChatMessage], system_prompt: str
+        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
     ) -> str:
+        prefix = get_llm_prefix(lang)
+        full_prompt = f"{prefix}\n\n{system_prompt}" if prefix else system_prompt
         contents = [
             types.Content(
                 role=_GEMINI_ROLE_BY_ROLE.get(m.role.value, m.role.value),
@@ -142,7 +146,7 @@ class GeminiProvider(InferenceProvider):
                     model=self._model,
                     contents=contents,
                     config=types.GenerateContentConfig(
-                        system_instruction=system_prompt,
+                        system_instruction=full_prompt,
                     ),
                 ),
                 timeout=60.0,

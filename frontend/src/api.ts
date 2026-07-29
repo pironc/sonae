@@ -210,6 +210,7 @@ export interface AuthUser {
   avatar_color: string | null;
   has_avatar: boolean;
   units_pref?: "metric" | "imperial";
+  language_pref?: "en" | "zh" | "fr" | "es" | "ru";
   google_linked?: boolean;
   has_password?: boolean;
   google_oauth_enabled?: boolean;
@@ -296,6 +297,19 @@ export async function apiUpdateUnits(
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ units_pref: unitsPref }),
+  });
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.json();
+}
+
+export async function apiUpdateLanguage(
+  languagePref: "en" | "zh" | "fr" | "es" | "ru",
+): Promise<AuthUser> {
+  const response = await fetch("/api/auth/language", {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ language_pref: languagePref }),
   });
   if (!response.ok) throw new AuthError(await detailCode(response), response.status);
   return response.json();

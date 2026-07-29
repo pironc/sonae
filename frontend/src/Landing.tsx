@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef, useCallback, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { appOrigin, hasAuthHint } from "./hosts";
 import LogoMark from "./LogoMark";
+import LanguageSelector from "./LanguageSelector";
 import { useInView } from "./useInView";
 import HeroStage from "./HeroStage";
 import FeatureMapCanvas from "./FeatureMapCanvas";
@@ -20,12 +22,13 @@ import "./landing.css";
 function OpenSonae({
   href,
   className,
-  label = "Open Sonae",
+  label,
 }: {
   href: string;
   className: string;
-  label?: string;
+  label: string;
 }) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   return (
     <a
@@ -43,7 +46,7 @@ function OpenSonae({
       {loading ? (
         <>
           <span className="btn-spinner" aria-hidden="true" />
-          Opening…
+          {t("brand.opening")}
         </>
       ) : (
         label
@@ -339,11 +342,16 @@ function MoonPhaseIcon() {
 
 
 export default function Landing() {
+  const { t } = useTranslation();
   const app = appOrigin();
   // Static UI — only the link *target* varies, decided synchronously from the
   // presence hint so a logged-out click goes to /login and a logged-in click
   // opens the app directly.
   const target = hasAuthHint() ? `${app}/` : `${app}/login`;
+
+  // Localised mountain marquee — falls back to English names.
+  const raw = t("marquee", { returnObjects: true });
+  const marquee: string[] = Array.isArray(raw) ? (raw as string[]) : MARQUEE;
 
   // Nav gains a glassy background once the page scrolls. One passive listener,
   // no library. (The hero stage manages its own scroll-driven reveal.)
@@ -365,7 +373,10 @@ export default function Landing() {
           <LogoMark />
           <span>Sonae</span>
         </div>
-        <OpenSonae className="lp-btn primary" href={target} label="Launch App" />
+        <div className="lp-nav-end">
+          <OpenSonae className="lp-btn primary" href={target} label={t("brand.launchApp")} />
+          <LanguageSelector />
+        </div>
       </header>
 
       {/* ---------------- Hero ---------------- */}
@@ -375,17 +386,14 @@ export default function Landing() {
       >
         {/* i=0 title → i=1 lede at 20% → i=2 buttons at 20% of lede */}
         <HeroReveal delay={0}>
-          <h1>Know the weather that&rsquo;s actually up there.</h1>
+          <h1>{t("hero.title")}</h1>
         </HeroReveal>
         <HeroReveal delay={1}>
-          <p className="lp-lede">
-            Sonae maps your trail and timeline to altitude-adjusted microclimates and an AI hazard
-            read — so you understand the conditions before you set out, not after.
-          </p>
+          <p className="lp-lede">{t("hero.lede")}</p>
         </HeroReveal>
         <HeroReveal delay={2}>
           <div className="lp-cta" id="start">
-            <OpenSonae className="lp-btn primary lg" href={target} />
+            <OpenSonae className="lp-btn primary lg" href={target} label={t("brand.openApp")} />
           </div>
         </HeroReveal>
       </section>
@@ -403,7 +411,7 @@ export default function Landing() {
         <div className="lp-marquee-track">
           {[0, 1].map((copy) => (
             <div className="lp-marquee-set" key={copy}>
-              {MARQUEE.map((m) => (
+              {marquee.map((m) => (
                 <span key={`${copy}-${m}`}>{m}</span>
               ))}
             </div>
@@ -415,15 +423,9 @@ export default function Landing() {
       <section className="lp-section" id="plan">
         <div className="lp-feature-row reverse plan-bigger">
           <Reveal className="lp-feature-copy">
-            <h3>Snap any line to real trails</h3>
-            <p>
-              Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths,
-              shaped by your surface and elevation preferences — foot and trail biased by default.
-            </p>
-            <p>
-              Draw freehand or let the auto-router pick the best line. Adjust distance, surface type,
-              and climb tolerance until the route matches your pace.
-            </p>
+            <h3>{t("plan.title")}</h3>
+            <p>{t("plan.body1")}</p>
+            <p>{t("plan.body2")}</p>
           </Reveal>
           <Reveal delay={1}>
             <Media demo="routing" />
@@ -435,82 +437,80 @@ export default function Landing() {
       <section className="lp-section" id="snapshots">
         <Reveal>
           <div className="lp-section-head">
-            <h2>Everything you need, at a glance</h2>
-            <p>
-              The key data points that matter on any route, side by side.
-            </p>
+            <h2>{t("snapshots.title")}</h2>
+            <p>{t("snapshots.body")}</p>
           </div>
         </Reveal>
         <div className="lp-widgets">
           <InfoWidget
             badge={<WeatherIcon />}
-            title="Weather"
-            value={<span className="iw-weather-value">2º – 18ºC <span>12 km/h</span></span>}
+            title={t("widgets.weather.title")}
+            value={<span className="iw-weather-value">{t("widgets.data.weatherTemp")} <span>{t("widgets.data.windSpeed")}</span></span>}
             color="#41b9ed"
-            hoverText="Sun and clouds with a light northwesterly breeze. No rain expected. Clear visibility above 2000 m."
+            hoverText={t("widgets.weather.hoverText")}
           />
           <InfoWidget
             badge={<ElevationIcon />}
-            title="Elevation"
-            value={<span className="iw-elev-stats"><span><UpArrow /> 803 m</span><span><DownArrow /> 734 m</span></span>}
+            title={t("widgets.elevation.title")}
+            value={<span className="iw-elev-stats"><span><UpArrow /> {t("widgets.data.elevationUp")}</span><span><DownArrow /> {t("widgets.data.elevationDown")}</span></span>}
             color="#a8b8c8"
-            hoverText="A steady climb over 12.4 km. The steepest pitch hits 22% at the col approach."
+            hoverText={t("widgets.elevation.hoverText")}
           />
           <CycleFade>
             <InfoWidget
               badge={<GearIcon />}
-              title="Gear"
-              value="Suitable"
+              title={t("widgets.gear.title")}
+              value={t("widgets.gear.status.suitable")}
               status="suitable"
-              hoverText="Your Forclaz 900 down jacket and Salomon Quest boots are built for this. Rated to handle snow and cold down to −5 °C."
+              hoverText={t("widgets.gear.hoverText.suitable")}
             />
             <InfoWidget
               badge={<GearIcon />}
-              title="Gear"
-              value="Limited"
+              title={t("widgets.gear.title")}
+              value={t("widgets.gear.status.limited")}
               status="limited"
-              hoverText="Your MH500 shell blocks the wind but has no insulation. The col may drop to 2 °C. Pack a warm mid layer."
+              hoverText={t("widgets.gear.hoverText.limited")}
             />
             <InfoWidget
               badge={<GearIcon />}
-              title="Gear"
-              value="Not suitable"
+              title={t("widgets.gear.title")}
+              value={t("widgets.gear.status.notSuitable")}
               status="not-suitable"
-              hoverText="The MH100 fleece is too light for this route. Rated to 3 °C without wind protection, but the pass can dip below −2 °C."
+              hoverText={t("widgets.gear.hoverText.notSuitable")}
             />
             <InfoWidget
-              title="Gear"
-              value="Incomplete"
+              title={t("widgets.gear.title")}
+              value={t("widgets.gear.status.incomplete")}
               variant="incomplete"
               color="#6b7280"
-              hoverText="We need more gear data to assess this route. Add an insulating jacket and a sleeping bag to get a full reading."
+              hoverText={t("widgets.gear.hoverText.incomplete")}
             />
           </CycleFade>
           <InfoWidget
             badge={<ShelterIcon />}
-            title="Refuges"
-            value="2 huts"
-            extra={<span>open June–Sept</span>}
+            title={t("widgets.refuges.title")}
+            value={t("widgets.data.refugeCount")}
+            extra={<span>{t("widgets.data.refugeSeason")}</span>}
             color="#7c3aed"
-            hoverText="Refuge des Conscrits at km 18 and Refuge de la Balme at km 32. Both open for the season. Book early, weekends fill up fast."
+            hoverText={t("widgets.refuges.hoverText")}
           />
           <InfoWidget
             badge={<SunIcon />}
-            title="Daylight"
-            value="06:12 – 20:45"
+            title={t("widgets.daylight.title")}
+            value={t("widgets.data.daylightTime")}
             variant="daynight"
             color="#3b7fba"
             badgeColor="#1e5480"
-            hoverText={<>14h33m of daylight<br />Civil twilight until 21:20</>}
+            hoverText={t("widgets.daylight.hoverText")}
           />
           <InfoWidget
             badge={<MoonPhaseIcon />}
-            title="Moon Phase"
-            value={<span className="iw-moon-value">Waxing Gibbous <span>94%</span></span>}
+            title={t("widgets.moonPhase.title")}
+            value={<span className="iw-moon-value">{t("widgets.data.moonPhaseName")} <span>{t("widgets.data.moonPercent")}</span></span>}
             variant="moon"
             color="#e8d5a3"
             badgeColor="#c9b87e"
-            hoverText={<>Bright moonlight extends safe hiking past sunset<br />Good for pre-dawn alpine starts<br />Moonrise at 16:22, sets at 04:08</>}
+            hoverText={t("widgets.moonPhase.hoverText")}
           />
         </div>
       </section>
@@ -519,10 +519,8 @@ export default function Landing() {
       <section className="lp-section" id="ask">
         <Reveal>
           <div className="lp-section-head">
-            <h2>Chat with a mountain guide</h2>
-            <p>
-              Sonae reads real forecast data and terrain, so you get an informed answer, not a generic one.
-            </p>
+            <h2>{t("chat.title")}</h2>
+            <p>{t("chat.subtitle")}</p>
           </div>
         </Reveal>
         <Reveal delay={1}>
@@ -535,12 +533,10 @@ export default function Landing() {
       {/* ---------------- CTA band ---------------- */}
       <Reveal className="lp-cta-band">
         <FloatingPaths />
-        <h2>Plan smarter. Hike safer.</h2>
-        <p>
-          Draw your route, read the mountain, and set out knowing what&rsquo;s waiting up there.
-        </p>
+        <h2>{t("hero.ctaBand.title")}</h2>
+        <p>{t("hero.ctaBand.body")}</p>
         <div className="lp-cta" style={{ justifyContent: "center" }}>
-          <OpenSonae className="lp-btn primary lg" href={target} label="Start Planning" />
+          <OpenSonae className="lp-btn primary lg" href={target} label={t("brand.startPlanning")} />
         </div>
       </Reveal>
 
@@ -549,7 +545,7 @@ export default function Landing() {
           <LogoMark />
           Sonae
         </span>
-        <span>© {new Date().getFullYear()} Sonae · Plan smarter. Hike safer.</span>
+        <span>{t("footer.copyright", { year: new Date().getFullYear() })}</span>
       </footer>
     </div>
   );

@@ -4,7 +4,7 @@ import asyncio
 import logging
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -108,3 +108,14 @@ app.include_router(router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(saved_routes_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+
+_SUPPORTED_LANGS = {"en", "zh", "fr", "es", "ru"}
+
+
+@app.middleware("http")
+async def locale_middleware(request: Request, call_next):
+    accept = request.headers.get("Accept-Language", "en")
+    tag = accept.split(",")[0].split(";")[0].strip()
+    primary = tag.split("-")[0].lower()[:8]
+    request.state.language = primary if primary in _SUPPORTED_LANGS else "en"
+    return await call_next(request)

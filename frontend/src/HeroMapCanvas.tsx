@@ -8,6 +8,8 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "./i18n";
 import heroMapUrl from "./assets/landing/hero-map.jpg";
 import heroMap from "./assets/landing/hero-map.json";
 import { waypointDotUrls } from "./waypointMarkers";
@@ -68,23 +70,6 @@ const CLICK_HOLD_MS = 200;
 const DATE_START_HOVER_MS = 350;
 /** Press on the first trip day before moving to the end day. */
 const DATE_START_CLICK_MS = 190;
-
-const WEEKDAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 const CHAT_USER = "What will the weather feel like on this hike?";
 /** Composer typing speed (ms / character). */
@@ -221,7 +206,7 @@ function startOfToday(): Date {
 function prettyDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
-  return `${WEEKDAY_SHORT[dt.getDay()]} ${dt.getDate()} ${MONTH_SHORT[dt.getMonth()]}`;
+  return new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric", month: "short" }).format(dt);
 }
 
 /** Next Sat–Sun pair relative to the viewer's local today (always in the 7-day strip). */
@@ -380,6 +365,7 @@ function chatHoverPark(
 }
 
 export default function HeroMapCanvas({ active = false }: { active?: boolean }) {
+  const { t, i18n } = useTranslation();
   const [s, setS] = useState<DemoState>(INITIAL);
   const dots = waypointDotUrls();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -412,6 +398,10 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
   const weatherReply = useMemo(
     () => demoWeatherReply(trip.startIso, trip.endIso),
     [trip.startIso, trip.endIso],
+  );
+  const displayReply = useMemo(
+    () => t("heroDemo.weatherReply", { start: prettyDate(trip.startIso), end: prettyDate(trip.endIso) }),
+    [t, trip.startIso, trip.endIso],
   );
   const beats = useMemo(
     () => chatBeatTimes(weatherReply.length),
@@ -781,7 +771,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
           next.chatPhase = "reply";
           next.composerChars = 0;
           next.replyChars = Math.min(
-            weatherReply.length,
+            displayReply.length,
             Math.floor((t - replyAt) / CHAT_REPLY_MS) + 1,
           );
         } else if (t >= thinkAt) {
@@ -872,7 +862,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         next.drawUntil = leg2;
         next.terrainOpen = true;
         next.chatPhase = "reply";
-        next.replyChars = weatherReply.length;
+        next.replyChars = displayReply.length;
         next.savePressed = true;
         next.cursor = {
           visible: true,
@@ -914,7 +904,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         next.rangeStart = trip.startIso;
         next.rangeEnd = trip.endIso;
         next.chatPhase = "reply";
-        next.replyChars = weatherReply.length;
+        next.replyChars = displayReply.length;
         next.savePressed = true;
         next.reload = "covering";
         // Stay on Save while the cover fades in; teleport only once opaque.
@@ -1003,8 +993,8 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         : [];
   const searchHint =
     s.waypoints === 0
-      ? "Click the map or enter a start point."
-      : "Search a place…";
+      ? t("map.searchHintCreate")
+      : t("map.searchHintPlace");
 
   return (
     <div
@@ -1013,7 +1003,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
     >
       <aside className={`lp-map-panel${s.composing ? " is-open" : ""}`}>
         <div className="lp-map-panel-banner">
-          <span>Build your route</span>
+          <span>{t("map.buildRoute")}</span>
           <span className="lp-map-panel-close">
             <IconClose />
           </span>
@@ -1025,7 +1015,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
           </div>
         </div>
         <div className="lp-map-panel-scroll">
-          <p className="lp-map-section-label">Waypoints</p>
+          <p className="lp-map-section-label">{t("map.waypoints")}</p>
           <ul className="lp-map-waypoints">
             {liveWaypoints.map((w) => (
               <li key={w.label} className="is-in">
@@ -1034,16 +1024,16 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
               </li>
             ))}
             {s.waypoints === 0 && (
-              <li className="lp-map-empty">No waypoints yet</li>
+              <li className="lp-map-empty">{t("map.noWaypoints")}</li>
             )}
           </ul>
-          <p className="lp-map-section-label">Preferences</p>
+          <p className="lp-map-section-label">{t("map.preferences")}</p>
           <div className="lp-map-prefs">
-            <span>Any surface</span>
-            <span>Any elevation</span>
+            <span>{t("map.surfacePreferences.any")}</span>
+            <span>{t("map.elevationPreferences.any")}</span>
           </div>
-          <p className="lp-map-section-label">Ask Sonae</p>
-          <label className="lp-map-field-label">Trip dates</label>
+          <p className="lp-map-section-label">{t("map.askSonae")}</p>
+          <label className="lp-map-field-label">{t("map.tripDates")}</label>
           <div className="lp-map-dates date-picker">
             <div className="date-strip">
               {trip.strip.map((d, i) => {
@@ -1060,7 +1050,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                     className={`date-cell ${dayState(iso, s.rangeStart, s.rangeEnd)}`}
                     tabIndex={-1}
                   >
-                    <span className="date-dow">{WEEKDAY_LETTERS[d.getDay()]}</span>
+                    <span className="date-dow">{new Intl.DateTimeFormat(i18n.language, { weekday: "narrow" }).format(d)}</span>
                     <span className="date-num">{d.getDate()}</span>
                   </button>
                 );
@@ -1074,7 +1064,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                 : "Select your trip days"}
             </div>
           </div>
-          <div className="lp-map-ask">Ask Sonae</div>
+          <div className="lp-map-ask">{t("map.askSonae")}</div>
         </div>
       </aside>
 
@@ -1134,14 +1124,14 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         <div className={`lp-map-float-left${s.composing ? " is-hidden" : ""}`}>
           <div className="lp-map-float-search">
             <IconSearch />
-            <span>Search for a location</span>
+            <span>{t("map.searchPlaceholder")}</span>
           </div>
           <div
             ref={createRef}
             className={`lp-map-create${s.createPressed ? " is-pressed" : ""}`}
           >
             <IconPencil />
-            Create Route
+            {t("map.createRoute")}
           </div>
         </div>
 
@@ -1162,14 +1152,14 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
             ref={saveRef}
             className={`lp-map-save${s.savePressed ? " is-pressed" : ""}`}
           >
-            Save
+            {t("common.save")}
           </span>
         </div>
 
         <div className="lp-map-float-right">
           <div className="lp-map-routes">
             <IconBookmark />
-            My Routes
+            {t("map.myRoutes")}
             <span aria-hidden="true">›</span>
           </div>
           <div className="lp-map-zoom">z12.0</div>
@@ -1203,33 +1193,33 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
           <div className="lp-map-chat-panel">
             <header className="lp-map-chat-header">
               <LogoMark />
-              <span>Sonae</span>
+              <span>{t("chat.assistant")}</span>
             </header>
             <div className="lp-map-chat-body" ref={chatBodyRef}>
               {s.chatPhase === "open" || s.chatPhase === "typing" ? (
                 <p className="lp-map-chat-hint">
-                  Ask about weather and gear for this route.
+                  {t("chat.placeholder.ask")}
                 </p>
               ) : null}
               {s.chatPhase === "user" ||
               s.chatPhase === "thinking" ||
               s.chatPhase === "reply" ? (
                 <div className="chat-turn chat-turn-user">
-                  <div className="chat-bubble user">{CHAT_USER}</div>
+                  <div className="chat-bubble user">{t("heroDemo.chatUser")}</div>
                 </div>
               ) : null}
               {s.chatPhase === "thinking" ? (
                 <div className="chat-turn chat-turn-assistant">
                   <div className="chat-bubble assistant thinking">
-                    <span className="thinking-text">Checking the forecast…</span>
+                    <span className="thinking-text">{t("chat.thinking.checking")}...</span>
                   </div>
                 </div>
               ) : null}
               {s.chatPhase === "reply" && s.replyChars > 0 ? (
                 <div className="chat-turn chat-turn-assistant">
                   <div className="chat-bubble assistant">
-                    {weatherReply.slice(0, s.replyChars)}
-                    {s.replyChars < weatherReply.length ? (
+                    {displayReply.slice(0, s.replyChars)}
+                    {s.replyChars < displayReply.length ? (
                       <span className="lp-map-chat-caret" aria-hidden="true" />
                     ) : null}
                   </div>
@@ -1242,9 +1232,9 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
               <div className="lp-map-chat-input">
                 {s.chatPhase === "typing" || s.chatPhase === "open" ? (
                   <>
-                    {CHAT_USER.slice(0, s.composerChars) || (
+                    {t("heroDemo.chatUser").slice(0, s.composerChars) || (
                       <span className="lp-map-chat-placeholder">
-                        Ask Sonae…
+                        {t("chat.placeholder.compose")}
                       </span>
                     )}
                     {s.chatPhase === "typing" ? (
@@ -1252,7 +1242,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                     ) : null}
                   </>
                 ) : (
-                  <span className="lp-map-chat-placeholder">Ask Sonae…</span>
+                  <span className="lp-map-chat-placeholder">{t("chat.placeholder.compose")}</span>
                 )}
               </div>
             </div>
@@ -1267,7 +1257,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                   ? formatDistance(stats!.distance_km, "metric")
                   : "—"}
               </b>
-              <span>Distance</span>
+              <span>{t("map.distance")}</span>
             </div>
             <div className="lp-map-stat">
               <b>
@@ -1275,7 +1265,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                   ? formatElevation(stats!.elevation_gain_m, "metric")
                   : "—"}
               </b>
-              <span>Elevation gain</span>
+              <span>{t("map.elevationGain")}</span>
             </div>
             <div className="lp-map-stat">
               <b>
@@ -1283,7 +1273,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                   ? formatElevation(stats!.elevation_loss_m, "metric")
                   : "—"}
               </b>
-              <span>Elevation loss</span>
+              <span>{t("map.elevationLoss")}</span>
             </div>
             <div className="lp-map-stat">
               <b>
@@ -1291,14 +1281,14 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                   ? formatDuration(stats!.duration_hours)
                   : "—"}
               </b>
-              <span>Est. moving time</span>
+              <span>{t("map.estMovingTime")}</span>
             </div>
           </div>
           <div
             ref={terrainRef}
             className={`lp-map-terrain-btn${s.terrainOpen ? " is-open" : ""}`}
           >
-            Show terrain
+            {t("map.showTerrain")}
             <svg className="lp-map-chevron" width="12" height="12" viewBox="0 0 12 12">
               <path
                 d="M2.5 4.5L6 8l3.5-3.5"

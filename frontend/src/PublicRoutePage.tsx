@@ -1,6 +1,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { getSavedRoute } from "./api";
 import { buildRouteGpx, downloadGpx, gpxFilename, type NamedPoint } from "./gpx";
@@ -28,6 +29,7 @@ type LoadState =
 /** Read-only public view of a shared route at /r/:hash. Works without a session
  *  for public routes; private/unknown hashes resolve to a friendly not-found. */
 export default function PublicRoutePage() {
+  const { t } = useTranslation();
   const { hash } = useParams<{ hash: string }>();
   const unit = useUnits();
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -143,10 +145,10 @@ export default function PublicRoutePage() {
     return (
       <div className="public-route public-route-centered">
         <div className="public-route-notfound">
-          <h1>Route not available</h1>
-          <p className="hint">This route is private or no longer exists.</p>
+          <h1>{t("errors.routeNotFound")}</h1>
+          <p className="hint">{t("errors.routeNotFoundDescription")}</p>
           <Link to="/" className="confirm-btn account-modal-save public-route-cta">
-            Go to Sonae
+            {t("brand.name")}
           </Link>
         </div>
       </div>
@@ -176,7 +178,7 @@ export default function PublicRoutePage() {
           {loading ? (
             <span className="skeleton-bone skeleton-public-title" />
           ) : (
-            <h1>{detail.title || "Shared route"}</h1>
+            <h1>{detail.title || t("routes.shared")}</h1>
           )}
         </div>
       </header>
@@ -203,7 +205,7 @@ export default function PublicRoutePage() {
               <span className="detail-value">
                 {detail.distance_km != null ? formatDistance(detail.distance_km, unit) : "—"}
               </span>
-              <span className="detail-label">Distance</span>
+              <span className="detail-label">{t("map.distance")}</span>
             </div>
             <div className="detail-stat">
               <span className="detail-value">
@@ -211,7 +213,7 @@ export default function PublicRoutePage() {
                   ? formatElevation(detail.elevation_gain_m, unit)
                   : "—"}
               </span>
-              <span className="detail-label">Elevation gain</span>
+              <span className="detail-label">{t("map.elevationGain")}</span>
             </div>
             <div className="detail-stat">
               <span className="detail-value">
@@ -219,22 +221,22 @@ export default function PublicRoutePage() {
                   ? formatElevation(detail.elevation_loss_m, unit)
                   : "—"}
               </span>
-              <span className="detail-label">Elevation loss</span>
+              <span className="detail-label">{t("map.elevationLoss")}</span>
             </div>
             <div className="detail-stat">
               <span className="detail-value">
                 {detail.duration_hours != null ? formatDuration(detail.duration_hours) : "—"}
               </span>
-              <span className="detail-label">Est. moving time</span>
+              <span className="detail-label">{t("map.estMovingTime")}</span>
             </div>
             <button
               type="button"
               className="route-save public-route-export"
               onClick={handleExport}
               disabled={detail.path.length < 2}
-              title="Download this route as a GPX file"
+              title={t("routes.export.downloadTitle")}
             >
-              Export GPX
+              {t("routes.export.gpx")}
             </button>
           </>
         )}

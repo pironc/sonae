@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 // Full-page navigation to the backend, which 302s to Google's consent screen.
 // Same-origin path (proxied to the API), so a plain anchor is correct here.
 
@@ -31,11 +33,12 @@ export default function GoogleButton({
   href?: string;
   showDivider?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       {showDivider ? (
         <div className="auth-divider">
-          <span>or</span>
+          <span>{t("auth.google.divider")}</span>
         </div>
       ) : null}
       <a className="auth-google" href={href}>

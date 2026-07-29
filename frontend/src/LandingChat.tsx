@@ -1,22 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import LogoMark from "./LogoMark";
 import { sendLandingChatMessage } from "./api";
 import type { ChatMessage } from "./types";
 
-const QUESTIONS = [
-  "How's the weather this weekend on Puigmal?",
-  "What gear do I need for a winter ascent of Mont Blanc?",
-  "Plan a 3-day trek in the Pyrenees for me.",
-  "Is it safe to hike the GR20 in October?",
-  "Find me a moderate day hike near Chamonix.",
-  "What are the conditions on the Matterhorn right now?",
-  "Any thunderstorm risk on the Eiger trail tomorrow?",
-];
-
 const HOLD_MS = 4200;
 const STREAM_MS_PER_WORD = 8;
-
-const THINKING_PHRASES = ["Thinking", "Checking", "Reading"];
 
 /* ------------------------------------------------------------------ */
 /*  StreamingText                                                      */
@@ -41,32 +30,45 @@ function StreamingText({ text, onDone }: { text: string; onDone?: () => void }) 
 /* ------------------------------------------------------------------ */
 /*  ThinkingIndicator                                                 */
 /* ------------------------------------------------------------------ */
-function ThinkingIndicator() {
+function ThinkingIndicator({ phrases }: { phrases: string[] }) {
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [dotCount, setDotCount] = useState(1);
   useEffect(() => {
     const t = setInterval(() => {
       setDotCount((p) => {
-        if (p >= 3) { setPhaseIndex((i) => (i + 1) % THINKING_PHRASES.length); return 1; }
+        if (p >= 3) { setPhaseIndex((i) => (i + 1) % phrases.length); return 1; }
         return p + 1;
       });
     }, 500);
     return () => clearInterval(t);
-  }, []);
+  }, [phrases]);
   return (
     <div className="lp-chat-bubble lp-chat-bubble-thinking" role="status">
-      <span className="lp-chat-thinking-text">{THINKING_PHRASES[phaseIndex]}{".".repeat(dotCount)}</span>
+      <span className="lp-chat-thinking-text">{phrases[phaseIndex]}{".".repeat(dotCount)}</span>
     </div>
   );
 }
 
 /* ================================================================== */
 export default function LandingChat() {
+  const { t } = useTranslation();
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatSending, setChatSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [streamingIndex, setStreamingIndex] = useState<number | null>(null);
+
+  const rawQuestions = t("chat.questions", { returnObjects: true });
+  const QUEST: string[] = Array.isArray(rawQuestions) ? (rawQuestions as string[]) : [
+    "How's the weather this weekend on Puigmal?",
+    "What gear do I need for a winter ascent of Mont Blanc?",
+    "Plan a 3-day trek in the Pyrenees for me.",
+    "Is it safe to hike the GR20 in October?",
+    "Find me a moderate day hike near Chamonix.",
+    "What are the conditions on the Matterhorn right now?",
+    "Any thunderstorm risk on the Eiger trail tomorrow?",
+  ];
+  const THINK = [t("chat.thinking.thinking"), t("chat.thinking.checkingShort"), t("chat.thinking.readingShort")];
 
   const [qIndex, setQIndex] = useState(0);
   const [morphKey, setMorphKey] = useState(0);
@@ -79,7 +81,7 @@ export default function LandingChat() {
   // Cycle the shimmer placeholder.
   useEffect(() => {
     if (!idle) return;
-    const t = setInterval(() => { setQIndex((i) => (i + 1) % QUESTIONS.length); setMorphKey((k) => k + 1); }, HOLD_MS);
+    const t = setInterval(() => { setQIndex((i) => (i + 1) % QUEST.length); setMorphKey((k) => k + 1); }, HOLD_MS);
     return () => clearInterval(t);
   }, [idle]);
 
@@ -100,7 +102,7 @@ export default function LandingChat() {
       setMessages((prev) => [...prev, res.message]);
       setStreamingIndex(history.length);
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      setChatError(err instanceof Error ? err.message : t("chat.error.generic"));
     } finally {
       setChatSending(false);
     }
@@ -114,12 +116,15 @@ export default function LandingChat() {
     <div className="lp-chat-shell">
       <header className="chat-panel-header">
         <LogoMark />
-        <span className="chat-panel-title">Sonae</span>
+        <span className="chat-panel-title">{t("chat.assistant")}</span>
       </header>
 
       <div className={`chat-panel-body${idle ? " idle" : ""}`} ref={bodyRef}>
         {idle ? (
-          <div className="lp-chat-empty" />
+          <>
+            <p className="lp-chat-hint">{t("chat.placeholder.ask")}</p>
+            <div className="lp-chat-empty" />
+          </>
         ) : null}
 
         {messages.map((msg, i) => (
@@ -130,12 +135,12 @@ export default function LandingChat() {
           </div>
         ))}
 
-        {chatSending && <ThinkingIndicator />}
+        {chatSending && <ThinkingIndicator phrases={THINK} />}
 
         {chatError && !chatSending && (
           <div className="lp-chat-error">
             <p>{chatError}</p>
-            <button type="button" onClick={send}>Retry</button>
+            <button type="button" onClick={send}>{t("chat.error.retry")}</button>
           </div>
         )}
       </div>
@@ -148,11 +153,11 @@ export default function LandingChat() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={idle ? undefined : "Ask a follow-up…"}
+            placeholder={idle ? undefined : t("chat.placeholder.followUp")}
           />
           {idle && input === "" && (
             <div className="lp-chat-placeholder-overlay" aria-hidden="true">
-              <span className="lp-chat-question" key={morphKey}>{QUESTIONS[qIndex]}</span>
+              <span className="lp-chat-question" key={morphKey}>{QUEST[qIndex]}</span>
             </div>
           )}
         </div>

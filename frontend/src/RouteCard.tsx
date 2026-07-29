@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { deleteSavedRoute, getSavedRoute } from "./api";
 import ConfirmDialog from "./ConfirmDialog";
@@ -14,10 +15,10 @@ type Props = {
   onUpdated: (detail: SavedRouteDetail) => void;
 };
 
-function formatCreatedAt(iso: string): string {
+function formatCreatedAt(iso: string, lang: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(lang, {
     month: "long",
     day: "numeric",
     year: "numeric",
@@ -26,6 +27,7 @@ function formatCreatedAt(iso: string): string {
 
 /** One route tile on the My Routes grid — thumbnail, title, stats, share/delete. */
 export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) {
+  const { t, i18n } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareDetail, setShareDetail] = useState<SavedRouteDetail | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -81,12 +83,12 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
     }
   }
 
-  const label = route.title || "Untitled route";
+  const label = route.title || t("routes.untitled");
 
   return (
     <>
       <article className={`route-card${busy ? " is-busy" : ""}`}>
-        <Link to={`/route/${route.hash}`} className="route-card-thumb-link" title="View route">
+        <Link to={`/route/${route.hash}`} className="route-card-thumb-link" title={t("routes.viewRoute")}>
           <RouteThumb
             path={route.path}
             hasThumbnail={route.has_thumbnail}
@@ -97,18 +99,18 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
         </Link>
         <div className="route-card-body">
           <div className="route-card-meta">
-            <time dateTime={route.created_at}>{formatCreatedAt(route.created_at)}</time>
+            <time dateTime={route.created_at}>{formatCreatedAt(route.created_at, i18n.language)}</time>
             <div className="route-card-meta-right">
               {route.visibility !== "private" ? (
                 <span className="route-card-badge">
-                  {route.visibility === "public" ? "Public" : "Shared"}
+                  {route.visibility === "public" ? t("routes.public") : t("routes.shared")}
                 </span>
               ) : null}
               <div className="route-card-menu" ref={menuRef}>
                 <button
                   type="button"
                   className="route-card-menu-btn"
-                  aria-label="Route options"
+                  aria-label={t("routes.routeOptions")}
                   aria-expanded={menuOpen}
                   aria-haspopup="menu"
                   disabled={busy}
@@ -123,7 +125,7 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
                 {menuOpen ? (
                   <div className="route-card-dropdown" role="menu">
                     <button type="button" role="menuitem" onClick={handleShare}>
-                      Share
+                      {t("common.share")}
                     </button>
                     <button
                       type="button"
@@ -131,7 +133,7 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
                       className="is-danger"
                       onClick={openDeleteConfirm}
                     >
-                      Delete
+                      {t("common.delete")}
                     </button>
                   </div>
                 ) : null}
@@ -142,19 +144,19 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
             <Link to={`/route/${route.hash}`}>{label}</Link>
           </h2>
           <ul className="route-card-stats">
-            <li title="Distance">
+            <li title={t("map.distance")}>
               <IconDistance />
               <span>
                 {route.distance_km != null ? formatDistance(route.distance_km, unit) : "—"}
               </span>
             </li>
-            <li title="Est. moving time">
+            <li title={t("map.estMovingTime")}>
               <IconTime />
               <span>
                 {route.duration_hours != null ? formatDuration(route.duration_hours) : "—"}
               </span>
             </li>
-            <li title="Elevation gain">
+            <li title={t("map.elevationGain")}>
               <IconElevation />
               <span>
                 {route.elevation_gain_m != null
@@ -173,14 +175,12 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
       />
       <ConfirmDialog
         open={deleteOpen}
-        title="Delete route?"
+        title={t("routes.deleteConfirm.title")}
         body={
-          <>
-            Delete <strong>{label}</strong>? This can’t be undone.
-          </>
+          <>{t("routes.deleteConfirm.body", { name: label })}</>
         }
-        confirmLabel="Delete"
-        busyLabel="Deleting…"
+        confirmLabel={t("routes.deleteConfirm.label")}
+        busyLabel={t("routes.deleteConfirm.deleting")}
         busy={busy}
         onCancel={() => {
           if (!busy) setDeleteOpen(false);

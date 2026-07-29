@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { AuthError, apiChangeEmail } from "./api";
 import AuthField, { submitFormOnEnter } from "./AuthField";
@@ -25,6 +26,7 @@ export default function EmailDialog({
   /** Called after the confirmation email is queued (or logged). Dialog closes. */
   onSent: (pendingEmail: string, emailSent: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const errorId = useId();
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -73,10 +75,10 @@ export default function EmailDialog({
     if (emailBad || sameEmail || passwordBad) {
       showFieldError(
         emailBad
-          ? "Enter a valid email address."
+          ? t("errors.invalidEmail")
           : sameEmail
-            ? "That's already your email."
-            : "Enter your current password.",
+            ? t("errors.emailUnchanged")
+            : t("errors.passwordRequired"),
         { email: emailBad || sameEmail, password: passwordBad },
       );
       return;
@@ -92,13 +94,13 @@ export default function EmailDialog({
     } catch (err) {
       const code = err instanceof AuthError ? err.code : "unknown";
       if (code === "invalid_credentials") {
-        showFieldError("Current password is incorrect.", { email: false, password: true });
+        showFieldError(t("errors.currentPasswordIncorrect"), { email: false, password: true });
       } else if (code === "email_taken") {
-        showFieldError("That email is already in use.", { email: true, password: false });
+        showFieldError(t("errors.emailTaken"), { email: true, password: false });
       } else if (code === "google_linked") {
-        showError("Unlink Google before changing your email.");
+        showError(t("errors.googleLinked"));
       } else {
-        showError("Couldn't send the confirmation email. Please try again.");
+        showError(t("account.email.sentFailed"));
       }
       console.error(err);
     } finally {
@@ -107,14 +109,14 @@ export default function EmailDialog({
     }
   }
 
-  const submitLabel = busy ? "Saving…" : "Update email";
+  const submitLabel = busy ? t("account.email.saving") : t("account.email.update");
 
   return createPortal(
     <div className={enter.rootClassName} role="presentation">
       <button
         type="button"
         className={enter.backdropClassName}
-        aria-label="Dismiss"
+        aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
         }}
@@ -129,16 +131,16 @@ export default function EmailDialog({
         noValidate
       >
         <h2 id={titleId} className="confirm-title">
-          Change email
+          {t("account.email.change")}
         </h2>
         <p className="account-hint">
-          You'll use the new address to sign in. Your current email is{" "}
+          {t("account.email.hint")}{" "}
           <strong>{currentEmail}</strong>.
         </p>
         <FormErrorBanner error={error} errorGen={errorGen} id={errorId} />
         <AuthField
           ref={firstFieldRef}
-          label="New email"
+          label={t("account.email.newEmail")}
           type="email"
           autoComplete="email"
           invalid={invalid.email}
@@ -154,7 +156,7 @@ export default function EmailDialog({
           required
         />
         <AuthField
-          label="Current password"
+          label={t("auth.fields.currentPassword")}
           type="password"
           autoComplete="current-password"
           invalid={invalid.password}
@@ -176,7 +178,7 @@ export default function EmailDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="submit" className="confirm-btn account-modal-save" disabled={busy}>
             {busy ? <Spinner /> : null}

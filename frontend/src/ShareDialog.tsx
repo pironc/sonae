@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { shareSavedRoute, unshareSavedRoute, updateSavedRoute } from "./api";
 import AuthField, { submitFormOnEnter } from "./AuthField";
@@ -9,15 +10,15 @@ import useConfirmEnter from "./useConfirmEnter";
 import type { RouteVisibility, SavedRouteDetail } from "./types";
 
 const VISIBILITY_OPTIONS: { value: RouteVisibility; label: string }[] = [
-  { value: "private", label: "Private" },
-  { value: "shared", label: "Shared" },
-  { value: "public", label: "Public" },
+  { value: "private", label: "routes.share.visibility.private.label" },
+  { value: "shared", label: "routes.share.visibility.shared.label" },
+  { value: "public", label: "routes.share.visibility.public.label" },
 ];
 
 const VISIBILITY_CAPTION: Record<RouteVisibility, string> = {
-  private: "Only you can see this route.",
-  shared: "Only the people you add below can open the link.",
-  public: "Anyone with the link can view this route.",
+  private: "routes.share.visibility.private.caption",
+  shared: "routes.share.visibility.shared.caption",
+  public: "routes.share.visibility.public.caption",
 };
 
 /** Manage a saved route's visibility and shared members. Unlike the account
@@ -34,6 +35,7 @@ export default function ShareDialog({
   onClose: () => void;
   onUpdated: (detail: SavedRouteDetail) => void;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const errorId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
@@ -80,7 +82,7 @@ export default function ShareDialog({
       apply(await updateSavedRoute(detail.hash, { visibility }));
     } catch (err) {
       console.error(err);
-      showError("Couldn't change who can see this route.");
+      showError(t("routes.share.errors.changeFailed"));
     } finally {
       setBusy(false);
     }
@@ -92,7 +94,7 @@ export default function ShareDialog({
     const value = email.trim();
     if (!value || !value.includes("@")) {
       setInvalid(true);
-      showError("Enter the email of the person to share with.");
+      showError(t("routes.share.errors.invalidEmail"));
       return;
     }
     setBusy(true);
@@ -106,11 +108,11 @@ export default function ShareDialog({
       const code = err instanceof Error ? err.message : "unknown";
       setInvalid(true);
       if (code === "user_not_found") {
-        showError("No Sonae account uses that email yet.");
+        showError(t("routes.share.errors.userNotFound"));
       } else if (code === "cannot_share_with_self") {
-        showError("That's your own account.");
+        showError(t("routes.share.errors.selfShare"));
       } else {
-        showError("Couldn't share with that person. Please try again.");
+        showError(t("routes.share.errors.addFailed"));
       }
       console.error(err);
     } finally {
@@ -126,7 +128,7 @@ export default function ShareDialog({
       apply(await unshareSavedRoute(detail.hash, memberEmail));
     } catch (err) {
       console.error(err);
-      showError("Couldn't remove that person. Please try again.");
+      showError(t("routes.share.errors.removeFailed"));
     } finally {
       setBusy(false);
     }
@@ -139,7 +141,7 @@ export default function ShareDialog({
       window.setTimeout(() => setCopied(false), 1800);
     } catch (err) {
       console.error(err);
-      showError("Couldn't copy the link — select and copy it manually.");
+      showError(t("routes.share.errors.copyFailed"));
     }
   }
 
@@ -148,7 +150,7 @@ export default function ShareDialog({
       <button
         type="button"
         className={enter.backdropClassName}
-        aria-label="Dismiss"
+        aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
         }}
@@ -160,26 +162,26 @@ export default function ShareDialog({
         aria-labelledby={titleId}
       >
         <h2 id={titleId} className="confirm-title">
-          Share route
+          {t("routes.share.title")}
         </h2>
-        <p className="account-hint">{detail.title || "Untitled route"}</p>
+        <p className="account-hint">{detail.title || t("routes.untitled")}</p>
 
         <FormErrorBanner error={error} errorGen={errorGen} id={errorId} />
 
-        <label className="field-label">Who can see it</label>
+        <label className="field-label">{t("routes.share.whoCanSee")}</label>
         <SegmentedControl
-          options={VISIBILITY_OPTIONS}
+          options={VISIBILITY_OPTIONS.map(o => ({ ...o, label: t(o.label) }))}
           value={detail.visibility}
           onChange={changeVisibility}
         />
-        <p className="share-caption">{VISIBILITY_CAPTION[detail.visibility]}</p>
+        <p className="share-caption">{t(VISIBILITY_CAPTION[detail.visibility])}</p>
 
         {detail.visibility !== "private" && (
           <div className="share-link-row">
-            <input className="share-link-input" readOnly value={shareUrl} aria-label="Share link" />
+            <input className="share-link-input" readOnly value={shareUrl} aria-label={t("routes.share.shareLink")} />
             <button type="button" className="confirm-btn confirm-btn-cancel share-copy" onClick={copyLink}>
-              <WipeCopy morphKey={copied ? "Copied" : "Copy"} animateInitial={false} as="span">
-                {copied ? "Copied" : "Copy"}
+              <WipeCopy morphKey={copied ? "copied" : "copy"} animateInitial={false} as="span">
+                {copied ? t("common.copied") : t("common.copy")}
               </WipeCopy>
             </button>
           </div>
@@ -190,7 +192,7 @@ export default function ShareDialog({
             <form className="share-add" onSubmit={onAddMember} onKeyDown={(e) => submitFormOnEnter(e, busy)} noValidate>
               <AuthField
                 ref={emailRef}
-                label="Add someone by email"
+                label={t("routes.share.addSomeone")}
                 type="email"
                 autoComplete="off"
                 invalid={invalid}
@@ -202,7 +204,7 @@ export default function ShareDialog({
                 }}
               />
               <button type="submit" className="confirm-btn account-modal-save share-add-btn" disabled={busy}>
-                Add
+                {t("common.add")}
               </button>
             </form>
 
@@ -217,7 +219,7 @@ export default function ShareDialog({
                       className="share-member-remove"
                       onClick={() => removeMember(m.email)}
                       disabled={busy}
-                      aria-label={`Remove ${m.email}`}
+                      aria-label={t("routes.share.removeEmail", { email: m.email })}
                     >
                       Remove
                     </button>
@@ -225,14 +227,14 @@ export default function ShareDialog({
                 ))}
               </ul>
             ) : (
-              <p className="share-caption">No one added yet.</p>
+              <p className="share-caption">{t("routes.share.noOneAdded")}</p>
             )}
           </>
         )}
 
         <div className="confirm-actions account-modal-actions">
           <button type="button" className="confirm-btn account-modal-save" onClick={onClose} disabled={busy}>
-            Done
+            {t("routes.share.done")}
           </button>
         </div>
       </div>

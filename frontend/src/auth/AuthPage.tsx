@@ -9,6 +9,7 @@ import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthError } from "../api";
 import WipeCopy from "../WipeCopy";
+import LanguageSelector from "../LanguageSelector";
 import { useAuth } from "./AuthContext";
 import GoogleButton from "./GoogleButton";
 import Spinner from "../Spinner";
@@ -20,10 +21,7 @@ type Mode = "login" | "register";
 /** After this idle with no field focused, printable keys go into the email input. */
 const TYPE_TO_EMAIL_ARM_MS = 450;
 
-const FRIENDLY: Record<string, string> = {
-  invalid_credentials: "Invalid email or password.",
-  account_exists: "Account already exists",
-};
+import { useTranslation } from "react-i18next";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,33 +37,38 @@ interface InvalidFields {
 
 const CLEAR_INVALID: InvalidFields = { email: false, password: false, confirm: false };
 
-const COPY = {
-  login: {
-    title: "Welcome back",
-    sub: "Sign in to your account.",
-    submit: "Sign in",
-    busy: "Signing in…",
-    altLead: "New to Sonae?",
-    altLink: { to: "/register", label: "Create an account" },
-  },
-  register: {
-    title: "Create your account",
-    sub: "Save routes, activities, and trip plans.",
-    submit: "Create account",
-    busy: "Creating account…",
-    altLead: "Already have an account?",
-    altLink: { to: "/login", label: "Sign in" },
-  },
-} as const;
-
 /** Full-width wipe slot so every line finishes in the same duration (not content-width). */
 export default function AuthPage() {
+  const { t } = useTranslation();
   const { login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const mode: Mode = location.pathname.startsWith("/register") ? "register" : "login";
-  const copy = COPY[mode];
   const from = (location.state as { from?: string } | null)?.from ?? "/";
+
+  const FRIENDLY: Record<string, string> = {
+    invalid_credentials: t("errors.invalidCredentials"),
+    account_exists: t("errors.accountExists"),
+  };
+
+  const copy =
+    mode === "login"
+      ? {
+          title: t("auth.login.title"),
+          sub: t("auth.login.subtitle"),
+          submit: t("auth.login.submit"),
+          busy: t("auth.login.busy"),
+          altLead: t("auth.login.footer"),
+          altLink: { to: "/register", label: t("auth.login.footerLink") },
+        }
+      : {
+          title: t("auth.register.title"),
+          sub: t("auth.register.subtitle"),
+          submit: t("auth.register.submit"),
+          busy: t("auth.register.busy"),
+          altLead: t("auth.register.footer"),
+          altLink: { to: "/login", label: t("auth.register.footerLink") },
+        };
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -220,14 +223,14 @@ export default function AuthPage() {
 
     const message =
       emailInvalid && passwordInvalid
-        ? "Invalid email or password."
+        ? t("errors.invalidCredentials")
         : emailInvalid
-          ? "Enter a valid email address."
+          ? t("errors.invalidEmail")
           : mode === "login"
-            ? "Enter your password."
+            ? t("errors.passwordRequired")
             : passwordInvalid
-              ? "Password must be at least 8 characters."
-              : "Passwords don't match.";
+              ? t("errors.passwordTooShort")
+              : t("errors.passwordsDontMatch");
 
     showBannerError(message, {
       email: emailInvalid,
@@ -258,8 +261,8 @@ export default function AuthPage() {
       const code = err instanceof AuthError ? err.code : "unknown";
       const fallback =
         mode === "login"
-          ? "Something went wrong signing in. Please try again."
-          : "Something went wrong creating your account. Please try again.";
+          ? t("errors.signInFailed")
+          : t("errors.createAccountFailed");
       const message = FRIENDLY[code] ?? fallback;
       // Credential / unknown failures: both fields. Account-exists: email only.
       const fields: InvalidFields =
@@ -288,8 +291,11 @@ export default function AuthPage() {
           noValidate
         >
           <header className="auth-card-header">
-            <LogoMark />
-            <h1>Sonae</h1>
+            <div className="auth-card-brand">
+              <LogoMark />
+              <h1>Sonae</h1>
+            </div>
+            <LanguageSelector />
           </header>
 
           <WipeCopy morphKey={mode} className="auth-title" as="h2">
@@ -347,9 +353,9 @@ export default function AuthPage() {
 
           <label className="auth-field">
             <span>
-              Email{" "}
+              {t("auth.fields.email")}{" "}
               <span className="auth-required" aria-hidden="true">
-                *
+                {t("auth.fields.required")}
               </span>
             </span>
             <input
@@ -364,7 +370,7 @@ export default function AuthPage() {
                 if (invalid.email && !emailBad(value)) clearFieldInvalid("email");
               }}
               autoComplete="username"
-              placeholder="example@mail.com"
+              placeholder={t("auth.fields.emailPlaceholder")}
               aria-invalid={invalid.email || undefined}
               aria-describedby={invalid.email && error ? "auth-banner-error" : undefined}
               required
@@ -373,9 +379,9 @@ export default function AuthPage() {
           </label>
           <label className="auth-field">
             <span>
-              Password{" "}
+              {t("auth.fields.password")}{" "}
               <span className="auth-required" aria-hidden="true">
-                *
+                {t("auth.fields.required")}
               </span>
             </span>
             <input
@@ -399,7 +405,7 @@ export default function AuthPage() {
                 }
               }}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
-              placeholder={mode === "register" ? "Min. 8 characters" : undefined}
+              placeholder={mode === "register" ? t("auth.fields.passwordPlaceholder") : undefined}
               aria-invalid={invalid.password || undefined}
               aria-describedby={invalid.password && error ? "auth-banner-error" : undefined}
               required
@@ -408,9 +414,9 @@ export default function AuthPage() {
           {mode === "register" ? (
             <label className="auth-field">
               <span>
-                Confirm password{" "}
+                {t("auth.fields.confirmPassword")}{" "}
                 <span className="auth-required" aria-hidden="true">
-                  *
+                  {t("auth.fields.required")}
                 </span>
               </span>
               <input
@@ -426,7 +432,7 @@ export default function AuthPage() {
                   }
                 }}
                 autoComplete="new-password"
-                placeholder="Re-enter password"
+                placeholder={t("auth.fields.confirmPlaceholder")}
                 aria-invalid={invalid.confirm || undefined}
                 aria-describedby={invalid.confirm && error ? "auth-banner-error" : undefined}
                 required
@@ -456,7 +462,7 @@ export default function AuthPage() {
           </button>
         </form>
 
-        <GoogleButton label="Continue with Google" />
+        <GoogleButton label={t("auth.google.label")} />
 
         {/* Outside the <form> so a mode switch isn't "abandoning" credentials. */}
         <WipeCopy morphKey={mode} className="auth-alt" as="p">
@@ -465,6 +471,7 @@ export default function AuthPage() {
             {copy.altLink.label}
           </Link>
         </WipeCopy>
+
       </div>
     </div>
   );

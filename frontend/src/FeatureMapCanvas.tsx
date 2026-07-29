@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import heroMapUrl from "./assets/landing/almaty-map.jpg";
 import heroMap from "./assets/landing/almaty-map.json";
 import { waypointDotUrls } from "./waypointMarkers";
@@ -101,6 +102,7 @@ const INITIAL: DemoState = {
 };
 
 export default function FeatureMapCanvas({ active = false }: { active?: boolean }) {
+  const { t } = useTranslation();
   const [s, setS] = useState<DemoState>(INITIAL);
   const dots = waypointDotUrls();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -462,14 +464,14 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
         <div className={`lp-map-float-left${s.composing ? " is-hidden" : ""}`}>
           <div className="lp-map-float-search">
             <IconSearch />
-            <span>Search for a location</span>
+            <span>{t("map.searchPlaceholder")}</span>
           </div>
           <div
             ref={createRef}
             className={`lp-map-create${s.createPressed ? " is-pressed" : ""}`}
           >
             <IconPencil />
-            Create Route
+            {t("map.createRoute")}
           </div>
         </div>
 
@@ -492,13 +494,13 @@ export default function FeatureMapCanvas({ active = false }: { active?: boolean 
           <span className="lp-map-edit-btn">
             <IconTrash />
           </span>
-          <span className="lp-map-save">Save</span>
+          <span className="lp-map-save">{t("common.save")}</span>
         </div>
 
         <div className="lp-map-float-right">
           <div className="lp-map-routes">
             <IconBookmark />
-            My Routes
+            {t("map.myRoutes")}
             <span aria-hidden="true">›</span>
           </div>
           <div className="lp-map-zoom">z12.0</div>

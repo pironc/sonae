@@ -1,0 +1,576 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "close": "Close",
+    "done": "Done",
+    "back": "Back",
+    "edit": "Edit",
+    "remove": "Remove",
+    "add": "Add",
+    "copy": "Copy",
+    "copied": "Copied",
+    "share": "Share",
+    "print": "Print",
+    "exportGpx": "Export GPX",
+    "duplicate": "Duplicate",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "search": "Search",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "dismiss": "Dismiss",
+    "confirm": "Confirm",
+    "working": "Working…",
+    "updated": "Updated",
+    "notSet": "Not set",
+    "unavailable": "Unavailable",
+    "optional": "Optional",
+    "continue": "Continue",
+    "emailSent": "Link sent"
+  },
+  "brand": {
+    "name": "Sonae",
+    "tagline": "Plan smarter. Hike safer.",
+    "openApp": "Open Sonae",
+    "launchApp": "Launch App",
+    "startPlanning": "Start Planning",
+    "opening": "Opening…"
+  },
+  "nav": {
+    "map": "Map",
+    "routes": "Routes",
+    "profile": "Profile",
+    "admin": "Admin",
+    "primary": "Primary"
+  },
+  "hero": {
+    "title": "Know the weather that's actually up there.",
+    "lede": "Sonae maps your trail and timeline to altitude-adjusted microclimates and an AI hazard read. So you understand the conditions before you set out, not after.",
+    "ctaBand": {
+      "title": "Plan smarter. Hike safer.",
+      "body": "Draw your route, read the mountain, and set out knowing what's waiting up there."
+    }
+  },
+  "plan": {
+    "title": "Snap any line to real trails",
+    "body1": "Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths, shaped by your surface and elevation preferences, foot and trail biased by default.",
+    "body2": "Draw freehand or let the auto-router pick the best line. Adjust distance, surface type, and climb tolerance until the route matches your pace."
+  },
+  "snapshots": {
+    "title": "Everything you need, at a glance",
+    "body": "The key data points that matter on any route, side by side."
+  },
+  "widgets": {
+    "weather": {
+      "title": "Weather",
+      "hoverText": "Sun and clouds with a light northwesterly breeze. No rain expected. Clear visibility above 2000 m."
+    },
+    "elevation": {
+      "title": "Elevation",
+      "hoverText": "A steady climb over 12.4 km. The steepest pitch hits 22% at the col approach."
+    },
+    "gear": {
+      "title": "Gear",
+      "status": {
+        "suitable": "Suitable",
+        "limited": "Limited",
+        "notSuitable": "Not suitable",
+        "incomplete": "Incomplete"
+      },
+      "hoverText": {
+        "suitable": "Your Forclaz 900 down jacket and Salomon Quest boots are built for this. Rated to handle snow and cold down to −5 °C.",
+        "limited": "Your MH500 shell blocks the wind but has no insulation. The col may drop to 2 °C. Pack a warm mid layer.",
+        "notSuitable": "The MH100 fleece is too light for this route. Rated to 3 °C without wind protection, but the pass can dip below −2 °C.",
+        "incomplete": "We need more gear data to assess this route. Add an insulating jacket and a sleeping bag to get a full reading."
+      }
+    },
+    "refuges": {
+      "title": "Refuges",
+      "hoverText": "Refuge des Conscrits at km 18 and Refuge de la Balme at km 32. Both open for the season. Book early, weekends fill up fast."
+    },
+    "daylight": {
+      "title": "Daylight",
+      "hoverText": "14h33m of daylight\nCivil twilight until 21:20"
+    },
+    "moonPhase": {
+      "title": "Moon Phase",
+      "hoverText": "Bright moonlight extends safe hiking past sunset\nGood for pre-dawn alpine starts\nMoonrise at 16:22, sets at 04:08"
+    },
+    "data": {
+      "windSpeed": "12 km/h",
+      "moonPhaseName": "Waxing Gibbous",
+      "moonPercent": "94%",
+      "refugeCount": "2 huts",
+      "refugeSeason": "open June–Sept",
+      "daylightTime": "06:12 – 20:45",
+      "elevationUp": "803 m",
+      "elevationDown": "734 m",
+      "weatherTemp": "2º – 18ºC"
+    }
+  },
+  "chat": {
+    "title": "Chat with a mountain guide",
+    "subtitle": "Sonae reads real forecast data and terrain, so you get an informed answer, not a generic one.",
+    "assistant": "Sonae",
+    "placeholder": {
+      "ask": "Ask about routes, weather, gear, or trip planning.",
+      "compose": "Ask about your trip…",
+      "followUp": "Ask a follow-up…"
+    },
+    "thinking": {
+      "thinking": "Thinking",
+      "reading": "Reading the route",
+      "checking": "Checking the forecast",
+      "weighing": "Weighing the hazards",
+      "checkingShort": "Checking",
+      "readingShort": "Reading",
+      "finding": "Finding a route…"
+    },
+    "error": {
+      "generic": "Something went wrong. Try again.",
+      "retry": "Retry"
+    },
+    "questions": [
+      "How's the weather this weekend on Puigmal?",
+      "What gear do I need for a winter ascent of Mont Blanc?",
+      "Plan a 3-day trek in the Pyrenees for me.",
+      "Is it safe to hike the GR20 in October?",
+      "Find me a moderate day hike near Chamonix.",
+      "What are the conditions on the Matterhorn right now?",
+      "Any thunderstorm risk on the Eiger trail tomorrow?"
+    ]
+  },
+  "errors": {
+    "invalidCredentials": "Invalid email or password.",
+    "accountExists": "Account already exists.",
+    "invalidEmail": "Enter a valid email address.",
+    "passwordRequired": "Enter your password.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "passwordsDontMatch": "Passwords don't match.",
+    "signInFailed": "Something went wrong signing in. Please try again.",
+    "createAccountFailed": "Something went wrong creating your account. Please try again.",
+    "currentPasswordIncorrect": "Current password is incorrect.",
+    "emailTaken": "That email is already in use.",
+    "emailUnchanged": "That's already your email.",
+    "tooManyNameChanges": "Too fast, please try again in a bit.",
+    "tooManyEmailChanges": "Too many email change requests.",
+    "googleLinked": "Unlink Google before changing your email.",
+    "avatarTooLarge": "Image too large, max 2 MB.",
+    "uploadFailed": "Couldn't upload picture. Please try again.",
+    "removePictureFailed": "Couldn't remove picture. Please try again.",
+    "linkGoogleFailed": "Couldn't link Google. Please try again.",
+    "nameUpdateFailed": "Couldn't update name. Please try again.",
+    "passwordUpdateFailed": "Couldn't update password. Please try again.",
+    "confirmFailed": "Couldn't confirm. Please try again.",
+    "passwordBeforeGoogle": "Set a password before continuing.",
+    "dateTooFar": "Your start date is beyond the 16-day weather forecast window. Pick a closer date and try again.",
+    "rateLimited": "Sonae is getting too many requests right now. Wait a few seconds, then retry.",
+    "weatherFailed": "Sonae couldn't fetch the weather for your route. Wait a moment, then retry.",
+    "chatError": "Sonae couldn't answer just now. Check your connection and retry.",
+    "saveFailed": "Couldn't save this route. Please try again.",
+    "loadFailed": "Couldn't load that route. Please try again.",
+    "noWaypoints": "That saved route is missing its waypoints.",
+    "routesLoadFailed": "Couldn't load your routes.",
+    "searchFailed": "Couldn't search. Try again.",
+    "noPlaces": "No places found.",
+    "routeNotFound": "Route not available.",
+    "routeNotFoundDescription": "This route is private or no longer exists.",
+    "somethingWentWrong": "Something went wrong",
+    "reload": "Reload",
+    "adminLoadFailed": "Couldn't load admin stats.",
+    "wipeFailed": "Couldn't wipe the database. Please try again.",
+    "routingFailed": "Couldn't connect those points on the trail network. Try moving a pin or picking closer places.",
+    "unlinkGoogleFailed": "Couldn't unlink Google. Please try again.",
+    "googleLinkedToast": "Unlink Google to change your email."
+  },
+  "auth": {
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your account.",
+      "submit": "Sign in",
+      "busy": "Signing in…",
+      "footer": "New to Sonae?",
+      "footerLink": "Create an account"
+    },
+    "register": {
+      "title": "Create your account",
+      "subtitle": "Save routes, activities, and trip plans.",
+      "submit": "Create account",
+      "busy": "Creating account…",
+      "footer": "Already have an account?",
+      "footerLink": "Sign in"
+    },
+    "fields": {
+      "email": "Email",
+      "emailPlaceholder": "example@mail.com",
+      "password": "Password",
+      "passwordPlaceholder": "Min. 8 characters",
+      "confirmPassword": "Confirm password",
+      "confirmPlaceholder": "Re-enter password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "name": "Name",
+      "required": "*"
+    },
+    "google": {
+      "label": "Continue with Google",
+      "divider": "or"
+    },
+    "verifyEmail": {
+      "confirming": "Confirming your email…",
+      "holdOn": "Hold on a moment.",
+      "confirmed": "Email confirmed",
+      "confirmedText": "Your sign-in email is now",
+      "useIt": "Use it next time you log in.",
+      "goToAccount": "Go to account",
+      "failed": "Couldn't confirm email",
+      "backToAccount": "Back to account",
+      "tokenMissing": "This link is missing its confirmation token."
+    },
+    "oauth": {
+      "finishing": "Finishing up…",
+      "closeWindow": "You can close this window."
+    }
+  },
+  "account": {
+    "title": "Account",
+    "signOut": "Sign out",
+    "signOutConfirm": {
+      "title": "Sign out?",
+      "body": "You'll need to sign in again to plan routes and chat with Sonae.",
+      "label": "Sign out",
+      "busy": "Signing out…"
+    },
+    "name": {
+      "label": "Name",
+      "save": "Save name",
+      "updated": "Name updated"
+    },
+    "email": {
+      "label": "Email",
+      "change": "Change email",
+      "hint": "You'll use the new address to sign in. Your current email is",
+      "newEmail": "New email",
+      "update": "Update email",
+      "saving": "Saving…",
+      "sentFailed": "Couldn't send the confirmation email. Please try again.",
+      "updated": "Link sent"
+    },
+    "password": {
+      "label": "Password",
+      "change": "Change password",
+      "set": "Set a password",
+      "hint": "Add a password to sign in with email, or to unlink Google later.",
+      "update": "Update password",
+      "saving": "Saving…",
+      "googleHint": "You signed in with Google. Set a password to sign in with email or unlink."
+    },
+    "units": {
+      "title": "Units",
+      "hint": "Distance and elevation across the map, My Routes, and route pages.",
+      "metric": "Metric",
+      "imperial": "Imperial"
+    },
+    "language": {
+      "title": "Language"
+    },
+    "connections": {
+      "title": "Connections",
+      "google": "Google",
+      "connected": "Connected",
+      "notConnected": "Sign in with your Google account",
+      "disconnect": "Disconnect",
+      "connect": "Connect with Google",
+      "disconnectTitle": "Remove Google from this account",
+      "connectTitle": "Connect your Google account",
+      "needPasswordTitle": "Set a password before unlinking Google",
+      "googleTaken": "This Google account is already linked to another user.",
+      "disconnecting": "Disconnecting…",
+      "disconnectBody": "Enter your password to confirm. You'll still sign in with your email and password, and can reconnect Google anytime.",
+      "connectBody": "Enter your password to confirm, then finish in the Google window that opens."
+    },
+    "picture": {
+      "title": "Profile picture",
+      "uploadHint": "Upload a new picture from your device.",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "removeTitle": "Remove picture?",
+      "removeBody": "Your profile picture will revert to your initial letter.",
+      "removing": "Removing…"
+    }
+  },
+  "map": {
+    "createRoute": "Create Route",
+    "myRoutes": "My Routes",
+    "reverseRoute": "Reverse route",
+    "undo": "Undo",
+    "redo": "Redo",
+    "clearRoute": "Clear route",
+    "saveHint": "Save this route to revisit it later",
+    "saveDisabledHint": "Save becomes available after you change the route",
+    "whereAmI": "Where are we",
+    "findMe": "Find my location",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetNorth": "Reset north",
+    "view2d": "2D view",
+    "view3d": "3D view",
+    "switch2d": "Switch to 2D view",
+    "switch3d": "Switch to 3D view",
+    "buildRoute": "Build your route",
+    "modifyRoute": "Modify your route",
+    "closeRoute": "Close route tools",
+    "loadingRoute": "Loading route",
+    "loadingMap": "Loading map",
+    "searchHint": "Click the map or enter a start point",
+    "searchHintAlt": "Search a place…",
+    "searchPlaceholder": "Search for a location",
+    "waypoints": "Waypoints",
+    "waypoint": "Waypoint",
+    "start": "Start",
+    "end": "End",
+    "noWaypoints": "No waypoints yet",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "deleteStart": "Delete start",
+    "deleteEnd": "Delete end",
+    "preferences": "Preferences",
+    "askSonae": "Ask Sonae",
+    "tripDates": "Trip dates",
+    "selectDays": "Select your trip days",
+    "distance": "Distance",
+    "elevationGain": "Elevation gain",
+    "elevationLoss": "Elevation loss",
+    "estMovingTime": "Est. moving time",
+    "showTerrain": "Show terrain",
+    "terrainAria": "Route elevation profile. Drag to select a segment.",
+    "trail": "Trail",
+    "road": "Road",
+    "noHazards": "No hazards detected.",
+    "discardTitle": "Discard changes?",
+    "discardBody": "You have unsaved edits to this route. Leave anyway and lose them?",
+    "discardLabel": "Discard",
+    "keepEditing": "Keep editing",
+    "openChatAria": "Open Sonae chat",
+    "minimize": "Minimize",
+    "minimizeChat": "Minimize chat",
+    "suggestedCamps": "Suggested camps",
+    "startFrom": "Start from",
+    "closeCalendar": "Close calendar",
+    "openCalendar": "Open calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "productPreview": "Product preview",
+    "upperRidge": "Upper ridge",
+    "surfacePreferences": {
+      "any": "Any surface",
+      "preferDirt": "Prefer dirt",
+      "preferPaved": "Prefer paved"
+    },
+    "elevationPreferences": {
+      "any": "Any elevation",
+      "more": "More elevation",
+      "less": "Less elevation"
+    },
+    "searchHintCreate": "Click the map or enter a start point",
+    "searchHintPlace": "Search a place…",
+    "emptyHint": "Drop a start on the map, then keep clicking to add the next points.",
+    "noElevation": "No elevation profile for this route."
+  },
+  "routes": {
+    "title": "My Routes",
+    "refresh": "Refresh routes",
+    "create": "Create Route",
+    "search": "Search for keywords",
+    "searchAria": "Search routes",
+    "noMatches": "No routes match that search.",
+    "noRoutes": "No saved routes",
+    "loading": "Loading routes",
+    "viewRoute": "View route",
+    "routeOptions": "Route options",
+    "untitled": "Untitled route",
+    "public": "Public",
+    "shared": "Shared",
+    "private": "Private",
+    "hiker": "Hiker",
+    "createdBy": "Created by",
+    "favourites": {
+      "add": "Add to favourites",
+      "remove": "Remove from favourites"
+    },
+    "moreActions": "More actions",
+    "openInEditor": "Open in editor",
+    "backToRoutes": "Back to My Routes",
+    "deleteConfirm": {
+      "title": "Delete route?",
+      "label": "Delete",
+      "deleting": "Deleting…",
+      "body": "Delete \"{{name}}\"? This can't be undone."
+    },
+    "share": {
+      "title": "Share route",
+      "whoCanSee": "Who can see it",
+      "addSomeone": "Add someone by email",
+      "noOneAdded": "No one added yet.",
+      "done": "Done",
+      "shareLink": "Share link",
+      "removeEmail": "Remove {{email}}",
+      "visibility": {
+        "private": {
+          "label": "Private",
+          "caption": "Only you can see this route."
+        },
+        "shared": {
+          "label": "Shared",
+          "caption": "Anyone with the email addresses above can view."
+        },
+        "public": {
+          "label": "Public",
+          "caption": "Anyone with the link can view this route."
+        }
+      },
+      "errors": {
+        "invalidEmail": "Enter a valid email address.",
+        "userNotFound": "No user found with that email.",
+        "selfShare": "You can't share a route with yourself.",
+        "duplicate": "This person already has access.",
+        "addFailed": "Couldn't add this person.",
+        "removeFailed": "Couldn't remove this person.",
+        "changeFailed": "Couldn't change who can see this route.",
+        "copyFailed": "Couldn't copy the link. Select and copy it manually."
+      }
+    },
+    "save": {
+      "title": "Save route",
+      "name": "Route name",
+      "namePlaceholder": "Name",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional notes",
+      "privacy": "Privacy",
+      "everyone": "Everyone",
+      "onlyYou": "Only you",
+      "favourite": "Favourite",
+      "favouriteCaption": "Pin this route at the top of My Routes later.",
+      "saveRoute": "Save route",
+      "saving": "Saving…",
+      "editRoute": "Edit route",
+      "enterName": "Enter a route name.",
+      "failed": "Couldn't save this route. Please try again."
+    },
+    "export": {
+      "gpx": "Export GPX",
+      "downloadTitle": "Download this route as a GPX file"
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "lede": "Dev / ops tools. Wiping deletes every user except yours. Be careful.",
+    "stats": {
+      "title": "Collections",
+      "users": "Users",
+      "routes": "Routes",
+      "routePermissions": "Route permissions",
+      "sessions": "Sessions",
+      "activities": "Activities",
+      "follows": "Follows",
+      "photos": "Photos",
+      "loading": "Loading counts…"
+    },
+    "wipe": {
+      "title": "Wipe database",
+      "description": "Deletes all routes, profiles, sessions, and shared access. Your admin account is preserved.",
+      "button": "Wipe all data…",
+      "confirmTitle": "Wipe all data?",
+      "confirmBody": "This permanently deletes every route and every user except your admin account. This cannot be undone.",
+      "submit": "Wipe everything",
+      "wiping": "Wiping…",
+      "result": "Last wipe removed {{users}} users, {{routes}} routes, {{other}} other sessions."
+    }
+  },
+  "aria": {
+    "closeCalendar": "Close calendar",
+    "openCalendar": "Open calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dismiss": "Dismiss",
+    "undoShortcut": "Undo (⌘Z / Ctrl+Z)",
+    "redoShortcut": "Redo (⌘⇧Z / Ctrl+Shift+Z)",
+    "saveRoute": "Save",
+    "moreActions": "More actions",
+    "shareLink": "Share link",
+    "loadingRoute": "Loading route",
+    "loadingRoutes": "Loading routes",
+    "loadingMap": "Loading map",
+    "productPreview": "Product preview"
+  },
+  "date": {
+    "selectDays": "Select your trip days",
+    "closeCalendar": "Close calendar",
+    "openCalendar": "Open calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "weekdays": [
+      "S",
+      "M",
+      "T",
+      "W",
+      "T",
+      "F",
+      "S"
+    ],
+    "weekdaysShort": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "monthsShort": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
+  },
+  "units": {
+    "km": "km",
+    "mi": "mi",
+    "m": "m",
+    "ft": "ft",
+    "hrShort": "h",
+    "minShort": "m"
+  },
+  "footer": {
+    "copyright": "© {{year}} Sonae · Plan smarter. Hike safer."
+  },
+  "heroDemo": {
+    "chatUser": "What will the weather feel like on this hike?",
+    "weatherReply": "Cold on the crest — about −2°C on {start}, wind chill near −8°C. Base + mid + hard shell. Light rain possible on {end} toward Queralbs — waterproof in the lid."
+  }
+}

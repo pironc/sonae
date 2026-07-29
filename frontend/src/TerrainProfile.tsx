@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { DistanceUnit, ElevationSample } from "./types";
 import { formatDistance, formatElevation } from "./units";
 
@@ -156,6 +157,7 @@ export default function TerrainProfile({
   onHoverDistance?: (distanceKm: number | null) => void;
   onSelectionChange?: (range: { startKm: number; endKm: number } | null) => void;
 }) {
+  const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(DEFAULT_SIZE);
@@ -424,11 +426,11 @@ export default function TerrainProfile({
             <div className="terrain-surface-legend" aria-hidden="true">
               <span>
                 <i className="terrain-surface-swatch is-trail" />
-                Trail
+                {t("map.trail")}
               </span>
               <span>
                 <i className="terrain-surface-swatch is-road" />
-                Road
+                {t("map.road")}
               </span>
             </div>
           )}

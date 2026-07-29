@@ -1,6 +1,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useBlocker, useLocation, useNavigate } from "react-router-dom";
 import {
   getSavedRoute,
@@ -194,17 +195,8 @@ function IconElevationMinimize() {
   );
 }
 
-const SURFACE_PREFERENCES: PrefOption<SurfacePreference>[] = [
-  { value: "any", label: "Any surface", icon: <IconSurfaceAny /> },
-  { value: "dirt", label: "Prefer dirt", icon: <IconSurfaceDirt /> },
-  { value: "paved", label: "Prefer paved", icon: <IconSurfacePaved /> },
-];
 
-const ELEVATION_PREFERENCES: PrefOption<ElevationPreference>[] = [
-  { value: "any", label: "Any elevation", icon: <IconElevationAny /> },
-  { value: "maximize", label: "More elevation", icon: <IconElevationMaximize /> },
-  { value: "minimize", label: "Less elevation", icon: <IconElevationMinimize /> },
-];
+
 
 function IconMoveUp() {
   return (
@@ -471,45 +463,29 @@ function StreamingText({
   return <>{words.slice(0, visibleCount).join("")}</>;
 }
 
-const LANDING_QUESTIONS = [
-  "How's the weather this weekend on Puigmal?",
-  "What gear do I need for a winter ascent of Mont Blanc?",
-  "Plan a 3-day trek in the Pyrenees for me.",
-  "Is it safe to hike the GR20 in October?",
-  "Find me a moderate day hike near Chamonix.",
-  "What are the conditions on the Matterhorn right now?",
-  "Any thunderstorm risk on the Eiger trail tomorrow?",
-];
-
-const THINKING_PHRASES = [
-  "Thinking",
-  "Reading the route",
-  "Checking the forecast",
-  "Weighing the hazards",
-];
 
 /** Waiting indicator: a shimmering phrase (Claude/Cursor-style horizontal
  * highlight sweep) that cycles "Thinking." → "Thinking.." → "Thinking..."
  * then rotates to the next trip-relevant verb while the API call is in flight. */
-function ThinkingIndicator() {
+function ThinkingIndicator({ phrases }: { phrases: string[] }) {
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [dotCount, setDotCount] = useState(1);
   useEffect(() => {
     const dotsTimer = setInterval(() => {
       setDotCount((previous) => {
         if (previous >= 3) {
-          setPhraseIndex((i) => (i + 1) % THINKING_PHRASES.length);
+          setPhraseIndex((i) => (i + 1) % phrases.length);
           return 1;
         }
         return previous + 1;
       });
     }, 500);
     return () => clearInterval(dotsTimer);
-  }, []);
+  }, [phrases]);
   return (
     <div className="chat-bubble assistant thinking" role="status">
       <span className="thinking-text">
-        {THINKING_PHRASES[phraseIndex]}
+        {phrases[phraseIndex]}
         {".".repeat(dotCount)}
       </span>
     </div>
@@ -528,11 +504,8 @@ type WaypointUpdater = (previous: MapWaypoint[]) => MapWaypoint[];
 // MapWaypoint.id so a point's snap survives edits elsewhere in the list.
 type SnappedById = Record<string, [number, number]>;
 
-function waypointLabel(index: number, total: number): string {
-  if (index === 0) return "Start";
-  if (index === total - 1) return "End";
-  return `Waypoint ${index}`;
-}
+
+
 
 /** Closest point on segment AB to P, in screen/pixel space. */
 function closestPointOnSegment(
@@ -745,6 +718,7 @@ function displayPosition(wp: MapWaypoint, snappedById: SnappedById): [number, nu
 function waypointsToGeoJSON(
   waypoints: MapWaypoint[],
   snappedById: SnappedById,
+  labelOf: (index: number, total: number) => string,
 ): GeoJSON.Feature<GeoJSON.Point>[] {
   return waypoints.map((wp, index) => {
     const isEnd = index === waypoints.length - 1;
@@ -758,7 +732,7 @@ function waypointsToGeoJSON(
       properties: {
         id: wp.id,
         role,
-        label: waypointLabel(index, waypoints.length),
+        label: labelOf(index, waypoints.length),
       },
       geometry: { type: "Point", coordinates: [lng, lat] },
     };
@@ -1196,6 +1170,15 @@ function editDirtyKey(
 }
 
 export default function App() {
+  const { t } = useTranslation();
+  const waypointLabel = useCallback(
+    (index: number, total: number): string => {
+      if (index === 0) return t("map.start");
+      if (index === total - 1) return t("map.end");
+      return `${t("map.waypoint")} ${index}`;
+    },
+    [t],
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const urlRouteHash = editRouteHashFromPath(location.pathname);
@@ -1440,14 +1423,18 @@ export default function App() {
 
   // Cycle shimmer placeholder text when idle.
   const idle = messages.length === 0 && !chatSending;
+  const CHAT_QUESTIONS: string[] = useMemo(() => {
+    const raw = t("chat.questions", { returnObjects: true });
+    return Array.isArray(raw) ? (raw as string[]) : [];
+  }, [t]);
   useEffect(() => {
-    if (!idle) return;
-    const t = setInterval(() => {
-      setShimmerIdx((i) => (i + 1) % LANDING_QUESTIONS.length);
+    if (!idle || CHAT_QUESTIONS.length === 0) return;
+    const timer = setInterval(() => {
+      setShimmerIdx((i) => (i + 1) % CHAT_QUESTIONS.length);
       setShimmerKey((k) => k + 1);
     }, 4200);
-    return () => clearInterval(t);
-  }, [idle]);
+    return () => clearInterval(timer);
+  }, [idle, CHAT_QUESTIONS.length]);
 
   // Persist is offered whenever a complete route is on the map. In edit mode,
   // Save stays off until the hiker changes something (and while the route loads).
@@ -1575,7 +1562,7 @@ export default function App() {
         navigate(`/route/${saved.hash}`, { replace: true });
       } catch (err) {
         console.error(err);
-        setSaveError("Couldn't save this route. Please try again.");
+        setSaveError(t("errors.saveFailed"));
         throw err;
       } finally {
         setSaving(false);
@@ -1666,7 +1653,7 @@ export default function App() {
       try {
         const detail = await getSavedRoute(hash);
         if (detail.waypoints.length < 2) {
-          setSaveError("That saved route is missing its waypoints.");
+          setSaveError(t("errors.noWaypoints"));
           setRouteRevealPending(false);
           return;
         }
@@ -1699,7 +1686,7 @@ export default function App() {
         }
       } catch (err) {
         console.error(err);
-        setSaveError("Couldn't load that route. Please try again.");
+        setSaveError(t("errors.loadFailed"));
         setRouteRevealPending(false);
       }
     },
@@ -2496,7 +2483,7 @@ export default function App() {
     const source = map.current?.getSource(WAYPOINTS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     source?.setData({
       type: "FeatureCollection",
-      features: waypointsToGeoJSON(waypoints, snappedById),
+      features: waypointsToGeoJSON(waypoints, snappedById, waypointLabel),
     });
   }, [waypoints, snappedById]);
 
@@ -2749,7 +2736,7 @@ export default function App() {
           console.error("route plan failed:", err);
           setPlanError(
             raw.includes("400") || raw.toLowerCase().includes("valhalla")
-              ? "Couldn't connect those points on the trail network — try moving a pin or picking closer places."
+              ? t("errors.routingFailed")
               : raw,
           );
           setRouteGeometry(null);
@@ -2774,15 +2761,15 @@ export default function App() {
   function friendlyChatError(err: unknown): string {
     const raw = err instanceof Error ? err.message : String(err);
     if (raw.includes("too far out")) {
-      return "Your start date is beyond the 16-day weather forecast window. Pick a closer date and try again.";
+      return t("errors.dateTooFar");
     }
     if (raw.includes("Too many requests")) {
-      return "Sonae is getting too many requests right now. Wait a few seconds, then retry.";
+      return t("errors.rateLimited");
     }
     if (raw.includes("weather lookup failed")) {
-      return "Sonae couldn't fetch the weather for your route. Wait a moment, then retry.";
+      return t("errors.weatherFailed");
     }
-    return "Sonae couldn't answer just now. Check your connection and retry.";
+    return t("errors.chatError");
   }
 
   /** Sends `nextMessages` (already ending with the user's message) to the
@@ -3052,6 +3039,17 @@ export default function App() {
   const canCollapseWaypoints = viaCount >= 5;
   const showWaypointList = waypoints.length > 0 && !(canCollapseWaypoints && waypointsCollapsed);
 
+  const SURFACE_PREFERENCES: PrefOption<SurfacePreference>[] = [
+    { value: "any", label: t("map.surfacePreferences.any"), icon: <IconSurfaceAny /> },
+    { value: "dirt", label: t("map.surfacePreferences.preferDirt"), icon: <IconSurfaceDirt /> },
+    { value: "paved", label: t("map.surfacePreferences.preferPaved"), icon: <IconSurfacePaved /> },
+  ];
+  const ELEVATION_PREFERENCES: PrefOption<ElevationPreference>[] = [
+    { value: "any", label: t("map.elevationPreferences.any"), icon: <IconElevationAny /> },
+    { value: "maximize", label: t("map.elevationPreferences.more"), icon: <IconElevationMaximize /> },
+    { value: "minimize", label: t("map.elevationPreferences.less"), icon: <IconElevationMinimize /> },
+  ];
+
   return (
     <div className={`app${composing ? " is-composing" : ""}`}>
       <div
@@ -3077,7 +3075,7 @@ export default function App() {
             tabIndex={composing ? -1 : 0}
           >
             <IconPencil />
-            Create Route
+            {t("map.createRoute")}
           </button>
         </div>
 
@@ -3092,8 +3090,8 @@ export default function App() {
             className="map-edit-btn"
             onClick={handleReverseRoute}
             disabled={waypoints.length < 2}
-            title="Reverse route"
-            aria-label="Reverse route"
+            title={t("map.reverseRoute")}
+            aria-label={t("map.reverseRoute")}
             tabIndex={composing ? 0 : -1}
           >
             <IconReverse />
@@ -3103,8 +3101,8 @@ export default function App() {
             className="map-edit-btn"
             onClick={undo}
             disabled={!canUndo}
-            title="Undo (⌘Z / Ctrl+Z)"
-            aria-label="Undo"
+            title={t("aria.undoShortcut")}
+            aria-label={t("map.undo")}
             tabIndex={composing ? 0 : -1}
           >
             <IconUndo />
@@ -3114,8 +3112,8 @@ export default function App() {
             className="map-edit-btn"
             onClick={redo}
             disabled={!canRedo}
-            title="Redo (⌘⇧Z / Ctrl+Shift+Z)"
-            aria-label="Redo"
+            title={t("aria.redoShortcut")}
+            aria-label={t("map.redo")}
             tabIndex={composing ? 0 : -1}
           >
             <IconRedo />
@@ -3125,8 +3123,8 @@ export default function App() {
             className="map-edit-btn map-edit-btn-danger"
             onClick={requestClear}
             disabled={waypoints.length === 0}
-            title="Clear route"
-            aria-label="Clear route"
+            title={t("map.clearRoute")}
+            aria-label={t("map.clearRoute")}
             tabIndex={composing ? 0 : -1}
           >
             <IconTrash />
@@ -3142,19 +3140,19 @@ export default function App() {
             disabled={!canSaveRoute || saving}
             title={
               isEditing && !isDirty
-                ? "Save becomes available after you change the route"
-                : "Save this route to revisit it later"
+                ? t("map.saveDisabledHint")
+                : t("map.saveHint")
             }
             tabIndex={composing ? 0 : -1}
           >
-            Save
+            {t("common.save")}
           </button>
         </div>
 
         <div className="map-float-right">
           <Link to="/routes" className="map-toolbar-routes">
             <IconBookmark />
-            My Routes
+            {t("map.myRoutes")}
             <span aria-hidden="true">›</span>
           </Link>
           <div className="zoom-badge" aria-live="polite">
@@ -3171,8 +3169,8 @@ export default function App() {
             className="map-ctrl-btn"
             onClick={handleLocateMe}
             disabled={locating}
-            title="Where are we"
-            aria-label="Find my location"
+            title={t("map.whereAmI")}
+            aria-label={t("map.findMe")}
           >
             <IconLocate />
           </button>
@@ -3181,8 +3179,8 @@ export default function App() {
               type="button"
               className="map-ctrl-btn"
               onClick={() => handleZoomBy(1)}
-              title="Zoom in"
-              aria-label="Zoom in"
+              title={t("map.zoomIn")}
+              aria-label={t("map.zoomIn")}
             >
               <IconZoomIn />
             </button>
@@ -3190,8 +3188,8 @@ export default function App() {
               type="button"
               className="map-ctrl-btn"
               onClick={() => handleZoomBy(-1)}
-              title="Zoom out"
-              aria-label="Zoom out"
+              title={t("map.zoomOut")}
+              aria-label={t("map.zoomOut")}
             >
               <IconZoomOut />
             </button>
@@ -3200,8 +3198,8 @@ export default function App() {
             type="button"
             className="map-ctrl-btn"
             onClick={handleResetNorth}
-            title="Reset north"
-            aria-label="Reset map north"
+            title={t("map.resetNorth")}
+            aria-label={t("map.resetNorth")}
           >
             <IconCompass />
           </button>
@@ -3209,8 +3207,8 @@ export default function App() {
             type="button"
             className={`map-ctrl-btn${pitch3d ? " is-active" : ""}`}
             onClick={handleToggle3d}
-            title={pitch3d ? "2D view" : "3D view"}
-            aria-label={pitch3d ? "Switch to 2D view" : "Switch to 3D view"}
+            title={pitch3d ? t("map.view2d") : t("map.view3d")}
+            aria-label={pitch3d ? t("map.switch2d") : t("map.switch3d")}
             aria-pressed={pitch3d}
           >
             3D
@@ -3227,14 +3225,14 @@ export default function App() {
           }}
         >
           <header className="map-route-panel-banner">
-            <h2>{isEditing ? "Modify your route" : "Build your route"}</h2>
+            <h2>{isEditing ? t("map.modifyRoute") : t("map.buildRoute")}</h2>
             {isEditing ? null : (
               <button
                 type="button"
                 className="map-route-panel-close"
                 onClick={() => setComposing(false)}
-                title="Close route tools"
-                aria-label="Close route tools"
+                title={t("map.closeRoute")}
+                aria-label={t("map.closeRoute")}
               >
                 <IconClose />
               </button>
@@ -3244,7 +3242,7 @@ export default function App() {
             {composing ? (
               <MapLocationSearch
                 onSelect={handlePlaceSearch}
-                placeholder="Click the map or enter a start point"
+                placeholder={t("map.searchHint")}
               />
             ) : null}
           </div>
@@ -3254,7 +3252,7 @@ export default function App() {
               className="map-route-panel-loading"
               role="status"
               aria-live="polite"
-              aria-label="Loading route"
+              aria-label={t("map.loadingRoute")}
             >
               <span className="map-route-panel-spinner" aria-hidden="true" />
             </div>
@@ -3264,10 +3262,10 @@ export default function App() {
           <div className="map-route-panel-title-row">
             {waypoints.length === 0 ? (
               <p className="map-route-empty">
-                Drop a start on the map, then keep clicking to add the next points.
+                {t("map.emptyHint")}
               </p>
             ) : (
-              <h3>Waypoints</h3>
+              <h3>{t("map.waypoints")}</h3>
             )}
           </div>
 
@@ -3317,8 +3315,8 @@ export default function App() {
                     className="waypoint-icon-btn"
                     onClick={() => handleMoveWaypoint(index, -1)}
                     disabled={index === 0}
-                    title="Move up"
-                    aria-label="Move up"
+                    title={t("map.moveUp")}
+                    aria-label={t("map.moveUp")}
                   >
                     <IconMoveUp />
                   </button>
@@ -3326,16 +3324,16 @@ export default function App() {
                     className="waypoint-icon-btn"
                     onClick={() => handleMoveWaypoint(index, 1)}
                     disabled={index === waypoints.length - 1}
-                    title="Move down"
-                    aria-label="Move down"
+                    title={t("map.moveDown")}
+                    aria-label={t("map.moveDown")}
                   >
                     <IconMoveDown />
                   </button>
                   <button
                     className="waypoint-icon-btn waypoint-remove"
                     onClick={() => handleRemoveWaypoint(wp.id)}
-                    title="Remove"
-                    aria-label="Remove"
+                    title={t("common.remove")}
+                    aria-label={t("common.remove")}
                   >
                     <IconRemove />
                   </button>
@@ -3349,7 +3347,7 @@ export default function App() {
         </section>
 
         <section className="panel-section">
-          <h2>Preferences</h2>
+          <h2>{t("map.preferences")}</h2>
           <div className="pref-dropdowns">
             <Dropdown
               options={SURFACE_PREFERENCES}
@@ -3365,8 +3363,8 @@ export default function App() {
         </section>
 
         <section className="panel-section chat-section">
-          <h2>Ask Sonae</h2>
-          <label className="field-label">Trip dates</label>
+          <h2>{t("map.askSonae")}</h2>
+          <label className="field-label">{t("map.tripDates")}</label>
           <DateRangePicker
             start={rangeStart}
             end={rangeEnd}
@@ -3393,15 +3391,15 @@ export default function App() {
         <div
           className={`chat-shell${chatOpen ? " open" : ""}`}
           role={chatOpen ? "dialog" : undefined}
-          aria-label={chatOpen ? "Sonae assistant" : undefined}
+          aria-label={chatOpen ? t("chat.assistant") : undefined}
           aria-hidden={false}
         >
           <button
             type="button"
             className="chat-shell-hit"
             onClick={() => setChatOpen(true)}
-            title="Ask Sonae"
-            aria-label="Open Sonae chat"
+            title={t("map.askSonae")}
+            aria-label={t("map.openChatAria")}
             tabIndex={chatOpen ? -1 : 0}
             aria-hidden={chatOpen}
           />
@@ -3418,8 +3416,8 @@ export default function App() {
                 type="button"
                 className="chat-panel-minimize"
                 onClick={() => setChatOpen(false)}
-                title="Minimize"
-                aria-label="Minimize chat"
+                title={t("map.minimize")}
+                aria-label={t("map.minimizeChat")}
                 tabIndex={chatOpen ? 0 : -1}
               >
                 <IconMinimize />
@@ -3428,7 +3426,7 @@ export default function App() {
 
             <div className="chat-panel-body" ref={transcriptRef}>
               {messages.length === 0 && !chatSending ? (
-                <p className="hint">Ask about routes, weather, gear, or trip planning.</p>
+                <p className="hint">{t("chat.placeholder.ask")}</p>
               ) : null}
 
               {messages.map((message, index) => (
@@ -3462,7 +3460,7 @@ export default function App() {
                           {zone.description}
                         </p>
                       ))}
-                      {assessment.hazard_zones.length === 0 && <p>No hazards detected.</p>}
+                      {assessment.hazard_zones.length === 0 && <p>{t("map.noHazards")}</p>}
                     </div>
                   )}
                 </div>
@@ -3470,7 +3468,7 @@ export default function App() {
 
               {campsites.length > 0 && streamingIndex === null && !chatSending && (
                 <div className="campsite-list">
-                  <h3>Suggested camps</h3>
+                  <h3>{t("map.suggestedCamps")}</h3>
                   {campsites.map((camp, index) => (
                     <div key={index} className="campsite-item">
                       <span className="campsite-marker" aria-hidden="true" />
@@ -3486,7 +3484,7 @@ export default function App() {
 
               {approachOptions.length > 0 && streamingIndex === null && !chatSending && (
                 <div className="approach-list">
-                  <h3>Start from</h3>
+                  <h3>{t("map.startFrom")}</h3>
                   {approachOptions.map((opt) => {
                     const active =
                       hoveredApproachId === opt.id || selectedApproachId === opt.id;
@@ -3521,7 +3519,7 @@ export default function App() {
                 </div>
               )}
 
-              {chatSending && <ThinkingIndicator />}
+              {chatSending && <ThinkingIndicator phrases={[t("chat.thinking.thinking"), t("chat.thinking.reading"), t("chat.thinking.checking"), t("chat.thinking.weighing")]} />}
 
               {chatError && !chatSending && (
                 <div className="chat-error">
@@ -3535,7 +3533,7 @@ export default function App() {
 
             <div className="chat-panel-composer">
               <label className="sr-only" htmlFor="chat-input">
-                {messages.length === 0 ? "Ask about your trip" : "Ask a follow-up"}
+                {messages.length === 0 ? t("chat.placeholder.compose") : t("chat.placeholder.followUp")}
               </label>
               <div className="chat-composer-input">
                 <textarea
@@ -3550,7 +3548,7 @@ export default function App() {
                     }
                   }}
                   placeholder={
-                    idle ? undefined : messages.length === 0 ? "Ask about your trip…" : "Ask a follow-up…"
+                    idle ? undefined : messages.length === 0 ? t("chat.placeholder.compose") : t("chat.placeholder.followUp")
                   }
                   disabled={chatSending}
                   tabIndex={chatOpen ? 0 : -1}
@@ -3559,7 +3557,7 @@ export default function App() {
                 {idle && chatInput === "" && (
                   <div className="chat-wipe-overlay" aria-hidden="true">
                     <span className="chat-wipe-text" key={shimmerKey}>
-                      {LANDING_QUESTIONS[shimmerIdx]}
+                      {CHAT_QUESTIONS[shimmerIdx] || ""}
                     </span>
                   </div>
                 )}
@@ -3576,7 +3574,7 @@ export default function App() {
                   ? formatDistance(routeStats.distanceKm, unitPreference, routeStats.approximate)
                   : "—"}
               </span>
-              <span className="detail-label">Distance</span>
+              <span className="detail-label">{t("map.distance")}</span>
             </div>
             <div className="detail-stat">
               <span className="detail-value">
@@ -3584,7 +3582,7 @@ export default function App() {
                   ? `${routeStats.approximate ? "~" : ""}${formatElevation(routeStats.elevationGainM, unitPreference)}`
                   : "—"}
               </span>
-              <span className="detail-label">Elevation gain</span>
+              <span className="detail-label">{t("map.elevationGain")}</span>
             </div>
             <div className="detail-stat">
               <span className="detail-value">
@@ -3592,7 +3590,7 @@ export default function App() {
                   ? `${routeStats.approximate ? "~" : ""}${formatElevation(routeStats.elevationLossM, unitPreference)}`
                   : "—"}
               </span>
-              <span className="detail-label">Elevation loss</span>
+              <span className="detail-label">{t("map.elevationLoss")}</span>
             </div>
             <div className="detail-stat">
               <span className="detail-value">
@@ -3600,7 +3598,7 @@ export default function App() {
                   ? formatDuration(routeStats.durationHours, routeStats.approximate)
                   : "—"}
               </span>
-              <span className="detail-label">Est. moving time</span>
+              <span className="detail-label">{t("map.estMovingTime")}</span>
             </div>
             <div className="route-detail-actions">
               <button
@@ -3610,7 +3608,7 @@ export default function App() {
                 aria-expanded={terrainOpen}
                 aria-controls="terrain-panel"
               >
-                Show terrain
+                {t("map.showTerrain")}
                 <svg
                   className="terrain-chevron"
                   width="12"
@@ -3653,14 +3651,14 @@ export default function App() {
             <button
               type="button"
               className="map-start-menu-backdrop"
-              aria-label="Dismiss"
+              aria-label={t("aria.dismiss")}
               onClick={closeWaypointMenu}
             />
             <div
               className={`map-start-menu is-${waypointMenu.placement}`}
               style={{ left: waypointMenu.x, top: waypointMenu.y }}
               role="menu"
-              aria-label="Waypoint"
+              aria-label={t("map.waypoint")}
             >
               {waypointMenu.kind === "pair" ? (
                 <>
@@ -3721,10 +3719,10 @@ export default function App() {
       />
       <ConfirmDialog
         open={leaveConfirmOpen}
-        title="Discard changes?"
-        body="You have unsaved edits to this route. Leave anyway and lose them?"
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
+        title={t("map.discardTitle")}
+        body={t("map.discardBody")}
+        confirmLabel={t("map.discardLabel")}
+        cancelLabel={t("map.keepEditing")}
         onCancel={cancelDiscardEdits}
         onConfirm={confirmDiscardEdits}
       />

@@ -133,6 +133,12 @@
   color: var(--lp-ink);
   letter-spacing: -0.01em;
 }
+.lp-nav-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .lp-nav-links {
   display: flex;
   align-items: center;
@@ -231,7 +237,7 @@
 }
 .lp-lede {
   margin: 0 auto 28px;
-  max-width: 72ch; /* long sentence → two balanced lines */
+  max-width: 72ch;
   font-size: clamp(15px, 1.7vw, 18px);
   line-height: 1.45;
   color: var(--lp-muted);
@@ -1493,18 +1499,20 @@
 }
 .lp-cta-band h2 {
   margin: 0 auto 14px;
-  max-width: 20ch;
+  max-width: 40ch;
   font-size: clamp(28px, 5vw, 46px);
   line-height: 1.05;
   letter-spacing: -0.02em;
   font-weight: 600;
+  white-space: nowrap;
 }
 .lp-cta-band p {
   margin: 0 auto 28px;
-  max-width: 72ch;
+  max-width: 80ch;
   font-size: 17px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
 }
 .lp-cta-band .lp-btn.primary {
   background: #fff;
@@ -1599,6 +1607,14 @@
   height: 64px;
   color: var(--lp-ink);
   flex-shrink: 0;
+}
+
+.lp-chat-hint {
+  margin: 0;
+  padding: 14px 14px 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--lp-muted);
 }
 
 /* --- Chat turns & bubbles (landing-palette variants) --- */

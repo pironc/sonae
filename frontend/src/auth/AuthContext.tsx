@@ -7,11 +7,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import i18n from "../i18n";
 import {
   apiLogin,
   apiLogout,
   apiMe,
   apiRegister,
+  apiUpdateLanguage,
   apiUpdateUnits,
   type AuthUser,
 } from "../api";
@@ -27,13 +29,27 @@ interface AuthContextValue {
   refresh: () => Promise<void>;
   /** Persist distance/elevation units on the profile (Settings). */
   setUnits: (units: DistanceUnit) => Promise<void>;
+  /** Persist display language on the profile. */
+  setLanguage: (lang: string) => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Sync language from server profile → i18n on initial load & refresh.
+  // If server has no preference but browser detected one, persist it upward.
+  useEffect(() => {
+    if (user?.language_pref && user.language_pref !== i18n.language) {
+      void i18n.changeLanguage(user.language_pref);
+    } else if (user && user.language_pref === "en" && i18n.language !== "en") {
+      // User has default "en" on server but browser chose something else.
+      // Persist the browser-detected language to the profile (one-time sync).
+      void setLanguage(i18n.language);
+    }
+  }, [user?.language_pref]);
 
   const refresh = useCallback(async () => {
     try {
@@ -89,9 +105,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [refresh]);
 
+  const setLanguage = useCallback(async (lang: string) => {
+    if (lang !== "en" && lang !== "zh" && lang !== "fr" && lang !== "es" && lang !== "ru") {
+      return;
+    }
+    setUser((prev) => prev ? { ...prev, language_pref: lang as AuthUser["language_pref"] } : prev);
+    try {
+      await apiUpdateLanguage(lang as "en" | "zh" | "fr" | "es" | "ru");
+    } catch {
+      // eslint-disable-next-line no-void
+      void refresh();
+    }
+  }, [refresh]);
+
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, refresh, setUnits }),
-    [user, loading, login, register, logout, refresh, setUnits],
+    () => ({ user, loading, login, register, logout, refresh, setUnits, setLanguage }),
+    [user, loading, login, register, logout, refresh, setUnits, setLanguage],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -101,4 +130,9 @@ export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
   return ctx;
+}
+
+/** Like useAuth but returns null when outside AuthProvider (e.g. landing page). */
+export function useAuthContext(): AuthContextValue | null {
+  return useContext(AuthContext);
 }

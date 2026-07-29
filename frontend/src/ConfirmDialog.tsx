@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import WipeCopy from "./WipeCopy";
 import useConfirmEnter from "./useConfirmEnter";
@@ -8,9 +9,9 @@ export default function ConfirmDialog({
   open,
   title,
   body,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
-  busyLabel = "Working…",
+  confirmLabel,
+  cancelLabel,
+  busyLabel,
   busy = false,
   onConfirm,
   onCancel,
@@ -25,6 +26,10 @@ export default function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
+  const resolvedCancel = cancelLabel ?? t("common.cancel");
+  const resolvedConfirm = confirmLabel ?? t("common.confirm");
+  const resolvedBusy = busyLabel ?? t("common.working");
   const titleId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const onCancelRef = useRef(onCancel);
@@ -43,14 +48,14 @@ export default function ConfirmDialog({
 
   if (!open) return null;
 
-  const actionLabel = busy ? busyLabel : confirmLabel;
+  const actionLabel = busy ? resolvedBusy : resolvedConfirm;
 
   return createPortal(
     <div className={enter.rootClassName} role="presentation">
       <button
         type="button"
         className={enter.backdropClassName}
-        aria-label="Dismiss"
+        aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onCancel();
         }}
@@ -73,7 +78,7 @@ export default function ConfirmDialog({
             onClick={onCancel}
             disabled={busy}
           >
-            {cancelLabel}
+            {resolvedCancel}
           </button>
           <button
             type="button"

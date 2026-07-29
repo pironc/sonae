@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { AuthError, apiSetPassword } from "./api";
 import AuthField, { submitFormOnEnter } from "./AuthField";
@@ -22,6 +23,7 @@ export default function PasswordDialog({
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const errorId = useId();
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -76,10 +78,10 @@ export default function PasswordDialog({
     if (currentBad || nextBad || confirmBad) {
       showFieldError(
         currentBad
-          ? "Enter your current password."
+          ? t("errors.passwordRequired")
           : nextBad
-            ? "Password must be at least 8 characters."
-            : "Passwords don't match.",
+            ? t("errors.passwordTooShort")
+            : t("errors.passwordsDontMatch"),
         {
           current: currentBad,
           next: nextBad || confirmBad,
@@ -90,7 +92,7 @@ export default function PasswordDialog({
     }
 
     // If a banner is already up, skip the busy/spinner state — retries
-    // shouldn't flash "Saving…" over an existing error.
+    // shouldn't flash t("account.password.saving") over an existing error.
     const showLoading = error === null;
     inFlightRef.current = true;
     if (showLoading) setBusy(true);
@@ -101,13 +103,13 @@ export default function PasswordDialog({
     } catch (err) {
       const code = err instanceof AuthError ? err.code : "unknown";
       if (code === "invalid_credentials") {
-        showFieldError("Current password is incorrect.", {
+        showFieldError(t("errors.currentPasswordIncorrect"), {
           current: true,
           next: false,
           confirm: false,
         });
       } else {
-        showError("Couldn't update password. Please try again.");
+        showError(t("errors.passwordUpdateFailed"));
       }
       console.error(err);
     } finally {
@@ -121,7 +123,7 @@ export default function PasswordDialog({
       <button
         type="button"
         className={enter.backdropClassName}
-        aria-label="Dismiss"
+        aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
         }}
@@ -136,7 +138,7 @@ export default function PasswordDialog({
         noValidate
       >
         <h2 id={titleId} className="confirm-title">
-          {hasPassword ? "Change password" : "Set a password"}
+          {hasPassword ? t("account.password.change") : t("account.password.set")}
         </h2>
         {!hasPassword ? (
           <p className="account-hint">
@@ -147,7 +149,7 @@ export default function PasswordDialog({
         {hasPassword ? (
           <AuthField
             ref={firstFieldRef}
-            label="Current password"
+            label={t("auth.fields.currentPassword")}
             type="password"
             autoComplete="current-password"
             invalid={invalid.current}
@@ -165,10 +167,10 @@ export default function PasswordDialog({
         ) : null}
         <AuthField
           ref={hasPassword ? undefined : firstFieldRef}
-          label="New password"
+          label={t("auth.fields.newPassword")}
           type="password"
           autoComplete="new-password"
-          placeholder="Min. 8 characters"
+          placeholder={t("auth.fields.passwordPlaceholder")}
           invalid={invalid.next}
           errorId={errorId}
           value={password}
@@ -186,10 +188,10 @@ export default function PasswordDialog({
           required
         />
         <AuthField
-          label="Confirm password"
+          label={t("auth.fields.confirmPassword")}
           type="password"
           autoComplete="new-password"
-          placeholder="Re-enter password"
+          placeholder={t("auth.fields.confirmPlaceholder")}
           invalid={invalid.confirm}
           errorId={errorId}
           value={password2}
@@ -209,16 +211,16 @@ export default function PasswordDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="submit" className="confirm-btn account-modal-save" disabled={busy}>
             {busy ? <Spinner /> : null}
             <WipeCopy
-              morphKey={busy ? "Saving…" : hasPassword ? "Update password" : "Set password"}
+              morphKey={busy ? t("account.password.saving") : hasPassword ? t("account.password.update") : t("account.password.set")}
               animateInitial={false}
               as="span"
             >
-              {busy ? "Saving…" : hasPassword ? "Update password" : "Set password"}
+              {busy ? t("account.password.saving") : hasPassword ? t("account.password.update") : t("account.password.set")}
             </WipeCopy>
           </button>
         </div>

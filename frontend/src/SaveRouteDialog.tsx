@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import AuthField, { submitFormOnEnter } from "./AuthField";
 import FormErrorBanner, { useFormErrorBanner } from "./FormErrorBanner";
@@ -15,16 +16,16 @@ export type SaveRouteFormValues = {
   is_favourite: boolean;
 };
 
-const PRIVACY_OPTIONS: {
+const PRIVACY_OPTION_VALUES: {
   value: SaveRouteFormValues["visibility"];
   label: string;
 }[] = [
-  { value: "public", label: "Everyone" },
-  { value: "private", label: "Only you" },
+  { value: "public", label: "routes.save.everyone" },
+  { value: "private", label: "routes.save.onlyYou" },
 ];
 
 /** Collect title, description, privacy, and favourite before save.
- *  Mirrors Strava's Save route modal; Edit route just dismisses. */
+ *  Mirrors Strava's Save route modal; {t("routes.save.editRoute")} just dismisses. */
 export default function SaveRouteDialog({
   open,
   defaultTitle,
@@ -44,6 +45,7 @@ export default function SaveRouteDialog({
   onClose: () => void;
   onSave: (values: SaveRouteFormValues) => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const errorId = useId();
   const descId = useId();
@@ -93,7 +95,7 @@ export default function SaveRouteDialog({
     const trimmed = title.trim();
     if (!trimmed) {
       setTitleInvalid(true);
-      showError("Enter a route name.");
+      showError(t("routes.save.enterName"));
       return;
     }
     setTitleInvalid(false);
@@ -107,7 +109,7 @@ export default function SaveRouteDialog({
       });
     } catch (err) {
       console.error(err);
-      showError("Couldn't save this route. Please try again.");
+      showError(t("routes.save.failed"));
     } finally {
       inFlightRef.current = false;
     }
@@ -118,7 +120,7 @@ export default function SaveRouteDialog({
       <button
         type="button"
         className={enter.backdropClassName}
-        aria-label="Dismiss"
+        aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
         }}
@@ -134,18 +136,18 @@ export default function SaveRouteDialog({
         noValidate
       >
         <h2 id={titleId} className="confirm-title">
-          Save route
+          {t("routes.save.title")}
         </h2>
 
         <FormErrorBanner error={error} errorGen={errorGen} id={errorId} />
 
         <AuthField
           ref={nameRef}
-          label="Route name"
+          label={t("routes.save.name")}
           type="text"
           autoComplete="off"
           maxLength={200}
-          placeholder="Name"
+          placeholder={t("routes.save.namePlaceholder")}
           value={title}
           invalid={titleInvalid}
           errorId={errorId}
@@ -158,13 +160,13 @@ export default function SaveRouteDialog({
         />
 
         <label className="auth-field" htmlFor={descId}>
-          <span>Description</span>
+          <span>{t("routes.save.description")}</span>
           <textarea
             id={descId}
             className="auth-textarea"
             rows={4}
             maxLength={4000}
-            placeholder="Optional notes"
+            placeholder={t("routes.save.descriptionPlaceholder")}
             value={description}
             disabled={busy}
             onChange={(e) => setDescription(e.target.value)}
@@ -172,29 +174,29 @@ export default function SaveRouteDialog({
         </label>
 
         <div className="save-route-privacy">
-          <span className="field-label">Privacy</span>
+          <span className="field-label">{t("routes.save.privacy")}</span>
           <SegmentedControl
-            options={PRIVACY_OPTIONS}
+            options={PRIVACY_OPTION_VALUES.map(o => ({ ...o, label: t(o.label) }))}
             value={visibility}
             onChange={setVisibility}
           />
           <p className="share-caption">
             {visibility === "public"
-              ? "Anyone with the link can view this route."
-              : "Only you can see this route."}
+              ? t("routes.share.visibility.public.caption")
+              : t("routes.share.visibility.private.caption")}
           </p>
         </div>
 
         <div className="save-route-favourite">
           <div>
-            <span className="save-route-favourite-label">Favourite</span>
-            <p className="share-caption">Pin this route at the top of My Routes later.</p>
+            <span className="save-route-favourite-label">{t("routes.save.favourite")}</span>
+            <p className="share-caption">{t("routes.save.favouriteCaption")}</p>
           </div>
           <button
             type="button"
             className={`route-star-btn${favourite ? " is-on" : ""}`}
             aria-pressed={favourite}
-            aria-label={favourite ? "Remove from favourites" : "Add to favourites"}
+            aria-label={favourite ? t("routes.favourites.remove") : t("routes.favourites.add")}
             disabled={busy}
             onClick={() => setFavourite((v) => !v)}
           >
@@ -211,12 +213,12 @@ export default function SaveRouteDialog({
               if (!busy) onClose();
             }}
           >
-            Edit route
+            {t("routes.save.editRoute")}
           </button>
           <button type="submit" className="confirm-btn account-modal-save" disabled={busy}>
             {busy ? <Spinner /> : null}
             <WipeCopy morphKey={busy ? "saving" : "save"} animateInitial={false} as="span">
-              {busy ? "Saving…" : "Save route"}
+              {busy ? t("routes.save.saving") : t("routes.save.saveRoute")}
             </WipeCopy>
           </button>
         </div>

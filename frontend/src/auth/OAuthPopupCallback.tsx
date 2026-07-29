@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 /** Finisher page for the Google-link **popup**. The OAuth round-trip lands here
@@ -6,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
  *  postMessage and close. If there's no opener (e.g. the popup was blocked and
  *  this loaded in the main tab), fall back to navigating to the account page. */
 export default function OAuthPopupCallback() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
 
   useEffect(() => {
@@ -32,10 +34,10 @@ export default function OAuthPopupCallback() {
   return (
     <div className="auth-screen">
       <div className="auth-card">
-        <h2 className="auth-title">Finishing up…</h2>
+        <h2 className="auth-title">{t("auth.oauth.finishing")}</h2>
         <p className="auth-sub verify-email-row">
           <span className="btn-spinner" aria-hidden="true" />
-          <span>You can close this window.</span>
+          <span>{t("auth.oauth.closeWindow")}</span>
         </p>
       </div>
     </div>

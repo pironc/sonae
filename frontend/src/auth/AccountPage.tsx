@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { AuthUser } from "../api";
 import {
@@ -19,21 +20,7 @@ import type { DistanceUnit } from "../types";
 import { useAuth } from "./AuthContext";
 import { useToast } from "../ToastContext";
 
-const UNIT_OPTIONS: { value: DistanceUnit; label: string }[] = [
-  { value: "metric", label: "Metric" },
-  { value: "imperial", label: "Imperial" },
-];
-
-const LINK_ERRORS: Record<string, string> = {
-  google: "Couldn't link Google. Please try again.",
-  google_state: "Google link expired — try again.",
-  google_email: "Google didn't return a verified email.",
-  link_expired: "That link request expired — try again.",
-  google_taken: "That Google account is already linked to another Sonae user.",
-  email_taken: "That Google email is already used by another Sonae account.",
-};
-
-/** How long the Password-row "Updated" / Email-row "Link sent" flash stays. */
+/** How long the Password-row t("common.updated") / Email-row t("account.email.updated") flash stays. */
 const ROW_FLASH_MS = 2000;
 
 function avatarSrc(user: AuthUser | null): string | null {
@@ -48,6 +35,7 @@ function avatarInitial(user: AuthUser | null): string {
 }
 
 export default function AccountPage() {
+  const { t } = useTranslation();
   const { user, loading, logout, refresh, setUnits } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -76,6 +64,19 @@ export default function AccountPage() {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const UNIT_OPTIONS: { value: DistanceUnit; label: string }[] = [
+    { value: "metric", label: t("account.units.metric") },
+    { value: "imperial", label: t("account.units.imperial") },
+  ];
+  const LINK_ERRORS: Record<string, string> = {
+    google: t("errors.linkGoogleFailed"),
+    google_state: t("errors.linkGoogleFailed"),
+    google_email: t("errors.linkGoogleFailed"),
+    link_expired: "That link request expired — try again.",
+    google_taken: "That Google account is already linked to another Sonae user.",
+    email_taken: "That Google email is already used by another Sonae account.",
+  };
+
   const hasAvatar = user ? !!user.has_avatar : false;
   const hasPassword = Boolean(user?.has_password);
   const googleLinked = Boolean(user?.google_linked);
@@ -103,7 +104,7 @@ export default function AccountPage() {
       await apiUploadAvatar(file);
       await refresh();
     } catch {
-      toast("Couldn't upload picture. Please try again.");
+      toast(t("errors.uploadFailed"));
     } finally {
       setAvatarBusy(false);
       // Reset so picking the same file re-fires onChange.
@@ -119,7 +120,7 @@ export default function AccountPage() {
       await refresh();
       setAvatarDialogOpen(false);
     } catch {
-      toast("Couldn't remove picture. Please try again.");
+      toast(t("errors.removePictureFailed"));
     } finally {
       setAvatarBusy(false);
     }
@@ -147,15 +148,15 @@ export default function AccountPage() {
       await apiUpdateName(trimmed);
       await refresh();
       setNameEditing(false);
-      toast("Name updated", "success");
+      toast(t("account.name.updated"), "success");
     } catch (err: unknown) {
       const code =
         err instanceof Error && "code" in err ? (err as { code: string }).code : "";
       if (code === "too_many_name_changes") {
         setNameEditing(false);
-        toast("Too fast — please try again in a bit...");
+        toast(t("errors.tooManyNameChanges"));
       } else {
-        toast("Couldn't update name. Please try again.");
+        toast(t("errors.nameUpdateFailed"));
       }
     } finally {
       setNameSaving(false);
@@ -203,7 +204,7 @@ export default function AccountPage() {
   useEffect(() => {
     const code = params.get("error");
     if (!code) return;
-    setBanner(LINK_ERRORS[code] ?? "Couldn't link Google. Please try again.");
+    setBanner(LINK_ERRORS[code] ?? t("errors.linkGoogleFailed"));
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -246,7 +247,7 @@ export default function AccountPage() {
   function requestDisconnect() {
     setBanner(null);
     if (!hasPassword) {
-      setBanner("Set a password before unlinking Google.");
+      setBanner(t("account.connections.needPasswordTitle"));
       return;
     }
     setDisconnectOpen(true);
@@ -285,7 +286,7 @@ export default function AccountPage() {
         setBanner(null);
         pendingOk = true;
       } else {
-        setBanner(LINK_ERRORS[data.error ?? ""] ?? "Couldn't link Google. Please try again.");
+        setBanner(LINK_ERRORS[data.error ?? ""] ?? t("errors.linkGoogleFailed"));
       }
     }
 
@@ -319,13 +320,13 @@ export default function AccountPage() {
 
           <section className="account-panel">
             <div className="account-header-row">
-              <h1 className="account-heading">Account</h1>
+              <h1 className="account-heading">{t("account.title")}</h1>
               <button
                 type="button"
                 className="account-signout-btn"
                 onClick={() => setConfirmSignOut(true)}
                 disabled={busy}
-                title="Sign out"
+                title={t("account.signOut")}
               >
                 <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                   <path
@@ -348,7 +349,7 @@ export default function AccountPage() {
                 className="account-avatar-btn"
                 onClick={onAvatarClick}
                 disabled={avatarBusy}
-                aria-label={hasAvatar ? "Change profile picture" : "Upload profile picture"}
+                aria-label={hasAvatar ? t("account.picture.title") : t("account.picture.upload")}
               >
                 {src ? (
                   <img className="account-avatar-lg" src={src} alt="" />
@@ -369,7 +370,7 @@ export default function AccountPage() {
                   onClick={() => setAvatarDeleteOpen(true)}
                   disabled={avatarBusy}
                 >
-                  Remove
+                  {t("common.remove")}
                 </button>
               ) : null}
               <input
@@ -386,7 +387,7 @@ export default function AccountPage() {
                 className={`account-row account-row-action is-editable${nameEditing ? " is-editing" : ""}`}
                 onClick={() => { if (!nameEditing) startEditName(); }}
               >
-                <dt>Name</dt>
+                <dt>{t("account.name.label")}</dt>
                 <dd className="account-row-value">
                   {nameEditing ? (
                     <input
@@ -413,7 +414,7 @@ export default function AccountPage() {
                         className="account-row-edit-btn is-confirm"
                         onClick={saveName}
                         disabled={nameSaving}
-                        aria-label="Save name"
+                        aria-label={t("account.name.save")}
                       >
                         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                           <path d="M2 7.5L5.5 11L12 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -424,7 +425,7 @@ export default function AccountPage() {
                         className="account-row-edit-btn is-cancel"
                         onClick={() => setNameEditing(false)}
                         disabled={nameSaving}
-                        aria-label="Cancel"
+                        aria-label={t("common.cancel")}
                       >
                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                           <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -444,13 +445,13 @@ export default function AccountPage() {
                 className="account-row is-editable"
                 onClick={() => {
                   if (googleLinked) {
-                    toast("Unlink Google to change your email", "notice");
+                    toast(t("errors.googleLinkedToast"), "notice");
                   } else {
                     openEmailDialog();
                   }
                 }}
               >
-                <dt>Email</dt>
+                <dt>{t("account.email.label")}</dt>
                 <dd className="account-row-value">
                   <span
                     className={
@@ -463,7 +464,7 @@ export default function AccountPage() {
                       animateInitial={false}
                       as="span"
                     >
-                      {emailLinkSent ? "Link sent" : user?.email || "—"}
+                      {emailLinkSent ? t("account.email.updated") : user?.email || "—"}
                     </WipeCopy>
                   </span>
                   <span className="account-row-edit-btn" aria-hidden="true">
@@ -477,7 +478,7 @@ export default function AccountPage() {
                 className="account-row account-row-action is-editable"
                 onClick={openPasswordDialog}
               >
-                <dt>Password</dt>
+                <dt>{t("account.password.label")}</dt>
                 <dd className="account-row-value">
                   <span
                     className={
@@ -495,10 +496,10 @@ export default function AccountPage() {
                       as="span"
                     >
                       {passwordUpdated
-                        ? "Updated"
+                        ? t("common.updated")
                         : hasPassword
                           ? "●●●●●●●●"
-                          : "Not set"}
+                          : t("common.notSet")}
                     </WipeCopy>
                   </span>
                   <span className="account-row-edit-btn" aria-hidden="true">
@@ -510,16 +511,16 @@ export default function AccountPage() {
               </div>
               {!hasPassword && googleLinked ? (
                 <p className="account-hint account-hint-bottom">
-                  You signed in with Google. Set a password to sign in with email or unlink.
+                  {t("account.password.googleHint")}
                 </p>
               ) : null}
             </dl>
           </section>
 
           <section className="account-panel">
-            <h2 className="account-card-title">Units</h2>
+            <h2 className="account-card-title">{t("account.units.title")}</h2>
             <p className="account-hint account-hint-tight">
-              Distance and elevation across the map, My Routes, and route pages.
+              {t("account.units.hint")}
             </p>
             <div className="account-units">
               <SegmentedControl
@@ -531,7 +532,7 @@ export default function AccountPage() {
           </section>
 
           <section className="account-panel">
-            <h2 className="account-card-title">Connections</h2>
+            <h2 className="account-card-title">{t("account.connections.title")}</h2>
             <div className="account-connection">
               <div className="account-connection-main">
                 <span className="account-connection-brand" aria-hidden="true">
@@ -543,7 +544,7 @@ export default function AccountPage() {
                   </svg>
                 </span>
                 <div>
-                  <div className="account-connection-name">Google</div>
+                  <div className="account-connection-name">{t("account.connections.google")}</div>
                   <div className="account-connection-meta">
                     <WipeCopy
                       morphKey={googleLinked ? `connected-${googleConnectTick}` : "prompt"}
@@ -551,8 +552,8 @@ export default function AccountPage() {
                       as="span"
                     >
                       {googleLinked
-                        ? "Connected"
-                        : "Sign in with your Google account"}
+                        ? t("account.connections.connected")
+                        : t("account.connections.notConnected")}
                     </WipeCopy>
                   </div>
                 </div>
@@ -565,11 +566,11 @@ export default function AccountPage() {
                   disabled={busy || !hasPassword}
                   title={
                     hasPassword
-                      ? "Remove Google from this account"
-                      : "Set a password before unlinking Google"
+                      ? t("account.connections.disconnectTitle")
+                       : t("account.connections.needPasswordTitle")
                   }
                 >
-                  Disconnect
+                  {t("account.connections.disconnect")}
                 </button>
               ) : user?.google_oauth_enabled ? (
                 <button
@@ -579,14 +580,14 @@ export default function AccountPage() {
                   disabled={!hasPassword}
                   title={
                     hasPassword
-                      ? "Connect your Google account"
-                      : "Set a password before connecting Google"
+                      ? t("account.connections.connectTitle")
+                       : t("account.connections.needPasswordTitle")
                   }
                 >
-                  Connect with Google
+                  {t("account.connections.connect")}
                 </button>
               ) : (
-                <span className="account-unlinked">Unavailable</span>
+                <span className="account-unlinked">{t("common.unavailable")}</span>
               )}
             </div>
           </section>
@@ -595,10 +596,10 @@ export default function AccountPage() {
 
       <ConfirmDialog
         open={confirmSignOut}
-        title="Sign out?"
-        body="You'll need to sign in again to plan routes and chat with Sonae."
-        confirmLabel="Sign out"
-        busyLabel="Signing out…"
+        title={t("account.signOutConfirm.title")}
+        body={t("account.signOutConfirm.body")}
+        confirmLabel={t("account.signOutConfirm.label")}
+        busyLabel={t("account.signOutConfirm.busy")}
         busy={busy}
         onCancel={() => {
           if (!busy) setConfirmSignOut(false);
@@ -608,24 +609,24 @@ export default function AccountPage() {
 
       <PasswordConfirmDialog
         open={disconnectOpen}
-        title="Disconnect Google?"
-        body="Enter your password to confirm. You'll still sign in with your email and password, and can reconnect Google anytime."
-        confirmLabel="Disconnect"
-        busyLabel="Disconnecting…"
-        failedMessage="Couldn't unlink Google. Please try again."
-        passwordRequiredMessage="Set a password before unlinking Google."
+        title={t("account.connections.disconnectTitle")}
+        body={t("account.connections.disconnectBody")}
+        confirmLabel={t("account.connections.disconnect")}
+        busyLabel={t("account.connections.disconnecting")}
+        failedMessage={t("errors.unlinkGoogleFailed")}
+        passwordRequiredMessage={t("account.connections.needPasswordTitle")}
         onClose={() => setDisconnectOpen(false)}
         onConfirm={onDisconnectConfirm}
       />
 
       <PasswordConfirmDialog
         open={linkOpen}
-        title="Connect Google"
-        body="Enter your password to confirm, then finish in the Google window that opens."
-        confirmLabel="Continue"
-        busyLabel="Opening…"
-        failedMessage="Couldn't start Google linking. Please try again."
-        passwordRequiredMessage="Set a password before linking Google."
+        title={t("account.connections.connectTitle")}
+        body={t("account.connections.connectBody")}
+        confirmLabel={t("common.continue")}
+        busyLabel={t("brand.opening")}
+        failedMessage={t("errors.linkGoogleFailed")}
+        passwordRequiredMessage={t("account.connections.needPasswordTitle")}
         onClose={() => setLinkOpen(false)}
         onConfirm={onLinkConfirm}
       />
@@ -648,10 +649,10 @@ export default function AccountPage() {
       {avatarDialogOpen ? (
         <ConfirmDialog
           open
-          title="Profile picture"
-          body="Upload a new picture from your device."
-          confirmLabel="Upload"
-          busyLabel="Uploading…"
+          title={t("account.picture.title")}
+          body={t("account.picture.uploadHint")}
+          confirmLabel={t("account.picture.upload")}
+          busyLabel={t("account.picture.uploading")}
           busy={avatarBusy}
           onCancel={() => setAvatarDialogOpen(false)}
           onConfirm={() => {
@@ -663,10 +664,10 @@ export default function AccountPage() {
 
       <ConfirmDialog
         open={avatarDeleteOpen}
-        title="Remove picture?"
-        body="Your profile picture will revert to your initial letter."
-        confirmLabel="Remove"
-        busyLabel="Removing…"
+        title={t("account.picture.removeTitle")}
+        body={t("account.picture.removeBody")}
+        confirmLabel={t("common.remove")}
+        busyLabel={t("account.picture.removing")}
         busy={avatarBusy}
         onCancel={() => setAvatarDeleteOpen(false)}
         onConfirm={onAvatarDelete}

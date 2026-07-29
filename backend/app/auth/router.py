@@ -30,6 +30,7 @@ from app.auth.deps import get_current_user
 from app.config import get_settings
 from app.db.models import Profile, User
 from app.db.session import get_db
+from app.i18n import email_strings
 
 settings = get_settings()
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -51,6 +52,7 @@ class UserOut(BaseModel):
     email: str
     display_name: str | None = None
     units_pref: Literal["metric", "imperial"] = "metric"
+    language_pref: Literal["en", "zh", "fr", "es", "ru"] = "en"
     avatar_color: str | None = None
     has_avatar: bool = False
     google_linked: bool = False
@@ -74,6 +76,9 @@ class UserOut(BaseModel):
         units = user.profile.units_pref if user.profile else "metric"
         if units not in ("metric", "imperial"):
             units = "metric"
+        lang = user.profile.language_pref if user.profile else "en"
+        if lang not in ("en", "zh", "fr", "es", "ru"):
+            lang = "en"
         return cls(
             id=str(user.id),
             email=user.email,
@@ -81,6 +86,7 @@ class UserOut(BaseModel):
             avatar_color=color,
             has_avatar=has_av,
             units_pref=units,  # type: ignore[arg-type]
+            language_pref=lang,  # type: ignore[arg-type]
             google_linked=google_linked,
             has_password=has_password,
             google_oauth_enabled=(
@@ -100,6 +106,12 @@ class UnitsRequest(BaseModel):
     """Persist distance/elevation display units on the user profile."""
 
     units_pref: Literal["metric", "imperial"]
+
+
+class LanguageRequest(BaseModel):
+    """Persist display language on the user profile."""
+
+    language_pref: Literal["en", "zh", "fr", "es", "ru"]
 
 
 class UpdateProfileRequest(BaseModel):
@@ -332,6 +344,21 @@ async def update_units(
     return await _user_out(db, user)
 
 
+@router.patch("/language", response_model=UserOut)
+async def update_language(
+    payload: LanguageRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    if user.profile is None:
+        user.profile = Profile(display_name=service.generate_display_name())
+        db.add(user.profile)
+    user.profile.language_pref = payload.language_pref
+    await db.commit()
+    await db.refresh(user)
+    return await _user_out(db, user)
+
+
 @router.patch("/profile", response_model=UserOut)
 async def update_profile(
     payload: UpdateProfileRequest,
@@ -413,19 +440,20 @@ async def start_email_change(
     if new_email == user.email.lower():
         raise HTTPException(status_code=400, detail="unchanged")
 
+    lang = getattr(request.state, "language", "en")
     token = _sign_email_change(str(user.id), new_email)
     verify_url = f"{_app_url(request)}/verify-email?token={token}"
     sent = await mailer.send_mail(
         to=new_email,
-        subject="Confirm your new Sonae email",
-        html=_email_change_html(verify_url, new_email),
-        text=_email_change_text(verify_url, new_email),
+        subject=email_strings(lang)["subject"],
+        html=_email_change_html(verify_url, new_email, lang=lang),
+        text=_email_change_text(verify_url, new_email, lang=lang),
     )
     await mailer.send_mail(
         to=user.email,
-        subject="A Sonae email change was requested",
-        html=_email_change_notice_html(new_email),
-        text=_email_change_notice_text(new_email),
+        subject=email_strings(lang)["notice_subject"],
+        html=_email_change_notice_html(new_email, lang=lang),
+        text=_email_change_notice_text(new_email, lang=lang),
     )
     return EmailChangeResponse(status="verification_sent", email=new_email, email_sent=sent)
 
@@ -450,21 +478,22 @@ async def change_email(
             detail=exc.code,
         ) from exc
 
+    lang = getattr(request.state, "language", "en")
     token = _sign_email_change(str(user.id), new_email)
     verify_url = f"{_app_url(request)}/verify-email?token={token}"
     sent = await mailer.send_mail(
         to=new_email,
-        subject="Confirm your new Sonae email",
-        html=_email_change_html(verify_url, new_email),
-        text=_email_change_text(verify_url, new_email),
+        subject=email_strings(lang)["subject"],
+        html=_email_change_html(verify_url, new_email, lang=lang),
+        text=_email_change_text(verify_url, new_email, lang=lang),
     )
     # Best-effort heads-up to the current address (security hygiene). Never let
     # its failure affect the response.
     await mailer.send_mail(
         to=user.email,
-        subject="A Sonae email change was requested",
-        html=_email_change_notice_html(new_email),
-        text=_email_change_notice_text(new_email),
+        subject=email_strings(lang)["notice_subject"],
+        html=_email_change_notice_html(new_email, lang=lang),
+        text=_email_change_notice_text(new_email, lang=lang),
     )
     return EmailChangeResponse(status="verification_sent", email=new_email, email_sent=sent)
 
@@ -732,55 +761,44 @@ def _verify_email_change(ticket: str) -> tuple[str, str] | None:
         return None
 
 
-def _email_change_text(verify_url: str, new_email: str) -> str:
-    return (
-        f"Confirm your new Sonae email\n\n"
-        f"You asked to change your Sonae sign-in email to {new_email}.\n"
-        f"Open this link to confirm (valid for "
-        f"{settings.email_change_ttl_minutes // 60} hours):\n\n{verify_url}\n\n"
-        f"If you didn't request this, you can ignore this email -- nothing changes "
-        f"until the link is used."
-    )
+def _email_change_text(verify_url: str, new_email: str, *, lang: str = "en") -> str:
+    t = email_strings(lang)
+    return t["text"].format(url=verify_url, new_email=new_email)
 
 
-def _email_change_html(verify_url: str, new_email: str) -> str:
+def _email_change_html(verify_url: str, new_email: str, *, lang: str = "en") -> str:
+    t = email_strings(lang)
     hours = settings.email_change_ttl_minutes // 60
     return f"""\
 <div style="font-family:Inter,Arial,sans-serif;color:#181d26;line-height:1.5">
-  <h2 style="font-weight:500;margin:0 0 12px">Confirm your new email</h2>
+  <h2 style="font-weight:500;margin:0 0 12px">{t['html_intro']}</h2>
   <p style="margin:0 0 16px;color:#333840">
-    You asked to change your Sonae sign-in email to
-    <strong>{new_email}</strong>. Confirm to finish the change.
+    {t['html_intro'].format(new_email=new_email)}
   </p>
   <p style="margin:0 0 20px">
     <a href="{verify_url}"
        style="display:inline-block;background:#181d26;color:#fff;text-decoration:none;
-              padding:10px 18px;border-radius:12px;font-size:14px">Confirm email</a>
+              padding:10px 18px;border-radius:12px;font-size:14px">{t['html_button']}</a>
   </p>
   <p style="margin:0 0 8px;color:#6b7280;font-size:13px">
-    This link is valid for {hours} hours. If you didn't request this, ignore this
-    email &mdash; nothing changes until the link is used.
+    {t['html_validity'].format(hours=hours)}
   </p>
   <p style="margin:0;color:#9297a0;font-size:12px;word-break:break-all">{verify_url}</p>
 </div>"""
 
 
-def _email_change_notice_text(new_email: str) -> str:
-    return (
-        "A change of your Sonae sign-in email was just requested "
-        f"(to {new_email}). If this was you, follow the link we sent to the new "
-        "address. If not, your account is unchanged -- consider changing your "
-        "password."
-    )
+def _email_change_notice_text(new_email: str, *, lang: str = "en") -> str:
+    t = email_strings(lang)
+    return t["notice_text"].format(new_email=new_email)
 
 
-def _email_change_notice_html(new_email: str) -> str:
+def _email_change_notice_html(new_email: str, *, lang: str = "en") -> str:
+    t = email_strings(lang)
     return f"""\
 <div style="font-family:Inter,Arial,sans-serif;color:#181d26;line-height:1.5">
-  <h2 style="font-weight:500;margin:0 0 12px">Email change requested</h2>
+  <h2 style="font-weight:500;margin:0 0 12px">{t['notice_html_title']}</h2>
   <p style="margin:0 0 16px;color:#333840">
-    A change of your Sonae sign-in email to <strong>{new_email}</strong> was just
-    requested. If this was you, follow the link we sent to the new address.
+    {t['notice_text'].format(new_email=new_email)}
   </p>
   <p style="margin:0;color:#6b7280;font-size:13px">
     If this wasn't you, your account is unchanged &mdash; we recommend changing

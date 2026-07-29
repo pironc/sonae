@@ -1,0 +1,576 @@
+{
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "close": "Cerrar",
+    "done": "Hecho",
+    "back": "Volver",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "add": "Añadir",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "share": "Compartir",
+    "print": "Imprimir",
+    "exportGpx": "Exportar GPX",
+    "duplicate": "Duplicar",
+    "loading": "Cargando…",
+    "retry": "Reintentar",
+    "search": "Buscar",
+    "expand": "Expandir",
+    "collapse": "Contraer",
+    "dismiss": "Cerrar",
+    "confirm": "Confirmar",
+    "working": "Procesando…",
+    "updated": "Actualizado",
+    "notSet": "No establecido",
+    "unavailable": "No disponible",
+    "optional": "Opcional",
+    "continue": "Continuar"
+  },
+  "brand": {
+    "name": "Sonae",
+    "tagline": "Planifica mejor. Camina más seguro.",
+    "openApp": "Abrir Sonae",
+    "launchApp": "Iniciar app",
+    "startPlanning": "Comenzar a planificar",
+    "opening": "Abriendo…"
+  },
+  "nav": {
+    "map": "Mapa",
+    "routes": "Rutas",
+    "profile": "Perfil",
+    "admin": "Admin",
+    "primary": "Principal"
+  },
+  "hero": {
+    "title": "Conoce el clima que hay realmente allá arriba.",
+    "lede": "Sonae mapea tu ruta y cronologia con microclimas ajustados a la altitud y un analisis de riesgos con IA. Para que entiendas las condiciones antes de salir, no despues.",
+    "ctaBand": {
+      "title": "Planifica mejor. Camina más seguro.",
+      "body": "Traza tu ruta, lee la montaña y sal sabiendo lo que te espera allá arriba."
+    }
+  },
+  "plan": {
+    "title": "Ajusta cualquier línea a senderos reales",
+    "body1": "Coloca puntos de inicio, via y fin en cualquier lugar de la Tierra. Sonae los enruta por caminos reales, segun tus preferencias de superficie y elevacion, orientado a senderismo y caminos por defecto.",
+    "body2": "Dibuja a mano alzada o deja que el enrutador automático elija la mejor línea. Ajusta la distancia, el tipo de superficie y la tolerancia de ascenso hasta que la ruta coincida con tu ritmo."
+  },
+  "snapshots": {
+    "title": "Todo lo que necesitas, de un vistazo",
+    "body": "Los datos clave que importan en cada ruta, uno al lado del otro."
+  },
+  "widgets": {
+    "weather": {
+      "title": "Clima",
+      "hoverText": "Sol y nubes con una ligera brisa del noroeste. Sin lluvia prevista. Visibilidad despejada por encima de 2000 m."
+    },
+    "elevation": {
+      "title": "Elevación",
+      "hoverText": "Una subida constante a lo largo de 12,4 km. La pendiente más pronunciada alcanza el 22 % en la aproximación al collado."
+    },
+    "gear": {
+      "title": "Equipo",
+      "status": {
+        "suitable": "Adecuado",
+        "limited": "Limitado",
+        "notSuitable": "No adecuado",
+        "incomplete": "Incompleto"
+      },
+      "hoverText": {
+        "suitable": "Tu chaqueta de plumón Forclaz 900 y tus botas Salomon Quest están hechas para esto. Preparadas para nieve y frío hasta −5 °C.",
+        "limited": "Tu chaqueta MH500 corta el viento pero no tiene aislamiento. El collado puede bajar a 2 °C. Lleva una capa intermedia cálida.",
+        "notSuitable": "El forro polar MH100 es demasiado ligero para esta ruta. Clasificado para 3 °C sin protección contra el viento, pero el paso puede bajar de −2 °C.",
+        "incomplete": "Necesitamos más datos de equipo para evaluar esta ruta. Añade una chaqueta aislante y un saco de dormir para una evaluación completa."
+      }
+    },
+    "refuges": {
+      "title": "Refugios",
+      "hoverText": "Refuge des Conscrits en el km 18 y Refuge de la Balme en el km 32. Ambos abiertos durante la temporada. Reserva con antelación, los fines de semana se llenan rápido."
+    },
+    "daylight": {
+      "title": "Luz diurna",
+      "hoverText": "14h33m de luz diurna\nCrepúsculo civil hasta las 21:20"
+    },
+    "moonPhase": {
+      "title": "Fase lunar",
+      "hoverText": "La brillante luz de la luna prolonga el senderismo seguro tras el atardecer\nIdeal para salidas alpinas antes del amanecer\nSalida de la luna 16:22, puesta 04:08"
+    },
+    "data": {
+      "windSpeed": "12 km/h",
+      "moonPhaseName": "Gibosa creciente",
+      "moonPercent": "94 %",
+      "refugeCount": "2 refugios",
+      "refugeSeason": "jun–sept abierto",
+      "daylightTime": "06:12 – 20:45",
+      "elevationUp": "803 m",
+      "elevationDown": "734 m",
+      "weatherTemp": "2º – 18ºC"
+    }
+  },
+  "chat": {
+    "title": "Charlar con un guía de montaña",
+    "subtitle": "Sonae lee datos reales de previsión y terreno, para darte una respuesta informada, no genérica.",
+    "assistant": "Sonae",
+    "placeholder": {
+      "ask": "Pregunta sobre rutas, clima, equipo o planificación de viajes.",
+      "compose": "Pregunta sobre tu viaje…",
+      "followUp": "Haz una pregunta de seguimiento…"
+    },
+    "thinking": {
+      "thinking": "Pensando",
+      "reading": "Leyendo la ruta",
+      "checking": "Revisando el pronóstico",
+      "weighing": "Evaluando los riesgos",
+      "checkingShort": "Revisando",
+      "readingShort": "Leyendo",
+      "finding": "Buscando una ruta…"
+    },
+    "error": {
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
+    "questions": [
+      "Como estara el clima este fin de semana en el Puigmal?",
+      "Que equipo necesito para una ascension invernal al Mont Blanc?",
+      "Planifica una travesia de 3 dias por los Pirineos.",
+      "Es seguro hacer el GR20 en octubre?",
+      "Busca una caminata moderada de un dia cerca de Chamonix.",
+      "Cuales son las condiciones en el Matterhorn ahora mismo?",
+      "Hay riesgo de tormenta manana en la ruta del Eiger?"
+    ]
+  },
+  "errors": {
+    "invalidCredentials": "Correo o contraseña no válidos.",
+    "accountExists": "La cuenta ya existe.",
+    "invalidEmail": "Introduce una dirección de correo válida.",
+    "passwordRequired": "Introduce tu contraseña.",
+    "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+    "passwordsDontMatch": "Las contraseñas no coinciden.",
+    "signInFailed": "Error al iniciar sesión. Inténtalo de nuevo.",
+    "createAccountFailed": "Error al crear la cuenta. Inténtalo de nuevo.",
+    "currentPasswordIncorrect": "Contraseña actual incorrecta.",
+    "emailTaken": "Ese correo ya está en uso.",
+    "emailUnchanged": "Ese ya es tu correo.",
+    "tooManyNameChanges": "Demasiado rapido. Intentalo de nuevo en un momento.",
+    "tooManyEmailChanges": "Demasiadas solicitudes de cambio de correo.",
+    "googleLinked": "Desvincula Google antes de cambiar tu correo.",
+    "avatarTooLarge": "Imagen demasiado grande, maximo 2 MB.",
+    "uploadFailed": "No se pudo subir la imagen. Inténtalo de nuevo.",
+    "removePictureFailed": "No se pudo eliminar la imagen. Inténtalo de nuevo.",
+    "linkGoogleFailed": "No se pudo vincular Google. Inténtalo de nuevo.",
+    "nameUpdateFailed": "No se pudo actualizar el nombre. Inténtalo de nuevo.",
+    "passwordUpdateFailed": "No se pudo actualizar la contraseña. Inténtalo de nuevo.",
+    "confirmFailed": "No se pudo confirmar. Inténtalo de nuevo.",
+    "passwordBeforeGoogle": "Establece una contraseña antes de continuar.",
+    "dateTooFar": "Tu fecha de inicio está fuera de la ventana de previsión de 16 días. Elige una fecha más cercana e inténtalo de nuevo.",
+    "rateLimited": "Sonae está recibiendo demasiadas solicitudes. Espera unos segundos y vuelve a intentarlo.",
+    "weatherFailed": "Sonae no pudo obtener el clima para tu ruta. Espera un momento y vuelve a intentarlo.",
+    "chatError": "Sonae no pudo responder en este momento. Verifica tu conexión e inténtalo de nuevo.",
+    "saveFailed": "No se pudo guardar esta ruta. Inténtalo de nuevo.",
+    "loadFailed": "No se pudo cargar esa ruta. Inténtalo de nuevo.",
+    "noWaypoints": "Esa ruta guardada no tiene puntos de referencia.",
+    "routesLoadFailed": "No se pudieron cargar tus rutas.",
+    "searchFailed": "No se pudo buscar. Inténtalo de nuevo.",
+    "noPlaces": "No se encontraron lugares.",
+    "routeNotFound": "Ruta no disponible.",
+    "routeNotFoundDescription": "Esta ruta es privada o ya no existe.",
+    "somethingWentWrong": "Algo salió mal",
+    "reload": "Recargar",
+    "adminLoadFailed": "No se pudieron cargar las estadísticas de administración.",
+    "wipeFailed": "No se pudo borrar la base de datos. Inténtalo de nuevo.",
+    "routingFailed": "No se pudieron conectar esos puntos en la red de senderos. Intenta mover un pin o elegir lugares mas cercanos.",
+    "unlinkGoogleFailed": "No se pudo desvincular Google. Intentalo de nuevo.",
+    "googleLinkedToast": "Desvincula Google para cambiar tu email."
+  },
+  "auth": {
+    "login": {
+      "title": "Bienvenido de nuevo",
+      "subtitle": "Inicia sesión en tu cuenta.",
+      "submit": "Iniciar sesión",
+      "busy": "Iniciando sesión…",
+      "footer": "¿Nuevo en Sonae?",
+      "footerLink": "Crear una cuenta"
+    },
+    "register": {
+      "title": "Crea tu cuenta",
+      "subtitle": "Guarda rutas, actividades y planes de viaje.",
+      "submit": "Crear cuenta",
+      "busy": "Creando cuenta…",
+      "footer": "¿Ya tienes una cuenta?",
+      "footerLink": "Iniciar sesión"
+    },
+    "fields": {
+      "email": "Correo electrónico",
+      "emailPlaceholder": "ejemplo@correo.com",
+      "password": "Contraseña",
+      "passwordPlaceholder": "Mín. 8 caracteres",
+      "confirmPassword": "Confirmar contraseña",
+      "confirmPlaceholder": "Vuelve a introducirla",
+      "currentPassword": "Contraseña actual",
+      "newPassword": "Nueva contraseña",
+      "name": "Nombre",
+      "required": "*"
+    },
+    "google": {
+      "label": "Continuar con Google",
+      "divider": "o"
+    },
+    "verifyEmail": {
+      "confirming": "Confirmando tu correo…",
+      "holdOn": "Espera un momento.",
+      "confirmed": "Correo confirmado",
+      "confirmedText": "Tu correo de inicio de sesión ahora es",
+      "useIt": "Úsalo la próxima vez que inicies sesión.",
+      "goToAccount": "Ir a la cuenta",
+      "failed": "No se pudo confirmar el correo",
+      "backToAccount": "Volver a la cuenta",
+      "tokenMissing": "Este enlace no tiene el token de confirmación."
+    },
+    "oauth": {
+      "finishing": "Finalizando…",
+      "closeWindow": "Puedes cerrar esta ventana."
+    }
+  },
+  "account": {
+    "title": "Cuenta",
+    "signOut": "Cerrar sesión",
+    "signOutConfirm": {
+      "title": "¿Cerrar sesión?",
+      "body": "Necesitarás iniciar sesión de nuevo para planificar rutas y chatear con Sonae.",
+      "label": "Cerrar sesión",
+      "busy": "Cerrando sesión…"
+    },
+    "name": {
+      "label": "Nombre",
+      "save": "Guardar nombre",
+      "updated": "Nombre actualizado"
+    },
+    "email": {
+      "label": "Correo electrónico",
+      "change": "Cambiar correo",
+      "hint": "Usaras la nueva direccion para iniciar sesion. Tu email actual es",
+      "newEmail": "Nuevo correo",
+      "update": "Actualizar correo",
+      "saving": "Guardando…",
+      "sentFailed": "No se pudo enviar el correo de confirmación. Inténtalo de nuevo.",
+      "updated": "Enlace enviado"
+    },
+    "password": {
+      "label": "Contraseña",
+      "change": "Cambiar contraseña",
+      "set": "Establecer contraseña",
+      "hint": "Añade una contraseña para iniciar sesión con correo, o para desvincular Google más tarde.",
+      "update": "Actualizar contraseña",
+      "saving": "Guardando…",
+      "googleHint": "Iniciaste sesión con Google. Establece una contraseña para iniciar sesión con email o desvincular."
+    },
+    "units": {
+      "title": "Unidades",
+      "hint": "Distancia y elevación en el mapa, Mis rutas y páginas de ruta.",
+      "metric": "Métrico",
+      "imperial": "Imperial"
+    },
+    "language": {
+      "title": "Idioma"
+    },
+    "connections": {
+      "title": "Conexiones",
+      "google": "Google",
+      "connected": "Conectado",
+      "notConnected": "Inicia sesión con tu cuenta de Google",
+      "disconnect": "Desvincular",
+      "connect": "Vincular Google",
+      "disconnectTitle": "Quitar Google de esta cuenta",
+      "connectTitle": "Vincular tu cuenta de Google",
+      "needPasswordTitle": "Establece una contraseña antes de desvincular Google",
+      "googleTaken": "Esta cuenta de Google ya está vinculada a otro usuario.",
+      "disconnecting": "Desvinculando…",
+      "disconnectBody": "Introduce tu contrasena para confirmar. Aun podras iniciar sesion con tu email y contrasena, y puedes volver a vincular Google cuando quieras.",
+      "connectBody": "Introduce tu contrasena para confirmar, luego termina en la ventana de Google que se abre."
+    },
+    "picture": {
+      "title": "Foto de perfil",
+      "uploadHint": "Sube una nueva foto desde tu dispositivo.",
+      "upload": "Subir",
+      "uploading": "Subiendo…",
+      "removeTitle": "¿Eliminar foto?",
+      "removeBody": "Tu foto de perfil volverá a ser tu inicial.",
+      "removing": "Eliminando…"
+    }
+  },
+  "map": {
+    "createRoute": "Crear ruta",
+    "myRoutes": "Mis rutas",
+    "reverseRoute": "Invertir ruta",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "clearRoute": "Limpiar ruta",
+    "saveHint": "Guarda esta ruta para volver a ella más tarde",
+    "saveDisabledHint": "Modifica la ruta para poder guardarla",
+    "whereAmI": "Dónde estoy",
+    "findMe": "Encontrar mi ubicación",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "resetNorth": "Restablecer norte",
+    "view2d": "Vista 2D",
+    "view3d": "Vista 3D",
+    "switch2d": "Cambiar a vista 2D",
+    "switch3d": "Cambiar a vista 3D",
+    "buildRoute": "Construir tu ruta",
+    "modifyRoute": "Modificar tu ruta",
+    "closeRoute": "Cerrar herramientas de ruta",
+    "loadingRoute": "Cargando ruta",
+    "loadingMap": "Cargando mapa",
+    "searchHint": "Haz clic en el mapa o introduce un punto de inicio",
+    "searchHintAlt": "Buscar un lugar…",
+    "searchPlaceholder": "Buscar un lugar",
+    "waypoints": "Puntos de ruta",
+    "waypoint": "Punto de ruta",
+    "start": "Inicio",
+    "end": "Fin",
+    "noWaypoints": "Sin puntos de ruta aún",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "deleteStart": "Eliminar inicio",
+    "deleteEnd": "Eliminar fin",
+    "preferences": "Preferencias",
+    "askSonae": "Preguntar a Sonae",
+    "tripDates": "Fechas del viaje",
+    "selectDays": "Selecciona los días de tu viaje",
+    "distance": "Distancia",
+    "elevationGain": "Ascenso",
+    "elevationLoss": "Descenso",
+    "estMovingTime": "Tiempo estimado en movimiento",
+    "showTerrain": "Mostrar terreno",
+    "terrainAria": "Perfil de elevación de la ruta. Arrastra para seleccionar un segmento.",
+    "trail": "Sendero",
+    "road": "Carretera",
+    "noHazards": "No se detectaron peligros.",
+    "discardTitle": "¿Descartar cambios?",
+    "discardBody": "Tienes ediciones no guardadas en esta ruta. ¿Salir y perderlas?",
+    "discardLabel": "Descartar",
+    "keepEditing": "Seguir editando",
+    "openChatAria": "Abrir chat de Sonae",
+    "minimize": "Minimizar",
+    "minimizeChat": "Minimizar chat",
+    "suggestedCamps": "Campamentos sugeridos",
+    "startFrom": "Inicio desde",
+    "closeCalendar": "Cerrar calendario",
+    "openCalendar": "Abrir calendario",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "productPreview": "Vista previa del producto",
+    "upperRidge": "Cresta superior",
+    "surfacePreferences": {
+      "any": "Cualquier superficie",
+      "preferDirt": "Preferir tierra",
+      "preferPaved": "Preferir pavimento"
+    },
+    "elevationPreferences": {
+      "any": "Cualquier elevación",
+      "more": "Más elevación",
+      "less": "Menos elevación"
+    },
+    "searchHintCreate": "Haz clic en el mapa o introduce un punto de inicio",
+    "searchHintPlace": "Buscar un lugar…",
+    "emptyHint": "Coloca un punto de inicio en el mapa, luego sigue haciendo clic para anadir mas puntos.",
+    "noElevation": "Sin perfil de elevacion para esta ruta."
+  },
+  "routes": {
+    "title": "Mis rutas",
+    "refresh": "Actualizar rutas",
+    "create": "Crear ruta",
+    "search": "Buscar por palabras clave",
+    "searchAria": "Buscar rutas",
+    "noMatches": "Ninguna ruta coincide con la búsqueda.",
+    "noRoutes": "No hay rutas guardadas",
+    "loading": "Cargando rutas",
+    "viewRoute": "Ver ruta",
+    "routeOptions": "Opciones de ruta",
+    "untitled": "Ruta sin título",
+    "public": "Pública",
+    "shared": "Compartida",
+    "private": "Privada",
+    "hiker": "Senderista",
+    "createdBy": "Creada por",
+    "favourites": {
+      "add": "Añadir a favoritos",
+      "remove": "Quitar de favoritos"
+    },
+    "moreActions": "Más acciones",
+    "openInEditor": "Abrir en el editor",
+    "backToRoutes": "Volver a Mis rutas",
+    "deleteConfirm": {
+      "title": "¿Eliminar ruta?",
+      "label": "Eliminar",
+      "deleting": "Eliminando…",
+      "body": "¿Eliminar \"{{name}}\"? Esta acción no se puede deshacer."
+    },
+    "share": {
+      "title": "Compartir ruta",
+      "whoCanSee": "Quién puede verla",
+      "addSomeone": "Añadir a alguien por correo",
+      "noOneAdded": "Nadie añadido aún.",
+      "done": "Hecho",
+      "shareLink": "Enlace para compartir",
+      "removeEmail": "Quitar {{email}}",
+      "visibility": {
+        "private": {
+          "label": "Privada",
+          "caption": "Solo tú puedes ver esta ruta."
+        },
+        "shared": {
+          "label": "Compartida",
+          "caption": "Las personas con las direcciones de correo anteriores pueden verla."
+        },
+        "public": {
+          "label": "Pública",
+          "caption": "Cualquiera con el enlace puede ver esta ruta."
+        }
+      },
+      "errors": {
+        "invalidEmail": "Introduce una dirección de correo válida.",
+        "userNotFound": "No se encontró ningún usuario con ese correo.",
+        "selfShare": "No puedes compartir una ruta contigo mismo.",
+        "duplicate": "Esta persona ya tiene acceso.",
+        "addFailed": "No se pudo añadir a esta persona.",
+        "removeFailed": "No se pudo quitar a esta persona.",
+        "changeFailed": "No se pudo cambiar quien puede ver esta ruta.",
+        "copyFailed": "No se pudo copiar el enlace. Seleccionalo y copialo manualmente."
+      }
+    },
+    "save": {
+      "title": "Guardar ruta",
+      "name": "Nombre de la ruta",
+      "namePlaceholder": "Nombre",
+      "description": "Descripción",
+      "descriptionPlaceholder": "Notas opcionales",
+      "privacy": "Privacidad",
+      "everyone": "Todos",
+      "onlyYou": "Solo tú",
+      "favourite": "Favorito",
+      "favouriteCaption": "Fijar esta ruta al principio de Mis rutas.",
+      "saveRoute": "Guardar ruta",
+      "saving": "Guardando…",
+      "editRoute": "Editar ruta",
+      "enterName": "Introduce un nombre para la ruta.",
+      "failed": "No se pudo guardar esta ruta. Inténtalo de nuevo."
+    },
+    "export": {
+      "gpx": "Exportar GPX",
+      "downloadTitle": "Descargar esta ruta como archivo GPX"
+    }
+  },
+  "admin": {
+    "title": "Administración",
+    "lede": "Herramientas de desarrollo. El borrado elimina a todos los usuarios excepto el tuyo. Ten cuidado.",
+    "stats": {
+      "title": "Colecciones",
+      "users": "Usuarios",
+      "routes": "Rutas",
+      "routePermissions": "Permisos de ruta",
+      "sessions": "Sesiones",
+      "activities": "Actividades",
+      "follows": "Seguidores",
+      "photos": "Fotos",
+      "loading": "Cargando estadísticas…"
+    },
+    "wipe": {
+      "title": "Borrar base de datos",
+      "description": "Elimina todas las rutas, perfiles, sesiones y accesos compartidos. Tu cuenta de administrador se conserva.",
+      "button": "Borrar todos los datos…",
+      "confirmTitle": "¿Borrar todos los datos?",
+      "confirmBody": "Esto elimina permanentemente cada ruta y cada usuario excepto tu cuenta de administrador. No se puede deshacer.",
+      "submit": "Borrar todo",
+      "wiping": "Borrando…",
+      "result": "El último borrado eliminó {{users}} usuarios, {{routes}} rutas, {{other}} otras sesiones."
+    }
+  },
+  "aria": {
+    "closeCalendar": "Cerrar calendario",
+    "openCalendar": "Abrir calendario",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "dismiss": "Cerrar",
+    "undoShortcut": "Deshacer (⌘Z / Ctrl+Z)",
+    "redoShortcut": "Rehacer (⌘⇧Z / Ctrl+Shift+Z)",
+    "saveRoute": "Guardar",
+    "moreActions": "Más acciones",
+    "shareLink": "Enlace para compartir",
+    "loadingRoute": "Cargando ruta",
+    "loadingRoutes": "Cargando rutas",
+    "loadingMap": "Cargando mapa",
+    "productPreview": "Vista previa del producto"
+  },
+  "date": {
+    "selectDays": "Selecciona los días del viaje",
+    "closeCalendar": "Cerrar calendario",
+    "openCalendar": "Abrir calendario",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "weekdays": [
+      "D",
+      "L",
+      "M",
+      "X",
+      "J",
+      "V",
+      "S"
+    ],
+    "weekdaysShort": [
+      "Dom",
+      "Lun",
+      "Mar",
+      "Mié",
+      "Jue",
+      "Vie",
+      "Sáb"
+    ],
+    "months": [
+      "Enero",
+      "Febrero",
+      "Marzo",
+      "Abril",
+      "Mayo",
+      "Junio",
+      "Julio",
+      "Agosto",
+      "Septiembre",
+      "Octubre",
+      "Noviembre",
+      "Diciembre"
+    ],
+    "monthsShort": [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic"
+    ]
+  },
+  "units": {
+    "km": "km",
+    "mi": "mi",
+    "m": "m",
+    "ft": "pies",
+    "hrShort": "h",
+    "minShort": "min"
+  },
+  "footer": {
+    "copyright": "© {{year}} Sonae · Planifica mejor. Camina más seguro."
+  },
+  "marquee": null,
+  "heroDemo": {
+    "chatUser": "Como se sentira el clima en esta caminata?",
+    "weatherReply": "Frio en la cresta — unos −2°C el {start}, sensacion termica cerca de −8°C. Capa base + intermedia + cortaviento. Posible lluvia ligera el {end} hacia Queralbs — impermeable en la mochila."
+  }
+}

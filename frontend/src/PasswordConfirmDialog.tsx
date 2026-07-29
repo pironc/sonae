@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { AuthError } from "./api";
 import AuthField, { submitFormOnEnter } from "./AuthField";
@@ -20,7 +21,7 @@ export default function PasswordConfirmDialog({
   title,
   body,
   confirmLabel = "Confirm",
-  busyLabel = "Working…",
+  busyLabel,
   failedMessage = "Couldn't confirm. Please try again.",
   passwordRequiredMessage = "Set a password before continuing.",
   onConfirm,
@@ -41,6 +42,8 @@ export default function PasswordConfirmDialog({
   const fieldRef = useRef<HTMLInputElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const { t } = useTranslation();
+  const resolvedBusyLabel = busyLabel ?? t("common.working");
   const enter = useConfirmEnter(open);
 
   const [password, setPassword] = useState("");
@@ -78,7 +81,7 @@ export default function PasswordConfirmDialog({
     // Don't clear an already-open banner: a new error should wipe the text in
     // place instead of collapsing/expanding the bubble again.
     if (!password) {
-      showFieldError("Enter your current password.");
+      showFieldError(t("errors.passwordRequired"));
       return;
     }
 
@@ -93,7 +96,7 @@ export default function PasswordConfirmDialog({
     } catch (err) {
       const code = err instanceof AuthError ? err.code : "unknown";
       if (code === "invalid_credentials") {
-        showFieldError("Current password is incorrect.");
+        showFieldError(t("errors.currentPasswordIncorrect"));
       } else if (code === "password_required") {
         showFieldError(passwordRequiredMessage);
       } else {
@@ -111,7 +114,7 @@ export default function PasswordConfirmDialog({
       <button
         type="button"
         className={enter.backdropClassName}
-        aria-label="Dismiss"
+        aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
         }}
@@ -132,7 +135,7 @@ export default function PasswordConfirmDialog({
         <FormErrorBanner error={error} errorGen={errorGen} id={errorId} />
         <AuthField
           ref={fieldRef}
-          label="Current password"
+          label={t("auth.fields.currentPassword")}
           type="password"
           autoComplete="current-password"
           invalid={invalid}
@@ -152,12 +155,12 @@ export default function PasswordConfirmDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="submit" className="confirm-btn account-modal-save" disabled={busy}>
             {busy ? <Spinner /> : null}
-            <WipeCopy morphKey={busy ? busyLabel : confirmLabel} animateInitial={false} as="span">
-              {busy ? busyLabel : confirmLabel}
+            <WipeCopy morphKey={busy ? resolvedBusyLabel : confirmLabel} animateInitial={false} as="span">
+              {busy ? resolvedBusyLabel : confirmLabel}
             </WipeCopy>
           </button>
         </div>

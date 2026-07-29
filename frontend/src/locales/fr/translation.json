@@ -1,0 +1,576 @@
+{
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "close": "Fermer",
+    "done": "Terminé",
+    "back": "Retour",
+    "edit": "Modifier",
+    "remove": "Retirer",
+    "add": "Ajouter",
+    "copy": "Copier",
+    "copied": "Copié",
+    "share": "Partager",
+    "print": "Imprimer",
+    "exportGpx": "Exporter GPX",
+    "duplicate": "Dupliquer",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "search": "Rechercher",
+    "expand": "Développer",
+    "collapse": "Réduire",
+    "dismiss": "Fermer",
+    "confirm": "Confirmer",
+    "working": "En cours…",
+    "updated": "Mis à jour",
+    "notSet": "Non défini",
+    "unavailable": "Indisponible",
+    "optional": "Optionnel",
+    "continue": "Continuer"
+  },
+  "brand": {
+    "name": "Sonae",
+    "tagline": "Planifiez mieux. Randonnez en sécurité.",
+    "openApp": "Ouvrir Sonae",
+    "launchApp": "Lancer l'appli",
+    "startPlanning": "Commencer à planifier",
+    "opening": "Ouverture…"
+  },
+  "nav": {
+    "map": "Carte",
+    "routes": "Itinéraires",
+    "profile": "Profil",
+    "admin": "Admin",
+    "primary": "Principal"
+  },
+  "hero": {
+    "title": "Connaissez la météo qui est vraiment là-haut.",
+    "lede": "Sonae cartographie votre itineraire et votre chronologie avec des microclimats ajustes a l'altitude et une analyse des risques par IA. Pour comprendre les conditions avant de partir, pas apres.",
+    "ctaBand": {
+      "title": "Planifiez mieux. Randonnez en sécurité.",
+      "body": "Tracez votre itinéraire, lisez la montagne et partez en sachant ce qui vous attend là-haut."
+    }
+  },
+  "plan": {
+    "title": "Alignez n'importe quel tracé sur de vrais sentiers",
+    "body1": "Placez des points de depart, de passage et d'arrivee n'importe ou sur Terre. Sonae les achemine le long de vrais sentiers, selon vos preferences de surface et d'elevation, orientation pietonne et sentiers par defaut.",
+    "body2": "Dessinez à main levée ou laissez le routeur automatique choisir le meilleur tracé. Ajustez la distance, le type de surface et la tolérance de dénivelé jusqu'à ce que l'itinéraire corresponde à votre rythme."
+  },
+  "snapshots": {
+    "title": "Tout ce dont vous avez besoin, en un coup d'œil",
+    "body": "Les données clés qui comptent sur chaque itinéraire, côte à côte."
+  },
+  "widgets": {
+    "weather": {
+      "title": "Météo",
+      "hoverText": "Soleil et nuages avec une légère brise du nord-ouest. Aucune pluie prévue. Visibilité dégagée au-dessus de 2000 m."
+    },
+    "elevation": {
+      "title": "Dénivelé",
+      "hoverText": "Une montée régulière sur 12,4 km. La pente la plus raide atteint 22 % à l'approche du col."
+    },
+    "gear": {
+      "title": "Équipement",
+      "status": {
+        "suitable": "Adapté",
+        "limited": "Limité",
+        "notSuitable": "Inadapté",
+        "incomplete": "Incomplet"
+      },
+      "hoverText": {
+        "suitable": "Votre doudoune Forclaz 900 et vos chaussures Salomon Quest sont conçues pour cela. Adaptées à la neige et au froid jusqu'à −5 °C.",
+        "limited": "Votre veste MH500 coupe le vent mais n'a pas d'isolation. Le col peut descendre à 2 °C. Ajoutez une couche intermédiaire chaude.",
+        "notSuitable": "La polaire MH100 est trop légère pour cet itinéraire. Prévue pour 3 °C sans protection contre le vent, mais le col peut descendre sous −2 °C.",
+        "incomplete": "Nous avons besoin de plus de données d'équipement pour évaluer cet itinéraire. Ajoutez une veste isolante et un sac de couchage pour une évaluation complète."
+      }
+    },
+    "refuges": {
+      "title": "Refuges",
+      "hoverText": "Refuge des Conscrits au km 18 et Refuge de la Balme au km 32. Tous deux ouverts pour la saison. Réservez tôt, les week-ends se remplissent vite."
+    },
+    "daylight": {
+      "title": "Lumière du jour",
+      "hoverText": "14h33 de lumière du jour\nCrépuscule civil jusqu'à 21:20"
+    },
+    "moonPhase": {
+      "title": "Phase lunaire",
+      "hoverText": "Un clair de lune brillant prolonge la randonnée sécurisée après le coucher du soleil\nIdéal pour les départs alpins avant l'aube\nLever de lune à 16:22, coucher à 04:08"
+    },
+    "data": {
+      "windSpeed": "12 km/h",
+      "moonPhaseName": "Gibbeuse croissante",
+      "moonPercent": "94 %",
+      "refugeCount": "2 refuges",
+      "refugeSeason": "ouvert juin–sept",
+      "daylightTime": "06:12 – 20:45",
+      "elevationUp": "803 m",
+      "elevationDown": "734 m",
+      "weatherTemp": "2º – 18ºC"
+    }
+  },
+  "chat": {
+    "title": "Discutez avec un guide de montagne",
+    "subtitle": "Sonae lit les vraies prévisions météo et le terrain, pour vous donner une réponse informée, pas générique.",
+    "assistant": "Sonae",
+    "placeholder": {
+      "ask": "Posez des questions sur les itinéraires, la météo, l'équipement ou la planification.",
+      "compose": "Posez une question sur votre voyage…",
+      "followUp": "Posez une question complémentaire…"
+    },
+    "thinking": {
+      "thinking": "Réflexion",
+      "reading": "Lecture de l'itinéraire",
+      "checking": "Vérification des prévisions",
+      "weighing": "Évaluation des risques",
+      "checkingShort": "Vérification",
+      "readingShort": "Lecture",
+      "finding": "Recherche d'un itinéraire…"
+    },
+    "error": {
+      "generic": "Quelque chose s'est mal passé. Réessayez.",
+      "retry": "Réessayer"
+    },
+    "questions": [
+      "Quel temps fait-il ce week-end sur le Puigmal ?",
+      "Quel equipement pour une ascension hivernale du Mont Blanc ?",
+      "Organise un trek de 3 jours dans les Pyrenees.",
+      "Est-il prudent de faire le GR20 en octobre ?",
+      "Trouve une randonnee d une journee moderee pres de Chamonix.",
+      "Quelles sont les conditions au Cervin en ce moment ?",
+      "Un risque d orage demain sur le sentier de l Eiger ?"
+    ]
+  },
+  "errors": {
+    "invalidCredentials": "Email ou mot de passe invalide.",
+    "accountExists": "Ce compte existe déjà.",
+    "invalidEmail": "Saisissez une adresse email valide.",
+    "passwordRequired": "Saisissez votre mot de passe.",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "passwordsDontMatch": "Les mots de passe ne correspondent pas.",
+    "signInFailed": "Erreur lors de la connexion. Veuillez réessayer.",
+    "createAccountFailed": "Erreur lors de la création du compte. Veuillez réessayer.",
+    "currentPasswordIncorrect": "Mot de passe actuel incorrect.",
+    "emailTaken": "Cet email est déjà utilisé.",
+    "emailUnchanged": "C'est déjà votre adresse email.",
+    "tooManyNameChanges": "Trop rapide, veuillez reessayer dans un instant.",
+    "tooManyEmailChanges": "Trop de demandes de changement d'email.",
+    "googleLinked": "Dissociez Google avant de changer votre email.",
+    "avatarTooLarge": "Image trop grande, max 2 Mo.",
+    "uploadFailed": "Impossible de télécharger l'image. Réessayez.",
+    "removePictureFailed": "Impossible de supprimer l'image. Réessayez.",
+    "linkGoogleFailed": "Impossible d'associer Google. Réessayez.",
+    "nameUpdateFailed": "Impossible de mettre à jour le nom. Réessayez.",
+    "passwordUpdateFailed": "Impossible de mettre à jour le mot de passe. Réessayez.",
+    "confirmFailed": "Impossible de confirmer. Réessayez.",
+    "passwordBeforeGoogle": "Définissez un mot de passe avant de continuer.",
+    "dateTooFar": "Votre date de départ dépasse la fenêtre de prévisions météo de 16 jours. Choisissez une date plus proche et réessayez.",
+    "rateLimited": "Sonae reçoit trop de requêtes pour le moment. Attendez quelques secondes, puis réessayez.",
+    "weatherFailed": "Sonae n'a pas pu récupérer la météo pour votre itinéraire. Attendez un instant, puis réessayez.",
+    "chatError": "Sonae n'a pas pu répondre pour le moment. Vérifiez votre connexion et réessayez.",
+    "saveFailed": "Impossible d'enregistrer cet itinéraire. Réessayez.",
+    "loadFailed": "Impossible de charger cet itinéraire. Réessayez.",
+    "noWaypoints": "Cet itinéraire sauvegardé n'a pas de points de passage.",
+    "routesLoadFailed": "Impossible de charger vos itinéraires.",
+    "searchFailed": "Recherche impossible. Réessayez.",
+    "noPlaces": "Aucun lieu trouvé.",
+    "routeNotFound": "Itinéraire indisponible.",
+    "routeNotFoundDescription": "Cet itinéraire est privé ou n'existe plus.",
+    "somethingWentWrong": "Quelque chose s'est mal passé",
+    "reload": "Recharger",
+    "adminLoadFailed": "Impossible de charger les statistiques d'administration.",
+    "wipeFailed": "Impossible d'effacer la base de données. Réessayez.",
+    "routingFailed": "Impossible de relier ces points sur le reseau de sentiers. Essayez de deplacer un point ou de choisir des endroits plus proches.",
+    "unlinkGoogleFailed": "Impossible de dissocier Google. Reessayez.",
+    "googleLinkedToast": "Dissociez Google pour changer votre email."
+  },
+  "auth": {
+    "login": {
+      "title": "Bon retour",
+      "subtitle": "Connectez-vous à votre compte.",
+      "submit": "Se connecter",
+      "busy": "Connexion…",
+      "footer": "Nouveau sur Sonae ?",
+      "footerLink": "Créer un compte"
+    },
+    "register": {
+      "title": "Créez votre compte",
+      "subtitle": "Enregistrez vos itinéraires, activités et plans de voyage.",
+      "submit": "Créer un compte",
+      "busy": "Création du compte…",
+      "footer": "Vous avez déjà un compte ?",
+      "footerLink": "Se connecter"
+    },
+    "fields": {
+      "email": "Email",
+      "emailPlaceholder": "exemple@email.com",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "Min. 8 caractères",
+      "confirmPassword": "Confirmer le mot de passe",
+      "confirmPlaceholder": "Saisissez à nouveau",
+      "currentPassword": "Mot de passe actuel",
+      "newPassword": "Nouveau mot de passe",
+      "name": "Nom",
+      "required": "*"
+    },
+    "google": {
+      "label": "Continuer avec Google",
+      "divider": "ou"
+    },
+    "verifyEmail": {
+      "confirming": "Confirmation de votre email…",
+      "holdOn": "Patientez un instant.",
+      "confirmed": "Email confirmé",
+      "confirmedText": "Votre adresse de connexion est désormais",
+      "useIt": "Utilisez-la lors de votre prochaine connexion.",
+      "goToAccount": "Aller au compte",
+      "failed": "Impossible de confirmer l'email",
+      "backToAccount": "Retour au compte",
+      "tokenMissing": "Ce lien ne contient pas de jeton de confirmation."
+    },
+    "oauth": {
+      "finishing": "Finalisation…",
+      "closeWindow": "Vous pouvez fermer cette fenêtre."
+    }
+  },
+  "account": {
+    "title": "Compte",
+    "signOut": "Se déconnecter",
+    "signOutConfirm": {
+      "title": "Se déconnecter ?",
+      "body": "Vous devrez vous reconnecter pour planifier des itinéraires et discuter avec Sonae.",
+      "label": "Se déconnecter",
+      "busy": "Déconnexion…"
+    },
+    "name": {
+      "label": "Nom",
+      "save": "Enregistrer le nom",
+      "updated": "Nom mis à jour"
+    },
+    "email": {
+      "label": "Email",
+      "change": "Changer l'email",
+      "hint": "Vous utiliserez la nouvelle adresse pour vous connecter. Votre email actuel est",
+      "newEmail": "Nouvel email",
+      "update": "Mettre à jour l'email",
+      "saving": "Enregistrement…",
+      "sentFailed": "Impossible d'envoyer l'email de confirmation. Réessayez.",
+      "updated": "Lien envoye"
+    },
+    "password": {
+      "label": "Mot de passe",
+      "change": "Changer le mot de passe",
+      "set": "Définir un mot de passe",
+      "hint": "Ajoutez un mot de passe pour vous connecter par email, ou pour dissocier Google plus tard.",
+      "update": "Mettre à jour le mot de passe",
+      "saving": "Enregistrement…",
+      "googleHint": "Vous vous êtes connecté avec Google. Définissez un mot de passe pour vous connecter par email ou dissocier."
+    },
+    "units": {
+      "title": "Unités",
+      "hint": "Distance et dénivelé sur la carte, Mes itinéraires et les pages d'itinéraire.",
+      "metric": "Métrique",
+      "imperial": "Impérial"
+    },
+    "language": {
+      "title": "Langue"
+    },
+    "connections": {
+      "title": "Connexions",
+      "google": "Google",
+      "connected": "Connecté",
+      "notConnected": "Connectez-vous avec votre compte Google",
+      "disconnect": "Dissocier",
+      "connect": "Associer Google",
+      "disconnectTitle": "Retirer Google de ce compte",
+      "connectTitle": "Associer votre compte Google",
+      "needPasswordTitle": "Définissez un mot de passe avant de dissocier Google",
+      "googleTaken": "Ce compte Google est déjà associé à un autre utilisateur.",
+      "disconnecting": "Dissociation…",
+      "disconnectBody": "Saisissez votre mot de passe pour confirmer. Vous pourrez toujours vous connecter avec votre email et mot de passe, et reassocier Google a tout moment.",
+      "connectBody": "Saisissez votre mot de passe pour confirmer, puis terminez dans la fenetre Google qui s'ouvre."
+    },
+    "picture": {
+      "title": "Photo de profil",
+      "uploadHint": "Téléchargez une nouvelle photo depuis votre appareil.",
+      "upload": "Télécharger",
+      "uploading": "Téléchargement…",
+      "removeTitle": "Supprimer la photo ?",
+      "removeBody": "Votre photo de profil sera remplacée par votre initiale.",
+      "removing": "Suppression…"
+    }
+  },
+  "map": {
+    "createRoute": "Créer un itinéraire",
+    "myRoutes": "Mes itinéraires",
+    "reverseRoute": "Inverser l'itinéraire",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "clearRoute": "Effacer l'itinéraire",
+    "saveHint": "Enregistrez cet itinéraire pour le retrouver plus tard",
+    "saveDisabledHint": "Modifiez l'itinéraire pour pouvoir l'enregistrer",
+    "whereAmI": "Où suis-je",
+    "findMe": "Trouver ma position",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "resetNorth": "Réinitialiser le nord",
+    "view2d": "Vue 2D",
+    "view3d": "Vue 3D",
+    "switch2d": "Passer en vue 2D",
+    "switch3d": "Passer en vue 3D",
+    "buildRoute": "Construire votre itinéraire",
+    "modifyRoute": "Modifier votre itinéraire",
+    "closeRoute": "Fermer les outils d'itinéraire",
+    "loadingRoute": "Chargement de l'itinéraire",
+    "loadingMap": "Chargement de la carte",
+    "searchHint": "Cliquez sur la carte ou saisissez un point de départ",
+    "searchHintAlt": "Rechercher un lieu…",
+    "searchPlaceholder": "Rechercher un lieu",
+    "waypoints": "Points de passage",
+    "waypoint": "Point de passage",
+    "start": "Départ",
+    "end": "Arrivée",
+    "noWaypoints": "Aucun point de passage",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "deleteStart": "Supprimer le départ",
+    "deleteEnd": "Supprimer l'arrivée",
+    "preferences": "Préférences",
+    "askSonae": "Demander à Sonae",
+    "tripDates": "Dates du voyage",
+    "selectDays": "Sélectionnez vos jours de voyage",
+    "distance": "Distance",
+    "elevationGain": "Dénivelé positif",
+    "elevationLoss": "Dénivelé négatif",
+    "estMovingTime": "Temps de marche estimé",
+    "showTerrain": "Afficher le terrain",
+    "terrainAria": "Profil d'élévation de l'itinéraire. Faites glisser pour sélectionner un segment.",
+    "trail": "Sentier",
+    "road": "Route",
+    "noHazards": "Aucun danger détecté.",
+    "discardTitle": "Abandonner les modifications ?",
+    "discardBody": "Vous avez des modifications non enregistrées. Quitter et les perdre ?",
+    "discardLabel": "Abandonner",
+    "keepEditing": "Continuer à modifier",
+    "openChatAria": "Ouvrir la discussion Sonae",
+    "minimize": "Réduire",
+    "minimizeChat": "Réduire la discussion",
+    "suggestedCamps": "Campements suggérés",
+    "startFrom": "Départ de",
+    "closeCalendar": "Fermer le calendrier",
+    "openCalendar": "Ouvrir le calendrier",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "productPreview": "Aperçu du produit",
+    "upperRidge": "Crête supérieure",
+    "surfacePreferences": {
+      "any": "Toute surface",
+      "preferDirt": "Préférer les chemins",
+      "preferPaved": "Préférer les routes"
+    },
+    "elevationPreferences": {
+      "any": "Tout dénivelé",
+      "more": "Plus de dénivelé",
+      "less": "Moins de dénivelé"
+    },
+    "searchHintCreate": "Cliquez sur la carte ou saisissez un point de départ",
+    "searchHintPlace": "Rechercher un lieu…",
+    "emptyHint": "Placez un point de depart sur la carte, puis cliquez pour ajouter les suivants.",
+    "noElevation": "Pas de profil d'elevation pour cet itineraire."
+  },
+  "routes": {
+    "title": "Mes itinéraires",
+    "refresh": "Actualiser les itinéraires",
+    "create": "Créer un itinéraire",
+    "search": "Rechercher par mots-clés",
+    "searchAria": "Rechercher des itinéraires",
+    "noMatches": "Aucun itinéraire ne correspond.",
+    "noRoutes": "Aucun itinéraire enregistré",
+    "loading": "Chargement des itinéraires",
+    "viewRoute": "Voir l'itinéraire",
+    "routeOptions": "Options d'itinéraire",
+    "untitled": "Itinéraire sans titre",
+    "public": "Public",
+    "shared": "Partagé",
+    "private": "Privé",
+    "hiker": "Randonneur",
+    "createdBy": "Créé par",
+    "favourites": {
+      "add": "Ajouter aux favoris",
+      "remove": "Retirer des favoris"
+    },
+    "moreActions": "Plus d'actions",
+    "openInEditor": "Ouvrir dans l'éditeur",
+    "backToRoutes": "Retour à Mes itinéraires",
+    "deleteConfirm": {
+      "title": "Supprimer l'itinéraire ?",
+      "label": "Supprimer",
+      "deleting": "Suppression…",
+      "body": "Supprimer « {{name}} » ? Cette action est irréversible."
+    },
+    "share": {
+      "title": "Partager l'itinéraire",
+      "whoCanSee": "Qui peut le voir",
+      "addSomeone": "Ajouter quelqu'un par email",
+      "noOneAdded": "Personne ajouté pour le moment.",
+      "done": "Terminé",
+      "shareLink": "Lien de partage",
+      "removeEmail": "Retirer {{email}}",
+      "visibility": {
+        "private": {
+          "label": "Privé",
+          "caption": "Vous seul pouvez voir cet itinéraire."
+        },
+        "shared": {
+          "label": "Partagé",
+          "caption": "Les personnes avec les adresses email ci-dessus peuvent le voir."
+        },
+        "public": {
+          "label": "Public",
+          "caption": "Toute personne avec le lien peut voir cet itinéraire."
+        }
+      },
+      "errors": {
+        "invalidEmail": "Saisissez une adresse email valide.",
+        "userNotFound": "Aucun utilisateur trouvé avec cet email.",
+        "selfShare": "Vous ne pouvez pas partager un itinéraire avec vous-même.",
+        "duplicate": "Cette personne a déjà accès.",
+        "addFailed": "Impossible d'ajouter cette personne.",
+        "removeFailed": "Impossible de retirer cette personne.",
+        "changeFailed": "Impossible de modifier les droits d'acces.",
+        "copyFailed": "Impossible de copier le lien. Selectionnez-le et copiez-le manuellement."
+      }
+    },
+    "save": {
+      "title": "Enregistrer l'itinéraire",
+      "name": "Nom de l'itinéraire",
+      "namePlaceholder": "Nom",
+      "description": "Description",
+      "descriptionPlaceholder": "Notes optionnelles",
+      "privacy": "Confidentialité",
+      "everyone": "Tout le monde",
+      "onlyYou": "Vous seul",
+      "favourite": "Favori",
+      "favouriteCaption": "Épingler cet itinéraire en haut de Mes itinéraires.",
+      "saveRoute": "Enregistrer l'itinéraire",
+      "saving": "Enregistrement…",
+      "editRoute": "Modifier l'itinéraire",
+      "enterName": "Saisissez un nom d'itinéraire.",
+      "failed": "Impossible d'enregistrer cet itinéraire. Réessayez."
+    },
+    "export": {
+      "gpx": "Exporter GPX",
+      "downloadTitle": "Télécharger cet itinéraire au format GPX"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "lede": "Outils de développement. L'effacement supprime tous les utilisateurs sauf le vôtre. Soyez prudent.",
+    "stats": {
+      "title": "Collections",
+      "users": "Utilisateurs",
+      "routes": "Itinéraires",
+      "routePermissions": "Permissions d'itinéraire",
+      "sessions": "Sessions",
+      "activities": "Activités",
+      "follows": "Abonnements",
+      "photos": "Photos",
+      "loading": "Chargement des statistiques…"
+    },
+    "wipe": {
+      "title": "Effacer la base de données",
+      "description": "Supprime tous les itinéraires, profils, sessions et accès partagés. Votre compte administrateur est conservé.",
+      "button": "Tout effacer…",
+      "confirmTitle": "Tout effacer ?",
+      "confirmBody": "Cela supprime définitivement chaque itinéraire et chaque utilisateur, sauf votre compte administrateur. Cette action est irréversible.",
+      "submit": "Tout effacer",
+      "wiping": "Effacement…",
+      "result": "Le dernier effacement a supprimé {{users}} utilisateurs, {{routes}} itinéraires, {{other}} autres sessions."
+    }
+  },
+  "aria": {
+    "closeCalendar": "Fermer le calendrier",
+    "openCalendar": "Ouvrir le calendrier",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "dismiss": "Fermer",
+    "undoShortcut": "Annuler (⌘Z / Ctrl+Z)",
+    "redoShortcut": "Rétablir (⌘⇧Z / Ctrl+Shift+Z)",
+    "saveRoute": "Enregistrer",
+    "moreActions": "Plus d'actions",
+    "shareLink": "Lien de partage",
+    "loadingRoute": "Chargement de l'itinéraire",
+    "loadingRoutes": "Chargement des itinéraires",
+    "loadingMap": "Chargement de la carte",
+    "productPreview": "Aperçu du produit"
+  },
+  "date": {
+    "selectDays": "Sélectionnez les jours du voyage",
+    "closeCalendar": "Fermer le calendrier",
+    "openCalendar": "Ouvrir le calendrier",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "weekdays": [
+      "D",
+      "L",
+      "M",
+      "M",
+      "J",
+      "V",
+      "S"
+    ],
+    "weekdaysShort": [
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven",
+      "Sam"
+    ],
+    "months": [
+      "Janvier",
+      "Février",
+      "Mars",
+      "Avril",
+      "Mai",
+      "Juin",
+      "Juillet",
+      "Août",
+      "Septembre",
+      "Octobre",
+      "Novembre",
+      "Décembre"
+    ],
+    "monthsShort": [
+      "Jan",
+      "Fév",
+      "Mar",
+      "Avr",
+      "Mai",
+      "Jun",
+      "Jul",
+      "Aoû",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Déc"
+    ]
+  },
+  "units": {
+    "km": "km",
+    "mi": "mi",
+    "m": "m",
+    "ft": "pi",
+    "hrShort": "h",
+    "minShort": "min"
+  },
+  "footer": {
+    "copyright": "© {{year}} Sonae · Planifiez mieux. Randonnez en sécurité."
+  },
+  "marquee": null,
+  "heroDemo": {
+    "chatUser": "Quelle meteo va-t-il faire sur cette randonnee ?",
+    "weatherReply": "Froid sur la crete — environ −2°C le {start}, refroidissement eolien proche de −8°C. Base + intermediaire + coque rigide. Legeres pluies possibles le {end} vers Queralbs — impermeable dans le sac."
+  }
+}

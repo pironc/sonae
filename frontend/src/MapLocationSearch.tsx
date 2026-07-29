@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { maptilerApiKey } from "./mapConfig";
 
 export type PlaceHit = {
@@ -22,8 +23,10 @@ type SearchState =
 /** Map toolbar place search via MapTiler forward geocoding. */
 export default function MapLocationSearch({
   onSelect,
-  placeholder = "Search for a location",
+  placeholder,
 }: Props) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t("map.searchPlaceholder");
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
@@ -132,8 +135,8 @@ export default function MapLocationSearch({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          aria-label={placeholder}
+          placeholder={resolvedPlaceholder}
+          aria-label={resolvedPlaceholder}
           aria-autocomplete="list"
           aria-controls={listId}
           aria-expanded={open}
@@ -144,11 +147,11 @@ export default function MapLocationSearch({
       {open ? (
         <ul className="map-search-results" id={listId} role="listbox">
           {state.status === "loading" ? (
-            <li className="map-search-status">Searching…</li>
+            <li className="map-search-status">{t("common.search")}...</li>
           ) : state.status === "error" ? (
-            <li className="map-search-status">Couldn’t search. Try again.</li>
+            <li className="map-search-status">{t("errors.searchFailed")}</li>
           ) : hits.length === 0 ? (
-            <li className="map-search-status">No places found.</li>
+            <li className="map-search-status">{t("errors.noPlaces")}</li>
           ) : (
             hits.map((hit, i) => (
               <li key={hit.id} role="option" aria-selected={i === activeIndex}>

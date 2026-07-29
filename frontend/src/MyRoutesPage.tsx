@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { listSavedRoutes } from "./api";
 import RouteCard from "./RouteCard";
@@ -12,6 +13,7 @@ type LoadState =
 
 /** Strava-style My Routes grid at `/routes` — cards open the view page. */
 export default function MyRoutesPage() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const unit = useUnits();
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -42,7 +44,7 @@ export default function MyRoutesPage() {
   const routes = state.status === "ready" ? state.routes : [];
   const filtered = query.trim()
     ? routes.filter((r) =>
-        (r.title || "Untitled route").toLowerCase().includes(query.trim().toLowerCase()),
+        (r.title || t("routes.untitled")).toLowerCase().includes(query.trim().toLowerCase()),
       )
     : routes;
 
@@ -86,12 +88,12 @@ export default function MyRoutesPage() {
       <div className="my-routes-shell">
         <header className="my-routes-header" aria-busy={listBusy}>
           <div className="my-routes-header-main">
-            <h1>My Routes</h1>
+            <h1>{t("routes.title")}</h1>
             <button
               type="button"
               className="my-routes-refresh"
-              aria-label="Refresh routes"
-              title="Refresh routes"
+              aria-label={t("routes.refresh")}
+              title={t("routes.refresh")}
               aria-busy={listBusy}
               onClick={() => {
                 setRefreshSpin((n) => n + 1);
@@ -103,7 +105,7 @@ export default function MyRoutesPage() {
           </div>
           <Link to="/" state={{ clearRoute: true }} className="my-routes-create">
             <CreateRouteIcon />
-            Create Route
+            {t("routes.create")}
           </Link>
         </header>
 
@@ -128,19 +130,19 @@ export default function MyRoutesPage() {
             </svg>
             <input
               type="search"
-              placeholder="Search for keywords"
+              placeholder={t("routes.search")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search routes"
+              aria-label={t("routes.searchAria")}
             />
           </label>
         </div>
 
         {state.status === "error" ? (
           <p className="my-routes-status error">
-            Couldn’t load your routes.{" "}
+            {t("errors.routesLoadFailed")}{" "}
             <button type="button" className="linkish" onClick={reload}>
-              Try again
+              {t("common.retry")}
             </button>
           </p>
         ) : filtered.length === 0 ? (
@@ -149,9 +151,9 @@ export default function MyRoutesPage() {
             aria-busy={listBusy && !query.trim()}
           >
             {listBusy && !query.trim() ? (
-              <span className="my-routes-list-spinner" aria-label="Loading routes" />
+              <span className="my-routes-list-spinner" aria-label={t("routes.loading")} />
             ) : (
-              <p>{query.trim() ? "No routes match that search." : "No saved routes"}</p>
+              <p>{query.trim() ? t("routes.noMatches") : t("routes.noRoutes")}</p>
             )}
           </div>
         ) : (

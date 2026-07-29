@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 
+from app.i18n import get_llm_prefix
 from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 
 # Compact context + terse rules: the ChatTurn JSON schema is already sent as
@@ -287,6 +288,7 @@ class InferenceProvider(ABC):
         context: RouteContext,
         messages: list[ChatMessage],
         *,
+        lang: str = "en",
         intake_status: str | None = None,
         weather_unavailable: bool = False,
         access_note: str | None = None,
@@ -306,7 +308,7 @@ class InferenceProvider(ABC):
 
     @abstractmethod
     async def simple_chat(
-        self, messages: list[ChatMessage], system_prompt: str
+        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
     ) -> str:
         """Plain-text chat without RouteContext or structured output.
 
