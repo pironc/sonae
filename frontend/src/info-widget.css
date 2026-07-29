@@ -153,6 +153,8 @@
       #3b7fba 100%
     );
   border: 1px solid rgba(255, 255, 255, 0.18);
+  border-left-color: #020812;
+  border-right-color: #3b7fba;
 }
 
 /* Daynight dots: lighter sky blue, blended with card colour */
