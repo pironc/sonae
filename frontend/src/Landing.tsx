@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useRef, useCallback, type ReactNode } from "react";
 import { appOrigin, hasAuthHint } from "./hosts";
 import LogoMark from "./LogoMark";
 import { useInView } from "./useInView";
@@ -6,6 +6,7 @@ import HeroStage from "./HeroStage";
 import FeatureMapCanvas from "./FeatureMapCanvas";
 import FloatingPaths from "./FloatingPaths";
 import LandingChat from "./LandingChat";
+import InfoWidget from "./InfoWidget";
 import "./landing.css";
 
 // The landing is intentionally STATIC — no auth state, no session check, so it
@@ -207,6 +208,152 @@ const MARQUEE = [
   "Aoraki",
 ];
 
+/** Cycles through children every `intervalMs`, cross-fading between them. */
+const CYCLE_MS = 5_000;
+
+function CycleFade({ children }: { children: ReactNode[] }) {
+  const [i, setI] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval>>();
+  const start = useCallback(() => {
+    timer.current = setInterval(() => setI((p) => (p + 1) % children.length), CYCLE_MS);
+  }, [children.length]);
+  useEffect(() => {
+    start();
+    return () => clearInterval(timer.current);
+  }, [start]);
+  if (!children.length) return null;
+  return (
+    <div style={{ position: "relative", width: 300, height: 150 }}>
+      {children.map((child, idx) => (
+        <div
+          key={idx}
+          className={`lp-cycle-fade ${idx === i ? "is-on" : ""}`}
+          aria-hidden={idx !== i}
+        >
+          {child}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---- Mock widget icons (reusable SVGs) ---- */
+
+function UpArrow() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M8 3.5v9M4 7.5l4-4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function DownArrow() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M8 12.5v-9M4 8.5l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function WeatherIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M6 17.5h10.5a3.8 3.8 0 1 0-3-6.5A4.3 4.3 0 0 0 5.2 13a3 3 0 0 0 .8 4.5z"
+        fill="currentColor"
+        fillOpacity="0.85"
+      />
+    </svg>
+  );
+}
+
+function ElevationIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M3 16l4-5.5 3 3.5L14.5 7.5l6 8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M6 16V8a6 6 0 0 1 12 0v8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="3.5" y="15" width="17" height="6" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M9.5 10V7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M14.5 10V7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ShelterIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M3.5 10L12 3.5l8.5 6.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.5 9v11.5h4v-5h3v5h4V9"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="5" fill="currentColor" fillOpacity="0.9" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+        <line
+          key={a}
+          x1={12 + 8.5 * Math.cos((a * Math.PI) / 180)}
+          y1={12 + 8.5 * Math.sin((a * Math.PI) / 180)}
+          x2={12 + 10.5 * Math.cos((a * Math.PI) / 180)}
+          y2={12 + 10.5 * Math.sin((a * Math.PI) / 180)}
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      ))}
+    </svg>
+  );
+}
+
+function MoonPhaseIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <defs>
+        <clipPath id="moon-clip">
+          <circle cx="12" cy="12" r="10" />
+        </clipPath>
+      </defs>
+      <circle cx="12" cy="12" r="10" fill="currentColor" />
+      <ellipse cx="-2" cy="12" rx="5" ry="10" fill="#0b1228" clipPath="url(#moon-clip)" />
+    </svg>
+  );
+}
+
+
 export default function Landing() {
   const app = appOrigin();
   // Static UI — only the link *target* varies, decided synchronously from the
@@ -236,6 +383,7 @@ export default function Landing() {
         </div>
         <nav className="lp-nav-links" aria-label="Primary">
           <a href="#plan">Plan</a>
+          <a href="#snapshots">Snapshot</a>
           <a href="#ask">Ask</a>
           <a href="#start">Start</a>
         </nav>
@@ -307,21 +455,101 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ---------------- Snapshots ---------------- */}
+      <section className="lp-section" id="snapshots">
+        <Reveal>
+          <div className="lp-section-head">
+            <h2>Everything you need, at a glance</h2>
+            <p>
+              Weather, elevation, gear, and shelter — the four things that matter on any route.
+            </p>
+          </div>
+        </Reveal>
+        <div className="lp-widgets">
+          <InfoWidget
+            badge={<WeatherIcon />}
+            title="Weather"
+            value="2º – 18ºC"
+            extra={<span>12 km/h</span>}
+            color="#41b9ed"
+            hoverText="Sun and clouds with a light northwesterly breeze. No rain expected. Clear visibility above 2000 m."
+          />
+          <InfoWidget
+            badge={<ElevationIcon />}
+            title="Elevation"
+            value={<span className="iw-elev-stats"><span><UpArrow /> 803 m</span><span><DownArrow /> 734 m</span></span>}
+            color="#8b6b4e"
+            hoverText="A steady climb over 12.4 km. The steepest pitch hits 22% at the col approach."
+          />
+          <CycleFade>
+            <InfoWidget
+              badge={<GearIcon />}
+              title="Gear"
+              value="Suitable"
+              status="suitable"
+              hoverText="Your Forclaz 900 down jacket and Salomon Quest boots are built for this. Rated to handle snow and cold down to −5 °C."
+            />
+            <InfoWidget
+              badge={<GearIcon />}
+              title="Gear"
+              value="Limited"
+              status="limited"
+              hoverText="Your MH500 shell blocks the wind but has no insulation. The col may drop to 2 °C. Pack a warm mid layer."
+            />
+            <InfoWidget
+              badge={<GearIcon />}
+              title="Gear"
+              value="Not suitable"
+              status="not-suitable"
+              hoverText="The MH100 fleece is too light for this route. Rated to 3 °C without wind protection, but the pass can dip below −2 °C."
+            />
+            <InfoWidget
+              title="Gear"
+              value="Incomplete"
+              variant="incomplete"
+              color="#6b7280"
+              hoverText="We need more gear data to assess this route. Add an insulating jacket and a sleeping bag to get a full reading."
+            />
+          </CycleFade>
+          <InfoWidget
+            badge={<ShelterIcon />}
+            title="Refuges"
+            value="2–3 days"
+            extra={<span>open June–Sept</span>}
+            color="#9b7fd4"
+            hoverText="Refuge des Conscrits at km 18 and Refuge de la Balme at km 32. Both open for the season. Book early, weekends fill up fast."
+          />
+          <InfoWidget
+            badge={<SunIcon />}
+            title="Daylight"
+            value="06:12 – 20:45"
+            variant="daynight"
+            color="#3b7fba"
+            badgeColor="#4a8ac5"
+            hoverText={<>14h33m of daylight<br />Civil twilight until 21:20</>}
+          />
+          <InfoWidget
+            badge={<MoonPhaseIcon />}
+            title="Moon Phase"
+            value={<span className="iw-moon-value">Waxing Gibbous <span>94%</span></span>}
+            variant="moon"
+            color="#e8d5a3"
+            badgeColor="#c9b87e"
+            hoverText={<>Bright moonlight extends safe hiking past sunset<br />Good for pre-dawn alpine starts<br />Moonrise at 16:22, sets at 04:08</>}
+          />
+        </div>
+      </section>
+
       {/* ---------------- Ask ---------------- */}
       <section className="lp-section" id="ask">
-        <div className="lp-feature-row">
+        <div className="lp-feature-row top ask-chat-only">
           <Reveal className="lp-feature-copy">
             <p className="lp-kicker">Ask</p>
-            <h3>Describe a hike — Sonae builds the map</h3>
+            <h3>Chat with a mountain guide</h3>
             <p>
-              Name a massif, how long you have, and how you travel. Sonae finds live OSM access
-              and drops a trail-biased route on your map — no pin-by-pin drawing required.
+              Ask about conditions, gear, routes, or weather. Sonae reads real forecast data
+              and terrain — so you get an informed answer, not a generic one.
             </p>
-            <ul>
-              <li>Place-name trip planning</li>
-              <li>Live OSM access discovery</li>
-              <li>Waypoints appear on the map</li>
-            </ul>
           </Reveal>
           <Reveal delay={1}>
               <LandingChat />

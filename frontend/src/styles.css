@@ -69,6 +69,15 @@
   outline-offset: 2px;
 }
 
+/* Inputs / buttons / textareas have their own focus styles —
+   don't double-up with the global ring. */
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
 /* Our own text-selection highlight (a soft ink tint) instead of the macOS
    accent-blue selection. */
 ::selection {
@@ -3223,11 +3232,6 @@ button:disabled {
   outline: none;
   border-color: var(--focus-border);
   box-shadow: 0 0 0 3px rgba(24, 29, 38, 0.12);
-}
-
-.chat-panel-composer textarea:focus-visible {
-  outline: 2px solid var(--focus-border);
-  outline-offset: 2px;
 }
 
 /* --- Shimmer placeholder overlay (cycling questions on idle) --- */

@@ -1,0 +1,391 @@
+/* =============================================================================
+   InfoWidget — reusable card-based micro-dashboard widget. Unit-grid sizing.
+
+   Design:
+   - Top row: title (left) + solid-colour circular badge (right)
+   - Top-right corner: dot-matrix pattern, masked diagonally — dense top-right,
+     fading to 0% toward bottom-left
+   - Card background: gradient tinted with the accent colour
+   - Body pinned to bottom: large data value + optional viz
+   - Hover: dark overlay (40%) + explanation text fades in; cursor pointer
+
+   Namespaced `iw`.
+   ========================================================================== */
+
+/* ---- Base card ---- */
+
+.iw {
+  --iw-color: #2f6d4f;
+  --iw-ink: #fff;
+  --iw-muted: rgba(255, 255, 255, 0.72);
+  --iw-radius: 16px;
+  --iw-pad: 24px;
+  --iw-badge-size: 32px;
+  --iw-badge-icon-size: 22px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0;
+  padding: var(--iw-pad);
+  border-radius: var(--iw-radius);
+  /* Tinted wash of the accent colour */
+  background:
+    linear-gradient(
+      155deg,
+      var(--iw-color) 0%,
+      color-mix(in srgb, var(--iw-color) 92%, #000) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 10px 28px -10px rgba(0, 0, 0, 0.06),
+    0 3px 8px -2px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  transition:
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.iw:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 16px 38px -12px rgba(0, 0, 0, 0.1),
+    0 3px 10px -2px rgba(0, 0, 0, 0.04);
+}
+
+/* ---- Dot-matrix texture (::after) ----
+   Radiates from top-right corner: dense there, fading left and downwards. */
+
+.iw::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.45) 2px, transparent 2px);
+  background-size: 9px 9px;
+  opacity: 0.38;
+  mask-image: radial-gradient(
+    circle at 100% 0%,
+    black 0%,
+    rgba(0, 0, 0, 0.6) 22%,
+    rgba(0, 0, 0, 0.12) 42%,
+    transparent 58%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at 100% 0%,
+    black 0%,
+    rgba(0, 0, 0, 0.6) 22%,
+    rgba(0, 0, 0, 0.12) 42%,
+    transparent 58%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.iw:hover::after {
+  opacity: 0.18;
+}
+
+/* ---- Hover overlay — blur bg, darken, reveal text ---- */
+
+.iw-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--iw-pad);
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  transition: opacity 0.25s ease;
+}
+
+.iw:hover .iw-overlay {
+  opacity: 1;
+}
+
+.iw-overlay-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #fff;
+  text-align: center;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.iw:hover .iw-overlay-text {
+  opacity: 1;
+}
+
+/* ---- Incomplete variant — checkered background ---- */
+
+/* ---- Daynight variant — horizontal day/night cycle ---- */
+
+.iw-daynight {
+  background:
+    linear-gradient(
+      90deg,
+      /* full day — left third */
+      #3b7fba 0%,
+      #3b7fba 35%,
+      /* straight fade from day → dusk → night */
+      #3879b0 40%,
+      #3471a4 46%,
+      #2f678f 52%,
+      #285a7c 58%,
+      #224d6a 64%,
+      #1c4058 70%,
+      #163448 76%,
+      #112838 82%,
+      #0c1d2a 88%,
+      #08131c 94%,
+      #020812 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Daynight dots: lighter sky blue, blended with card colour */
+.iw-daynight::after {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--iw-color) 70%, #ffffff) 2px, transparent 2px);
+  opacity: 0.22;
+}
+
+/* ---- Incomplete variant — checkered background ---- */
+
+.iw-incomplete {
+  cursor: pointer;
+  background:
+    repeating-conic-gradient(
+      rgba(128, 128, 128, 0.12) 0% 25%,
+      transparent 0% 50%
+    )
+    50% / 16px 16px,
+    linear-gradient(
+      155deg,
+      var(--iw-color) 0%,
+      color-mix(in srgb, var(--iw-color) 92%, #000) 100%
+    );
+  border-style: dashed;
+}
+
+/* ---- Top row: title left, badge right ---- */
+
+.iw-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- Badge — 70% opaque, soft edges ---- */
+
+.iw-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--iw-badge-size);
+  height: var(--iw-badge-size);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--iw-badge-color, var(--iw-color)) 70%, transparent);
+  color: #fff;
+  flex-shrink: 0;
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+}
+
+.iw-badge svg {
+  display: block;
+  width: var(--iw-badge-icon-size);
+  height: var(--iw-badge-icon-size);
+}
+
+.iw-qmark {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---- Body — pinned to bottom ---- */
+
+.iw-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ---- Extra — pinned bottom-right ---- */
+
+.iw-extra {
+  position: absolute;
+  right: var(--iw-pad);
+  bottom: var(--iw-pad);
+  z-index: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--iw-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.iw-elev-stats {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.iw-elev-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.iw-elev-stats svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.iw-moon-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 22px;
+}
+
+/* Override inline .iw-value span so the flex row spans the card width */
+.iw-moon .iw-value {
+  display: block;
+  width: 100%;
+}
+
+.iw-moon-value span {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--iw-muted);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* ---- Typography ---- */
+
+.iw-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+
+.iw-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--iw-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.iw-unit {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--iw-muted);
+  letter-spacing: 0;
+}
+
+/* Viz slot */
+.iw-viz {
+  margin-top: 10px;
+}
+
+/* ---- Moon variant — night sky with softly blinking stars ---- */
+
+.iw-moon {
+  background: linear-gradient(172deg, #070d1f 0%, #101d3d 45%, #192a5e 100%);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Kill default dot-matrix */
+.iw-moon::after,
+.iw-moon:hover::after {
+  opacity: 0;
+}
+
+/* Star field — one layer of scattered dots that softly blink */
+.iw-moon::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow:
+    25px  18px 0 rgba(255,255,255,0.85),
+    72px  10px 0 rgba(255,255,255,0.55),
+    130px 28px 0 rgba(255,255,255,0.70),
+    195px 14px 0 rgba(255,255,255,0.50),
+    255px 22px 0 rgba(255,255,255,0.75),
+    260px 55px 0 rgba(255,255,255,0.45),
+    180px 42px 0 rgba(255,255,255,0.65),
+    105px 48px 0 rgba(255,255,255,0.50),
+    50px  60px 0 rgba(255,255,255,0.60),
+    15px  75px 0 rgba(255,255,255,0.40),
+    85px  82px 0 rgba(255,255,255,0.70),
+    155px 68px 0 rgba(255,255,255,0.50),
+    225px 72px 0 rgba(255,255,255,0.55),
+    275px 78px 0 rgba(255,255,255,0.45),
+    40px  98px 0 rgba(255,255,255,0.60),
+    118px 92px 0 rgba(255,255,255,0.50),
+    195px 100px 0 rgba(255,255,255,0.65),
+    240px 105px 0 rgba(255,255,255,0.40),
+    280px 45px 0 rgba(255,255,255,0.55),
+    70px  118px 0 rgba(255,255,255,0.50),
+    148px 115px 0 rgba(255,255,255,0.60),
+    228px 124px 0 rgba(255,255,255,0.45),
+    165px 28px 0 rgba(255,255,255,0.50),
+    290px 88px 0 rgba(255,255,255,0.35),
+    95px  35px 0 rgba(255,255,255,0.40),
+    10px  38px 0 rgba(255,255,255,0.45),
+    210px 38px 0 rgba(255,255,255,0.40),
+    142px 10px 0 rgba(255,255,255,0.55);
+  animation: iw-star-blink 3.5s ease-in-out infinite;
+}
+
+@keyframes iw-star-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.28; }
+}
+
+/* ---- Reduced motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .iw {
+    transition: none !important;
+  }
+  .iw-moon::before {
+    animation: none !important;
+  }
+}
