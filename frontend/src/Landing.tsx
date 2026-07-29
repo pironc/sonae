@@ -257,23 +257,19 @@ function DownArrow() {
 
 function WeatherIcon() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M6 17.5h10.5a3.8 3.8 0 1 0-3-6.5A4.3 4.3 0 0 0 5.2 13a3 3 0 0 0 .8 4.5z"
-        fill="currentColor"
-        fillOpacity="0.85"
-      />
+    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383" />
     </svg>
   );
 }
 
 function ElevationIcon() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
       <path
         d="M3 16l4-5.5 3 3.5L14.5 7.5l6 8"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -298,23 +294,11 @@ function GearIcon() {
   );
 }
 
+
 function ShelterIcon() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M3.5 10L12 3.5l8.5 6.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6.5 9v11.5h4v-5h3v5h4V9"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg width="18" height="18" viewBox="0 0 640 640" fill="currentColor">
+      <path d="M90.9 270.9L67.7 508.9C65.8 527.7 80.6 544 99.5 544L272.2 544C298.7 544 320.2 522.5 320.2 496L320.2 367C320.2 358.7 326.9 352 335.2 352C340.7 352 345.8 355 348.4 359.9L434.5 518.9C442.9 534.4 459.1 544 476.7 544L540.8 544C559.7 544 574.5 527.7 572.6 508.9L549.6 271.1C547.7 251.5 536.8 233.8 520.1 223.3L344.9 112.3C329.2 102.3 309.1 102.4 293.4 112.4L120.1 223.2C103.6 233.8 92.8 251.4 90.9 270.9z" />
     </svg>
   );
 }
@@ -431,17 +415,15 @@ export default function Landing() {
       <section className="lp-section" id="plan">
         <div className="lp-feature-row reverse plan-bigger">
           <Reveal className="lp-feature-copy">
-            <p className="lp-kicker">Plan</p>
             <h3>Snap any line to real trails</h3>
             <p>
-              Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths —
-              shaped by your surface and elevation preferences, never a hard-coded trail list.
+              Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths,
+              shaped by your surface and elevation preferences — foot and trail biased by default.
             </p>
-            <ul>
-              <li>Foot &amp; trail-biased routing</li>
-              <li>Surface + elevation knobs</li>
-              <li>Draw or auto-route</li>
-            </ul>
+            <p>
+              Draw freehand or let the auto-router pick the best line. Adjust distance, surface type,
+              and climb tolerance until the route matches your pace.
+            </p>
           </Reveal>
           <Reveal delay={1}>
             <Media demo="routing" />
@@ -463,8 +445,7 @@ export default function Landing() {
           <InfoWidget
             badge={<WeatherIcon />}
             title="Weather"
-            value="2º – 18ºC"
-            extra={<span>12 km/h</span>}
+            value={<span className="iw-weather-value">2º – 18ºC <span>12 km/h</span></span>}
             color="#41b9ed"
             hoverText="Sun and clouds with a light northwesterly breeze. No rain expected. Clear visibility above 2000 m."
           />
@@ -472,7 +453,7 @@ export default function Landing() {
             badge={<ElevationIcon />}
             title="Elevation"
             value={<span className="iw-elev-stats"><span><UpArrow /> 803 m</span><span><DownArrow /> 734 m</span></span>}
-            color="#8b6b4e"
+            color="#a8b8c8"
             hoverText="A steady climb over 12.4 km. The steepest pitch hits 22% at the col approach."
           />
           <CycleFade>
@@ -508,9 +489,9 @@ export default function Landing() {
           <InfoWidget
             badge={<ShelterIcon />}
             title="Refuges"
-            value="2–3 days"
+            value="2 huts"
             extra={<span>open June–Sept</span>}
-            color="#9b7fd4"
+            color="#7c3aed"
             hoverText="Refuge des Conscrits at km 18 and Refuge de la Balme at km 32. Both open for the season. Book early, weekends fill up fast."
           />
           <InfoWidget
@@ -519,7 +500,7 @@ export default function Landing() {
             value="06:12 – 20:45"
             variant="daynight"
             color="#3b7fba"
-            badgeColor="#4a8ac5"
+            badgeColor="#1e5480"
             hoverText={<>14h33m of daylight<br />Civil twilight until 21:20</>}
           />
           <InfoWidget

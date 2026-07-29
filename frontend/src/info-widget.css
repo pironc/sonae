@@ -136,25 +136,23 @@
   background:
     linear-gradient(
       90deg,
-      /* night — left edge */
-      #020812 0%,
-      #08131c 6%,
-      #0c1d2a 12%,
-      #112838 18%,
-      #163448 24%,
-      #1c4058 30%,
-      #224d6a 36%,
-      #285a7c 42%,
-      #2f678f 48%,
-      #3471a4 54%,
-      #3879b0 60%,
-      /* full day — right two-thirds */
-      #3b7fba 65%,
-      #3b7fba 100%
+      #3b7fba 0%,
+      #3b7fba 35%,
+      #3879b0 40%,
+      #3471a4 46%,
+      #2f678f 52%,
+      #285a7c 58%,
+      #224d6a 64%,
+      #1c4058 70%,
+      #163448 76%,
+      #112838 82%,
+      #0c1d2a 88%,
+      #08131c 94%,
+      #020812 100%
     );
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-left-color: #020812;
-  border-right-color: #3b7fba;
+  border-left-color: #3b7fba;
+  border-right-color: #020812;
 }
 
 /* Daynight dots: lighter sky blue, blended with card colour */
@@ -202,7 +200,7 @@
   width: var(--iw-badge-size);
   height: var(--iw-badge-size);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--iw-badge-color, var(--iw-color)) 70%, transparent);
+  background: color-mix(in srgb, var(--iw-badge-color, var(--iw-color)) 40%, transparent);
   color: #fff;
   flex-shrink: 0;
   backdrop-filter: blur(1px);
@@ -275,6 +273,27 @@
 
 /* Override inline .iw-value span so the flex row spans the card width */
 .iw-moon .iw-value {
+  display: block;
+  width: 100%;
+}
+
+.iw-weather-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 24px;
+}
+
+.iw-weather-value span {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--iw-muted);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* Override inline .iw-value span so the flex row spans the card width */
+.iw .iw-value:has(.iw-weather-value) {
   display: block;
   width: 100%;
 }

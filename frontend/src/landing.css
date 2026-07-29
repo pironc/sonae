@@ -1530,9 +1530,13 @@
 .lp-feature-row.plan-bigger {
   gap: clamp(40px, 8vw, 96px);
   grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+}
+.lp-feature-row.plan-bigger .lp-feature-copy {
+  padding-top: 0;
 }
 .lp-feature-row.plan-bigger .lp-media {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 11.5;
 }
 
 /* ---- Centered chat wrapper (below section head) ---- */
