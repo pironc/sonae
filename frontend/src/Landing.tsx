@@ -1,14 +1,13 @@
 import { useEffect, useState, useRef, useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { appOrigin, hasAuthHint } from "./hosts";
-import LogoMark from "./LogoMark";
-import LanguageSelector from "./LanguageSelector";
+import { OpenSonae, SiteFooter, SiteNav, appTarget } from "./SiteChrome";
 import { useInView } from "./useInView";
 import HeroStage from "./HeroStage";
 import FeatureMapCanvas from "./FeatureMapCanvas";
-import FloatingPaths from "./FloatingPaths";
 import LandingChat from "./LandingChat";
 import InfoWidget from "./InfoWidget";
+import { FaqList, PricingPlan, type FaqCopy, type PricingCopy } from "./PricingFaq";
+import { useSiteCopy, withEmailLink } from "./siteCopy";
 import "./landing.css";
 
 // The landing is intentionally STATIC — no auth state, no session check, so it
@@ -16,44 +15,6 @@ import "./landing.css";
 // the app on app.* handles sign in / gating. All motion here is plain CSS driven
 // by IntersectionObserver + React state — no animation library (the same
 // approach attio.com uses). See landing.css.
-
-/** App CTA. Navigating to the app is a full cross-origin page load, so we show
- *  a loading state during the gap before the browser unloads. */
-function OpenSonae({
-  href,
-  className,
-  label,
-}: {
-  href: string;
-  className: string;
-  label: string;
-}) {
-  const { t } = useTranslation();
-  const [loading, setLoading] = useState(false);
-  return (
-    <a
-      className={className}
-      href={href}
-      aria-busy={loading}
-      onClick={(e) => {
-        // Preserve cmd/ctrl/middle-click "open in new tab" behaviour.
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
-        setLoading(true);
-        window.location.assign(href);
-      }}
-    >
-      {loading ? (
-        <>
-          <span className="btn-spinner" aria-hidden="true" />
-          {t("brand.opening")}
-        </>
-      ) : (
-        label
-      )}
-    </a>
-  );
-}
 
 /** Wraps children in the reveal-on-scroll primitive. `delay` staggers via the
  *  --lp-i CSS variable (each step = 90ms in landing.css). */
@@ -343,41 +304,20 @@ function MoonPhaseIcon() {
 
 export default function Landing() {
   const { t } = useTranslation();
-  const app = appOrigin();
-  // Static UI — only the link *target* varies, decided synchronously from the
-  // presence hint so a logged-out click goes to /login and a logged-in click
-  // opens the app directly.
-  const target = hasAuthHint() ? `${app}/` : `${app}/login`;
+  const target = appTarget();
+  const pricing = useSiteCopy<PricingCopy>("pages.pricing");
+  const faq = useSiteCopy<FaqCopy>("pages.faq");
 
   // Localised mountain marquee — falls back to English names.
   const raw = t("marquee", { returnObjects: true });
   const marquee: string[] = Array.isArray(raw) ? (raw as string[]) : MARQUEE;
-
-  // Nav gains a glassy background once the page scrolls. One passive listener,
-  // no library. (The hero stage manages its own scroll-driven reveal.)
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   // One clock for the hero cascade — children only stagger via CSS --lp-i.
   const { ref: heroRef, inView: heroIn } = useInView<HTMLElement>();
 
   return (
     <div className="lp">
-      <header className="lp-nav" data-scrolled={scrolled}>
-        <div className="lp-brand">
-          <LogoMark />
-          <span>Sonae</span>
-        </div>
-        <div className="lp-nav-end">
-          <OpenSonae className="lp-btn primary" href={target} label={t("brand.launchApp")} />
-          <LanguageSelector />
-        </div>
-      </header>
+      <SiteNav />
 
       {/* ---------------- Hero ---------------- */}
       <section
@@ -530,23 +470,33 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {/* ---------------- CTA band ---------------- */}
-      <Reveal className="lp-cta-band">
-        <FloatingPaths />
-        <h2>{t("hero.ctaBand.title")}</h2>
-        <p>{t("hero.ctaBand.body")}</p>
-        <div className="lp-cta" style={{ justifyContent: "center" }}>
-          <OpenSonae className="lp-btn primary lg" href={target} label={t("brand.startPlanning")} />
-        </div>
-      </Reveal>
+      {/* ---------------- Pricing ---------------- */}
+      <section className="lp-section" id="pricing">
+        <Reveal>
+          <div className="lp-section-head">
+            <h2>{pricing.title}</h2>
+            <p>{pricing.lede}</p>
+          </div>
+        </Reveal>
+        <Reveal delay={1}>
+          <PricingPlan />
+        </Reveal>
+      </section>
 
-      <footer className="lp-footer">
-        <span className="lp-brand" style={{ fontSize: 15 }}>
-          <LogoMark />
-          Sonae
-        </span>
-        <span>{t("footer.copyright", { year: new Date().getFullYear() })}</span>
-      </footer>
+      {/* ---------------- FAQ ---------------- */}
+      <section className="lp-section" id="faq">
+        <Reveal>
+          <div className="lp-section-head">
+            <h2>{faq.title}</h2>
+            <p>{withEmailLink(faq.lede)}</p>
+          </div>
+        </Reveal>
+        <Reveal delay={1}>
+          <FaqList />
+        </Reveal>
+      </section>
+
+      <SiteFooter />
     </div>
   );
 }

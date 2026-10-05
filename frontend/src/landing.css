@@ -19,10 +19,16 @@
   --lp-hairline: #e6e8ec;
   --lp-accent: #2f6d4f; /* alpine green — placeholder, swap freely */
   --lp-accent-ink: #ffffff;
+  /* Dark footer (ReadyLaunch-style block) */
+  --lp-footer-bg: var(--lp-ink);
+  --lp-footer-ink: #ffffff;
+  --lp-footer-body: #b4bac4;
+  --lp-footer-muted: #8a919c;
+  --lp-footer-hairline: #2a2f38;
   --lp-radius: 14px;
   --lp-ease: cubic-bezier(0.22, 0.61, 0.36, 1); /* soft "settle" easing */
   --lp-shell: min(1120px, 100% - 40px);
-  /* Hero stage: main window starts at 70% width; scroll zooms it to 80%. */
+  /* Hero stage: main window is a fixed share of the stage width. */
   --lp-stage-w: min(1320px, 100% - 16px);
   --lp-main-w: 78%;
 
@@ -125,6 +131,7 @@
   border-bottom-color: var(--lp-hairline);
 }
 .lp-brand {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -352,7 +359,6 @@
   user-select: none;
 }
 .lp-card.main {
-  /* --lp-main-w scrubbed 70%→80% on scroll (HeroStage); grows from center. */
   width: var(--lp-main-w);
   max-width: 100%;
 }
@@ -1358,6 +1364,15 @@
   line-height: 1.55;
   color: var(--lp-muted);
 }
+.lp-section-head a {
+  color: var(--lp-ink);
+  text-decoration-color: var(--lp-hairline);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+.lp-section-head a:hover {
+  text-decoration-color: currentColor;
+}
 
 /* Alternating feature rows */
 .lp-feature-row {
@@ -1431,10 +1446,11 @@
 /* --- InfoWidget grid (2×2) --- */
 .lp-widgets {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  max-width: 940px;
+  /* Columns hug the fixed 300px cards so the gap is the only spacing. */
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
   margin: 0 auto;
-  gap: 10px;
+  gap: 8px 13px;
 }
 
 .lp-widgets-break {
@@ -1465,73 +1481,483 @@
   }
 }
 
-/* ============================== CTA band ================================== */
-.lp-cta-band {
-  position: relative;
-  overflow: hidden;
-  width: var(--lp-shell);
-  margin: 0 auto clamp(64px, 12vh, 140px);
-  padding: clamp(40px, 8vw, 80px);
-  border-radius: 24px;
-  text-align: center;
-  color: #fff;
-  background:
-    radial-gradient(120% 140% at 50% 0%, #2f6d4f 0%, #1b3d2c 55%, #10201a 100%);
-  box-shadow: 0 40px 80px -50px rgba(16, 19, 26, 0.6);
-}
-
-/* Floating animated path lines — decorative background layer */
-.floating-paths {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-.floating-paths-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.lp-cta-band > :not(.floating-paths) {
-  position: relative;
-  z-index: 1;
-}
-.lp-cta-band h2 {
-  margin: 0 auto 14px;
-  max-width: 40ch;
-  font-size: clamp(28px, 5vw, 46px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.lp-cta-band p {
-  margin: 0 auto 28px;
-  max-width: 80ch;
-  font-size: 17px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
-  white-space: nowrap;
-}
-.lp-cta-band .lp-btn.primary {
-  background: #fff;
-  color: var(--lp-ink);
-}
-
-/* ============================== Footer ==================================== */
+/* ============================== Footer ====================================
+   Full-bleed dark block: brand + CTA left, headed link columns right, then a
+   hairline and the copyright / language bar (ReadyLaunch × Strava). */
 .lp-footer {
+  background: var(--lp-footer-bg);
+  color: var(--lp-footer-body);
+  font-size: 14px;
+}
+.lp-footer-inner {
   width: var(--lp-shell);
   margin: 0 auto;
-  padding: 32px 0 56px;
-  border-top: 1px solid var(--lp-hairline);
+  padding: clamp(48px, 8vh, 72px) 0 28px;
+}
+.lp-footer-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 48px;
+  padding-bottom: clamp(40px, 7vh, 64px);
+}
+.lp-footer-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 280px;
+}
+.lp-footer .lp-brand {
+  color: var(--lp-footer-ink);
+  text-decoration: none;
+}
+/* Brand teal is too dark to read on the ink block — mark goes white here. */
+.lp-footer .logo-dot {
+  color: var(--lp-footer-ink);
+}
+.lp-footer-brand p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--lp-footer-muted);
+}
+.lp-btn.lp-footer-cta {
+  margin-top: 6px;
+  background: var(--lp-footer-ink);
+  color: var(--lp-ink);
+}
+.lp-btn.lp-footer-cta:hover {
+  background: color-mix(in srgb, var(--lp-footer-ink) 88%, var(--lp-ink));
+}
+.lp-footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, auto));
+  gap: 32px clamp(32px, 6vw, 88px);
+}
+.lp-footer-col h2 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lp-footer-ink);
+}
+.lp-footer-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.lp-footer-col a {
+  color: var(--lp-footer-body);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.lp-footer-col a:hover {
+  color: var(--lp-footer-ink);
+}
+.lp-footer-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--lp-footer-hairline);
+  font-size: 13px;
+  color: var(--lp-footer-muted);
+}
+.lp-footer .ls-wrap {
+  margin-left: 0;
+}
+.lp-footer .ls-btn:hover {
+  background: color-mix(in srgb, var(--lp-footer-ink) 10%, transparent);
+}
+/* Bottom of the page — open the language menu upwards. */
+.lp-footer .ls-dropdown {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom right;
+}
+@media (max-width: 860px) {
+  .lp-footer-top {
+    flex-direction: column;
+  }
+}
+@media (max-width: 520px) {
+  .lp-footer-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ============================ Footer pages ================================
+   Pricing / FAQ / About / Contact / Privacy / Terms / Cookies. */
+.lp-page {
+  width: var(--lp-shell);
+  margin: 0 auto;
+  padding: clamp(48px, 10vh, 96px) 0 clamp(64px, 12vh, 120px);
+}
+.lp-page-head {
+  max-width: none;
+  margin: 0 0 clamp(36px, 6vh, 56px);
+}
+.lp-page-head h1 {
+  margin: 0 0 14px;
+  font-size: clamp(34px, 5.5vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-page-lede {
+  margin: 0;
+  font-size: clamp(16px, 2.2vw, 18px);
+  line-height: 1.55;
+  color: var(--lp-muted);
+}
+.lp-page-meta {
+  margin: 16px 0 0;
   font-size: 13px;
   color: var(--lp-muted);
+}
+.lp-page a:not(.lp-btn) {
+  color: var(--lp-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--lp-hairline);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+.lp-page a:not(.lp-btn):hover {
+  text-decoration-color: currentColor;
+}
+
+/* About: the closing "Who's behind it" line runs full shell width (one line on
+   desktop); the other sections keep the 720px reading column. */
+.lp-about .lp-doc-body {
+  max-width: none;
+}
+.lp-about .lp-doc-section:not(:last-child) {
+  max-width: 720px;
+}
+
+/* Long-form docs: sticky contents rail + body */
+.lp-doc {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 80px);
+  align-items: start;
+}
+.lp-doc-rail {
+  position: sticky;
+  top: 88px;
+  font-size: 13px;
+}
+.lp-doc-rail-title {
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-doc-rail ol,
+.lp-doc-rail ul {
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.lp-page .lp-doc-rail a {
+  color: var(--lp-muted);
+  text-decoration: none;
+}
+.lp-page .lp-doc-rail a:hover {
+  color: var(--lp-ink);
+}
+.lp-doc-body {
+  max-width: 720px;
+  color: var(--lp-body);
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+.lp-doc-section {
+  scroll-margin-top: 88px;
+  padding: 0 0 28px;
+  margin: 0 0 28px;
+  border-bottom: 1px solid var(--lp-hairline);
+}
+.lp-doc-section:last-child {
+  border-bottom: none;
+}
+.lp-doc-section h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-doc-num {
+  margin-right: 8px;
+  color: var(--lp-muted);
+  font-weight: 500;
+}
+/* Legal docs fill the column beside the contents rail (no 720px cap). */
+.lp-doc .lp-doc-body {
+  max-width: none;
+}
+.lp-doc-section p,
+.lp-doc-section li,
+.lp-page-lede {
+  text-wrap: pretty; /* avoid one-word last lines */
+}
+.lp-doc-section p {
+  margin: 0 0 12px;
+}
+.lp-doc-section ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.lp-doc-table-wrap {
+  margin: 4px 0 14px;
+  overflow-x: auto;
+  border: 1px solid var(--lp-hairline);
+  border-radius: 10px;
+}
+.lp-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lp-doc-table th,
+.lp-doc-table td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--lp-hairline);
+}
+.lp-doc-table tr:last-child td {
+  border-bottom: none;
+}
+.lp-doc-table th {
+  background: var(--lp-bg-soft);
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-doc-table code {
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* Duration column ("10 minutes") stays on one line. */
+.lp-doc-table th:last-child,
+.lp-doc-table td:last-child {
+  white-space: nowrap;
+}
+@media (max-width: 860px) {
+  .lp-doc {
+    grid-template-columns: 1fr;
+  }
+  .lp-doc-rail {
+    display: none;
+  }
+}
+
+/* Pricing (landing section) — one plan while in beta */
+.lp-pricing {
+  max-width: 460px;
+  margin: 0 auto;
+}
+.lp-plan {
+  padding: 28px;
+  border: 1px solid var(--lp-hairline);
+  border-radius: var(--lp-radius);
+  background: var(--lp-bg);
+  box-shadow: 0 24px 48px -36px rgba(16, 19, 26, 0.35);
+}
+.lp-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lp-plan-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-plan-badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--lp-bg-soft);
+  border: 1px solid var(--lp-hairline);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lp-body);
+}
+.lp-plan-price {
+  margin: 18px 0 6px;
+  color: var(--lp-muted);
+}
+.lp-plan-price span {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-plan-blurb {
+  margin: 0 0 20px;
+  line-height: 1.55;
+}
+.lp-btn.lp-plan-cta {
+  width: 100%;
+}
+.lp-plan-features {
+  margin: 24px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--lp-hairline);
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  font-size: 14.5px;
+}
+.lp-plan-features li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.lp-plan-features svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--lp-accent);
+}
+.lp-pricing-note {
+  margin: 24px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--lp-muted);
+}
+
+/* FAQ (landing section) — rows morph open (grid rows 0fr → 1fr), no pop */
+.lp-faq {
+  max-width: 760px;
+  margin: 0 auto;
+  border-top: 1px solid var(--lp-hairline);
+}
+.lp-faq-item {
+  border-bottom: 1px solid var(--lp-hairline);
+}
+.lp-faq-item h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.lp-faq-item button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 16.5px;
+  font-weight: 500;
+  color: var(--lp-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lp-faq-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+.lp-faq-icon::before,
+.lp-faq-icon::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 0.25s var(--lp-ease);
+}
+.lp-faq-icon::after {
+  transform: rotate(90deg);
+}
+.lp-faq-item.is-open .lp-faq-icon::after {
+  transform: rotate(0deg);
+}
+.lp-faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.28s var(--lp-ease),
+    opacity 0.2s ease;
+}
+.lp-faq-item.is-open .lp-faq-answer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.lp-faq-answer > div {
+  overflow: hidden;
+}
+.lp-faq-answer p {
+  margin: 0;
+  padding: 0 32px 22px 0;
+  line-height: 1.65;
+}
+
+/* Contact */
+.lp-contact {
+  max-width: none;
+}
+.lp-page a.lp-contact-email {
+  display: inline-block;
+  margin-bottom: 36px;
+  font-size: clamp(22px, 3.4vw, 30px);
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+.lp-contact-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.lp-contact-card {
+  padding: 26px 28px 28px;
+  border: 1px solid var(--lp-hairline);
+  border-radius: var(--lp-radius);
+  background: var(--lp-bg-soft);
+}
+.lp-contact-card h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-contact-card p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+@media (max-width: 720px) {
+  .lp-contact-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-faq-answer,
+  .lp-faq-icon::before,
+  .lp-faq-icon::after {
+    transition: none;
+  }
 }
 
 /* Feature row "plan-bigger" — 30% larger demo. */

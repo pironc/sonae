@@ -10,6 +10,9 @@ import {
 } from "react-router-dom";
 import AppShell from "./AppShell";
 import Landing from "./Landing";
+import SitePage from "./SitePages";
+import { SiteScrollManager } from "./SiteChrome";
+import { SITE_PAGES } from "./siteInfo";
 import AuthPage from "./auth/AuthPage";
 import VerifyEmailPage from "./auth/VerifyEmailPage";
 import OAuthPopupCallback from "./auth/OAuthPopupCallback";
@@ -60,10 +63,17 @@ const appRouter = createBrowserRouter([
   },
 ]);
 
+// Footer pages (pricing, FAQ, legal…) share the landing nav + footer.
 const landingRoutes = (
-  <Routes>
-    <Route path="/*" element={<Landing />} />
-  </Routes>
+  <>
+    <SiteScrollManager />
+    <Routes>
+      {SITE_PAGES.map((page) => (
+        <Route key={page} path={`/${page}`} element={<SitePage page={page} />} />
+      ))}
+      <Route path="/*" element={<Landing />} />
+    </Routes>
+  </>
 );
 
 // AuthProvider wraps only the app branch: the landing is static and must not

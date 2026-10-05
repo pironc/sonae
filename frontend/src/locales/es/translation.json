@@ -45,30 +45,26 @@
     "primary": "Principal"
   },
   "hero": {
-    "title": "Conoce el clima que hay realmente allá arriba.",
-    "lede": "Sonae mapea tu ruta y cronologia con microclimas ajustados a la altitud y un analisis de riesgos con IA. Para que entiendas las condiciones antes de salir, no despues.",
-    "ctaBand": {
-      "title": "Planifica mejor. Camina más seguro.",
-      "body": "Traza tu ruta, lee la montaña y sal sabiendo lo que te espera allá arriba."
-    }
+    "title": "Conoce el clima que hay realmente allá arriba",
+    "lede": "Sonae mapea tu ruta y cronologia con microclimas ajustados a la altitud y un analisis de riesgos con IA. Para que entiendas las condiciones antes de salir, no despues"
   },
   "plan": {
     "title": "Ajusta cualquier línea a senderos reales",
-    "body1": "Coloca puntos de inicio, via y fin en cualquier lugar de la Tierra. Sonae los enruta por caminos reales, segun tus preferencias de superficie y elevacion, orientado a senderismo y caminos por defecto.",
-    "body2": "Dibuja a mano alzada o deja que el enrutador automático elija la mejor línea. Ajusta la distancia, el tipo de superficie y la tolerancia de ascenso hasta que la ruta coincida con tu ritmo."
+    "body1": "Coloca puntos de inicio, via y fin en cualquier lugar de la Tierra. Sonae los enruta por caminos reales, segun tus preferencias de superficie y elevacion, orientado a senderismo y caminos por defecto",
+    "body2": "Dibuja a mano alzada o deja que el enrutador automático elija la mejor línea. Ajusta la distancia, el tipo de superficie y la tolerancia de ascenso hasta que la ruta coincida con tu ritmo"
   },
   "snapshots": {
     "title": "Todo lo que necesitas, de un vistazo",
-    "body": "Los datos clave que importan en cada ruta, uno al lado del otro."
+    "body": "Los datos clave que importan en cada ruta, uno al lado del otro"
   },
   "widgets": {
     "weather": {
       "title": "Clima",
-      "hoverText": "Sol y nubes con una ligera brisa del noroeste. Sin lluvia prevista. Visibilidad despejada por encima de 2000 m."
+      "hoverText": "Sol y nubes con una ligera brisa del noroeste. Sin lluvia prevista. Visibilidad despejada por encima de 2000 m"
     },
     "elevation": {
       "title": "Elevación",
-      "hoverText": "Una subida constante a lo largo de 12,4 km. La pendiente más pronunciada alcanza el 22 % en la aproximación al collado."
+      "hoverText": "Una subida constante a lo largo de 12,4 km. La pendiente más pronunciada alcanza el 22 % en la aproximación al collado"
     },
     "gear": {
       "title": "Equipo",
@@ -79,15 +75,15 @@
         "incomplete": "Incompleto"
       },
       "hoverText": {
-        "suitable": "Tu chaqueta de plumón Forclaz 900 y tus botas Salomon Quest están hechas para esto. Preparadas para nieve y frío hasta −5 °C.",
-        "limited": "Tu chaqueta MH500 corta el viento pero no tiene aislamiento. El collado puede bajar a 2 °C. Lleva una capa intermedia cálida.",
-        "notSuitable": "El forro polar MH100 es demasiado ligero para esta ruta. Clasificado para 3 °C sin protección contra el viento, pero el paso puede bajar de −2 °C.",
-        "incomplete": "Necesitamos más datos de equipo para evaluar esta ruta. Añade una chaqueta aislante y un saco de dormir para una evaluación completa."
+        "suitable": "Tu chaqueta de plumón Forclaz 900 y tus botas Salomon Quest están hechas para esto. Preparadas para nieve y frío hasta −5 °C",
+        "limited": "Tu chaqueta MH500 corta el viento pero no tiene aislamiento. El collado puede bajar a 2 °C. Lleva una capa intermedia cálida",
+        "notSuitable": "El forro polar MH100 es demasiado ligero para esta ruta. Clasificado para 3 °C sin protección contra el viento, pero el paso puede bajar de −2 °C",
+        "incomplete": "Necesitamos más datos de equipo para evaluar esta ruta. Añade una chaqueta aislante y un saco de dormir para una evaluación completa"
       }
     },
     "refuges": {
       "title": "Refugios",
-      "hoverText": "Refuge des Conscrits en el km 18 y Refuge de la Balme en el km 32. Ambos abiertos durante la temporada. Reserva con antelación, los fines de semana se llenan rápido."
+      "hoverText": "Refuge des Conscrits en el km 18 y Refuge de la Balme en el km 32. Ambos abiertos durante la temporada. Reserva con antelación, los fines de semana se llenan rápido"
     },
     "daylight": {
       "title": "Luz diurna",
@@ -111,7 +107,7 @@
   },
   "chat": {
     "title": "Charlar con un guía de montaña",
-    "subtitle": "Sonae lee datos reales de previsión y terreno, para darte una respuesta informada, no genérica.",
+    "subtitle": "Sonae lee datos reales de previsión y terreno, para darte una respuesta informada, no genérica",
     "assistant": "Sonae",
     "placeholder": {
       "ask": "Pregunta sobre rutas, clima, equipo o planificación de viajes.",
@@ -566,11 +562,376 @@
     "minShort": "min"
   },
   "footer": {
-    "copyright": "© {{year}} Sonae · Planifica mejor. Camina más seguro."
+    "tagline": "Planifica rutas de montaña con un clima ajustado a la altitud y un asistente que lee el terreno contigo",
+    "copyright": "© {{year}} Sonae. Todos los derechos reservados",
+    "groups": {
+      "product": "Producto",
+      "company": "Empresa",
+      "legal": "Legal"
+    },
+    "links": {
+      "features": "Funciones",
+      "askSonae": "Ask Sonae",
+      "pricing": "Precios",
+      "faq": "Preguntas frecuentes",
+      "about": "Acerca de",
+      "contact": "Contacto",
+      "privacy": "Política de privacidad",
+      "terms": "Condiciones de uso",
+      "cookies": "Política de cookies"
+    }
   },
   "marquee": null,
   "heroDemo": {
-    "chatUser": "Como se sentira el clima en esta caminata?",
-    "weatherReply": "Frio en la cresta — unos −2°C el {start}, sensacion termica cerca de −8°C. Capa base + intermedia + cortaviento. Posible lluvia ligera el {end} hacia Queralbs — impermeable en la mochila."
+    "chatUser": "¿Qué tiempo hará en esta caminata?",
+    "weatherReply": "Frío en la cresta, unos −2 °C el sábado con sensación térmica cercana a −8 °C. Lleva capa base, capa intermedia y chaqueta impermeable. Es posible que llueva un poco el domingo hacia Queralbs, así que lleva el impermeable a mano."
+  },
+  "pages": {
+    "common": {
+      "updated": "Última actualización: {{date}}",
+      "contents": "En esta página",
+      "translationNote": "Esto es una traducción. Si difiere de la versión en inglés, prevalece la versión en inglés."
+    },
+    "pricing": {
+      "title": "Precios sencillos",
+      "lede": "Sonae es gratis mientras esté en beta. Sin tarjeta, sin periodo de prueba, solo planifica",
+      "plan": {
+        "name": "Beta",
+        "badge": "Todo incluido",
+        "price": "Gratis",
+        "blurb": "Todas las funciones están disponibles mientras Sonae esté en beta",
+        "features": [
+          "Planificación de rutas ilimitada: trázala o simplemente pídela",
+          "Clima ajustado a la altitud a lo largo de tu ruta",
+          "Ask Sonae: riesgos, equipo, refugios y zonas de acampada",
+          "Perfil de altitud y vista del relieve para cada ruta",
+          "Guarda rutas, comparte enlaces públicos y exporta a GPX"
+        ]
+      }
+    },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "lede": "Todo lo que puedes querer saber antes de subir",
+      "items": [
+        {
+          "q": "¿Qué es Sonae?",
+          "a": "Sonae es un planificador de rutas de montaña. Trazas una ruta (o describes adónde quieres ir) y Sonae la ajusta a los senderos, genera un perfil de elevación, pronostica el tiempo a la altitud de cada tramo de la ruta y te permite preguntar a un asistente sobre riesgos, equipo, refugios y dónde acampar"
+        },
+        {
+          "q": "¿Cómo se «ajusta a la altitud» el clima?",
+          "a": "Los modelos meteorológicos hacen la previsión para la altura media de una celda de la cuadrícula, que puede diferir cientos de metros en una cresta o en un valle. Sonae toma puntos de control a lo largo de tu ruta y corrige la previsión según la elevación real de cada punto, de modo que la cima y el inicio del sendero tienen temperaturas distintas. Las previsiones proceden de Open-Meteo y alcanzan hasta 16 días"
+        },
+        {
+          "q": "¿De dónde salen las respuestas de Sonae?",
+          "a": "De datos reales, no de lo que imagina una IA. Las previsiones vienen de Open-Meteo, los senderos, cabañas y refugios de OpenStreetMap, y las altitudes de datos del terreno a lo largo de tu ruta exacta. El papel de la IA es reunir todo eso y presentarlo con claridad —el tiempo en cada tramo, las subidas que te esperan, dónde parar— para que tengas la visión completa en un solo lugar, sin tener que contrastar una docena de webs. Aun así, las condiciones en la montaña pueden cambiar rápido: echa un último vistazo a la previsión oficial y al boletín de aludes antes de salir. En caso de emergencia en Europa, llama al 112"
+        },
+        {
+          "q": "¿Puedo exportar mis rutas?",
+          "a": "Sí. Cualquier ruta se puede descargar como archivo GPX, compatible con la mayoría de los relojes GPS y apps de navegación"
+        },
+        {
+          "q": "¿Quién puede ver mis rutas?",
+          "a": "Las rutas son privadas por defecto. Puedes compartir una ruta con usuarios concretos de Sonae por correo electrónico, o hacerla pública para que cualquiera con el enlace pueda verla. Nadie más que tú puede editarla"
+        },
+        {
+          "q": "¿Cómo elimino mi cuenta?",
+          "a": "Escribe a {{email}} y eliminaremos tu cuenta, tu perfil y tus rutas en un plazo de 30 días"
+        }
+      ]
+    },
+    "about": {
+      "title": "Acerca de Sonae",
+      "lede": "Un planificador de rutas para quienes prefieren saber qué está haciendo la montaña antes de estar en ella",
+      "sections": [
+        {
+          "h": "Por qué lo creamos",
+          "p": [
+            "Planificar una excursión suele implicar hacer malabares con un mapa, una previsión meteorológica del fondo del valle y una docena de pestañas del navegador. La previsión dice 18 °C, pero el collado que cruzas a 2.800 m estará cerca de la congelación. Sonae reúne en un solo lugar la ruta, el terreno y el clima a la altitud correcta."
+          ]
+        },
+        {
+          "h": "Qué hace Sonae",
+          "list": [
+            "Ajusta tu ruta a senderos reales y genera el perfil de elevación",
+            "Corrige la previsión según la elevación de cada tramo de la ruta",
+            "Te permite preguntar sobre riesgos, equipo, refugios y zonas de acampada para tus fechas",
+            "Mantiene tus rutas guardadas, listas para compartir y exportables a GPX"
+          ]
+        },
+        {
+          "h": "Construido con datos abiertos",
+          "p": [
+            "Sonae se apoya en proyectos abiertos: OpenStreetMap y sus colaboradores para senderos y refugios, Open-Meteo para el clima, Valhalla para el enrutamiento y OpenTopoData para la elevación. Las teselas del mapa las proporciona MapTiler."
+          ]
+        },
+        {
+          "h": "Quién está detrás",
+          "p": [
+            "Sonae es un proyecto independiente. Está en beta: tus comentarios, informes de errores e ideas son realmente bienvenidos en {{email}}."
+          ]
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contacto",
+      "lede": "Sonae es un pequeño proyecto independiente: cada mensaje lo lee una persona",
+      "cards": [
+        {
+          "h": "Soporte",
+          "p": "¿Algo no funciona o una ruta parece incorrecta? Cuéntanos qué estabas haciendo e incluye el enlace de la ruta si puedes."
+        },
+        {
+          "h": "Comentarios e ideas",
+          "p": "¿Echas en falta una función o hay una región que funciona mal? Nos encantaría saber qué haría Sonae más útil para ti."
+        },
+        {
+          "h": "Solicitudes de privacidad",
+          "p": "Para acceder a tus datos, rectificarlos o eliminarlos, escríbenos desde la dirección asociada a tu cuenta para que podamos verificar que eres tú."
+        }
+      ],
+      "faqHint": "Muchas preguntas ya tienen respuesta en las <faq>preguntas frecuentes</faq>"
+    },
+    "privacy": {
+      "title": "Política de privacidad",
+      "lede": "Qué datos personales recopila Sonae, para qué, con quién se comparten y qué derechos tienes sobre ellos",
+      "sections": [
+        {
+          "h": "Quiénes somos",
+          "p": [
+            "Sonae (sonae.io y app.sonae.io) está gestionado por {{operator}}, que es el responsable del tratamiento de los datos personales descritos aquí. Puedes contactarnos en {{email}} para cualquier cuestión relacionada con la privacidad."
+          ]
+        },
+        {
+          "h": "Datos que recopilamos",
+          "list": [
+            "Datos de la cuenta: tu dirección de correo electrónico, tu contraseña (almacenada únicamente como hash unidireccional) y, si los añades, un nombre visible, una biografía y una foto de perfil.",
+            "Preferencias: tu idioma y tus unidades de distancia y elevación.",
+            "Inicio de sesión con Google (opcional): el identificador de tu cuenta de Google, tu dirección de correo electrónico y si está verificada. Nunca vemos tu contraseña de Google.",
+            "Rutas: los puntos de paso y el trazado que dibujas, el título, la descripción, las fechas previstas, la visibilidad, las cifras de distancia y elevación, una miniatura del mapa generada y las direcciones de correo electrónico de las personas con las que compartes una ruta.",
+            "Preguntas a Ask Sonae: tu mensaje y un resumen de la ruta (puntos de paso, elevaciones, fechas y previsión) se tratan para generar una respuesta. Las conversaciones no se guardan en tu cuenta.",
+            "Búsquedas de lugares: el texto que escribes en el buscador de ubicaciones.",
+            "Sesiones iniciadas: un token de sesión (almacenado como hash), el agente de usuario del navegador y la dirección IP de la sesión, y su fecha de caducidad.",
+            "Estadísticas de visitas: la primera vez que una dirección IP nos visita, la registramos junto con el país al que corresponde, para poder contar los visitantes por país."
+          ],
+          "after": [
+            "No utilizamos publicidad, no vendemos datos personales y no utilizamos herramientas de analítica de terceros ni cookies de seguimiento."
+          ]
+        },
+        {
+          "h": "Para qué los utilizamos",
+          "list": [
+            "Para prestar el servicio en el que te registraste: tu cuenta, tus rutas guardadas, las previsiones y las respuestas del asistente (ejecución de un contrato).",
+            "Para enviar correos electrónicos del servicio, como la verificación de la dirección (ejecución de un contrato).",
+            "Para mantener las cuentas seguras y prevenir abusos: sesiones y direcciones IP (interés legítimo).",
+            "Para conocer, de forma agregada, de qué países proceden los visitantes (interés legítimo)."
+          ]
+        },
+        {
+          "h": "Con quién los compartimos",
+          "p": [
+            "Utilizamos los siguientes proveedores para hacer funcionar Sonae. Solo reciben los datos necesarios para su parte del servicio:"
+          ],
+          "list": [
+            "Alojamiento: Vercel (sitio web), Fly.io (servidores de la aplicación, región de París) y Supabase (base de datos).",
+            "Correo electrónico: Brevo, para enviar los correos de verificación y de la cuenta.",
+            "Google: inicio de sesión si lo eliges, y Gemini, el modelo de lenguaje que redacta las respuestas de Ask Sonae.",
+            "Servicios de mapas y datos: MapTiler (teselas del mapa, cargadas directamente por tu navegador, por lo que MapTiler ve tu dirección IP), Open-Meteo (clima), OpenTopoData (elevación) y servicios de OpenStreetMap: Nominatim (búsqueda de lugares), Overpass (senderos y refugios) y Valhalla (enrutamiento). Estos reciben coordenadas o texto de búsqueda desde nuestros servidores, no los datos de tu cuenta.",
+            "ip-api.com, para determinar el país correspondiente a la dirección IP de un visitante."
+          ],
+          "after": [
+            "Algunos de estos proveedores tratan datos fuera de la Unión Europea, en particular en Estados Unidos. Cuando esto ocurre, las transferencias se basan en las garantías que ofrecen dichos proveedores, como el Marco de Privacidad de Datos UE-EE. UU. o las cláusulas contractuales tipo de la Comisión Europea."
+          ]
+        },
+        {
+          "h": "Cuánto tiempo los conservamos",
+          "list": [
+            "Cuenta, perfil y rutas: mientras exista tu cuenta. Las rutas que eliminas se borran de inmediato.",
+            "Sesiones: caducan a los 30 días o cuando cierras sesión.",
+            "Estadísticas de visitas: se conservan con fines estadísticos agregados. Pídenoslo y eliminaremos cualquier registro que te concierna.",
+            "Cuando nos pides que eliminemos tu cuenta, eliminamos tu cuenta, tu perfil y tus rutas en un plazo de 30 días."
+          ]
+        },
+        {
+          "h": "Tus derechos",
+          "p": [
+            "En virtud del RGPD, tienes derecho a acceder a tus datos personales, rectificarlos y suprimirlos, a limitar su tratamiento u oponerte a él, y a recibirlos en un formato portable. Para ejercer cualquiera de estos derechos, escribe a {{email}} desde la dirección asociada a tu cuenta.",
+            "Si consideras que hemos tratado tus datos de forma indebida, puedes presentar una reclamación ante tu autoridad de protección de datos, por ejemplo la CNIL (cnil.fr) en Francia."
+          ]
+        },
+        {
+          "h": "Cookies",
+          "p": [
+            "Sonae solo utiliza cookies estrictamente necesarias para mantener tu sesión iniciada y completar el inicio de sesión con Google. La Política de cookies las enumera una por una."
+          ]
+        },
+        {
+          "h": "Menores",
+          "p": [
+            "Sonae no está dirigido a menores de 15 años y no recopilamos sus datos de forma consciente."
+          ]
+        },
+        {
+          "h": "Cambios en esta política",
+          "p": [
+            "Si modificamos esta política de forma relevante, actualizaremos la fecha que figura al principio y, en caso de cambios importantes, lo comunicaremos por correo electrónico a los titulares de cuentas."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Condiciones de uso",
+      "lede": "Las normas para usar Sonae. Lee con atención la sección de seguridad: es la más importante",
+      "sections": [
+        {
+          "h": "Sobre estas condiciones",
+          "p": [
+            "Estas condiciones regulan tu uso de Sonae (sonae.io y app.sonae.io), gestionado por {{operator}}. Al crear una cuenta o utilizar Sonae, las aceptas. Si no estás de acuerdo, no utilices el servicio."
+          ]
+        },
+        {
+          "h": "El servicio",
+          "p": [
+            "Sonae te ayuda a planificar rutas de montaña: ajusta las rutas a los senderos, muestra la elevación y el clima ajustado a la altitud, y responde preguntas mediante un asistente de IA. Sonae está en beta y es gratuito. Las funciones pueden cambiar, añadirse o eliminarse a medida que el producto evoluciona."
+          ]
+        },
+        {
+          "h": "Seguridad en la montaña",
+          "p": [
+            "Sonae es una ayuda para planificar, no un guía. Las actividades de montaña conllevan un riesgo real de lesiones o muerte."
+          ],
+          "list": [
+            "Las rutas, los mapas, las elevaciones, las previsiones y las respuestas del asistente pueden ser inexactos, incompletos o estar desactualizados. El asistente puede equivocarse con total seguridad.",
+            "Consulta siempre las previsiones meteorológicas oficiales, los boletines de aludes y las condiciones locales, y sigue las indicaciones de las autoridades y los guías locales.",
+            "Lleva el equipo adecuado, incluido un mapa y un medio de orientación que no dependa de Sonae.",
+            "Solo tú eres responsable de decidir si vas, adónde y cuándo, y de darte la vuelta.",
+            "Sonae no es un servicio de emergencias. En caso de emergencia en Europa, llama al 112."
+          ]
+        },
+        {
+          "h": "Tu cuenta",
+          "p": [
+            "Debes tener al menos 15 años para crear una cuenta. Proporciona información veraz, no compartas tu contraseña y avísanos en {{email}} si crees que tu cuenta se ha visto comprometida. Eres responsable de la actividad de tu cuenta."
+          ]
+        },
+        {
+          "h": "Tu contenido",
+          "p": [
+            "Las rutas y los textos que creas siguen siendo tuyos. Nos concedes una licencia para almacenarlos, tratarlos y mostrarlos únicamente en la medida necesaria para hacer funcionar Sonae, por ejemplo, para mostrar una ruta a las personas con las que la compartes o, si la haces pública, a cualquiera que tenga el enlace. Las rutas privadas solo son visibles para ti. Puedes eliminar tus rutas en cualquier momento."
+          ]
+        },
+        {
+          "h": "Uso aceptable",
+          "p": [
+            "No utilices Sonae para infringir la ley, vulnerar los derechos de terceros ni publicar contenido ofensivo en los títulos o descripciones de las rutas. No intentes perturbar el servicio, buscar vulnerabilidades en él sin permiso ni extraer datos de forma masiva de él o de sus fuentes de datos de terceros."
+          ]
+        },
+        {
+          "h": "Datos de terceros",
+          "p": [
+            "Sonae se basa en datos abiertos y de terceros: datos cartográficos © colaboradores de OpenStreetMap (ODbL), datos meteorológicos de Open-Meteo (CC BY 4.0), elevación de OpenTopoData y teselas del mapa © MapTiler. Estas fuentes se proporcionan tal cual y su exactitud escapa a nuestro control."
+          ]
+        },
+        {
+          "h": "Ausencia de garantía y responsabilidad",
+          "p": [
+            "Sonae se ofrece de forma gratuita, «tal cual» y «según disponibilidad», sin garantía alguna de que sea exacto, ininterrumpido o libre de errores. En la máxima medida permitida por la ley, no somos responsables de ninguna pérdida, lesión o daño derivados de tu uso de Sonae o de tu confianza en su información. Nada de lo dispuesto en estas condiciones limita los derechos que te corresponden como consumidor y que no pueden excluirse por ley."
+          ]
+        },
+        {
+          "h": "Suspensión y cierre",
+          "p": [
+            "Puedes dejar de usar Sonae y pedirnos que eliminemos tu cuenta en cualquier momento. Podemos suspender o cerrar las cuentas que incumplan estas condiciones. Al tratarse de un servicio en beta, Sonae también puede modificarse o interrumpirse. En ese caso, avisaremos con una antelación razonable para que puedas exportar tus rutas."
+          ]
+        },
+        {
+          "h": "Cambios en estas condiciones",
+          "p": [
+            "Podemos actualizar estas condiciones. Cambiaremos la fecha que figura al principio y, en caso de cambios importantes, lo notificaremos por correo electrónico a los titulares de cuentas. Si sigues utilizando Sonae después de un cambio, aceptas las nuevas condiciones."
+          ]
+        },
+        {
+          "h": "Legislación aplicable",
+          "p": [
+            "Estas condiciones se rigen por la legislación francesa. Si resides en la UE, también conservas la protección de las normas imperativas de consumo de tu país de residencia."
+          ]
+        },
+        {
+          "h": "Contacto",
+          "p": [
+            "¿Tienes preguntas sobre estas condiciones? Escribe a {{email}}."
+          ]
+        }
+      ]
+    },
+    "cookies": {
+      "title": "Política de cookies",
+      "lede": "Sonae utiliza unas pocas cookies estrictamente necesarias: sin publicidad, sin analítica, sin seguimiento",
+      "sections": [
+        {
+          "h": "Qué utilizamos",
+          "p": [
+            "Estas cookies son necesarias para iniciar sesión, por lo que no requieren tu consentimiento. Sonae funciona sin ninguna otra."
+          ],
+          "table": {
+            "head": [
+              "Nombre",
+              "Finalidad",
+              "Duración"
+            ],
+            "rows": [
+              [
+                "sonae_session",
+                "Mantiene tu sesión iniciada. Los scripts de la página no pueden leerla.",
+                "30 días"
+              ],
+              [
+                "sonae_auth",
+                "Indica a la página de inicio de sonae.io que has iniciado sesión, para que sus botones puedan abrir la app directamente. No contiene datos personales.",
+                "30 días"
+              ],
+              [
+                "g_oauth_state",
+                "Protege el inicio de sesión con Google frente a solicitudes falsificadas.",
+                "10 minutos"
+              ],
+              [
+                "g_oauth_return",
+                "Recuerda a qué página volver tras iniciar sesión con Google.",
+                "10 minutos"
+              ],
+              [
+                "g_oauth_link",
+                "Solo se usa al vincular una cuenta de Google a una cuenta de Sonae existente.",
+                "10 minutos"
+              ]
+            ]
+          }
+        },
+        {
+          "h": "Almacenamiento local",
+          "p": [
+            "Tu navegador también guarda el idioma que has elegido (la entrada i18nextLng del almacenamiento local) para que el sitio se abra en el idioma correcto la próxima vez. Este dato nunca sale de tu dispositivo."
+          ]
+        },
+        {
+          "h": "Terceros",
+          "p": [
+            "Las teselas del mapa se cargan desde MapTiler. No utilizamos cookies publicitarias ni de analítica de terceros."
+          ]
+        },
+        {
+          "h": "Gestionar las cookies",
+          "p": [
+            "Puedes eliminar o bloquear las cookies en la configuración de tu navegador. Si bloqueas las cookies anteriores, no podrás iniciar sesión en Sonae."
+          ]
+        },
+        {
+          "h": "Preguntas",
+          "p": [
+            "Escribe a {{email}}. Para saber cómo tratamos los datos personales en general, consulta la Política de privacidad."
+          ]
+        }
+      ]
+    }
   }
 }

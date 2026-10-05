@@ -45,30 +45,26 @@
     "primary": "Principal"
   },
   "hero": {
-    "title": "Connaissez la météo qui est vraiment là-haut.",
-    "lede": "Sonae cartographie votre itineraire et votre chronologie avec des microclimats ajustes a l'altitude et une analyse des risques par IA. Pour comprendre les conditions avant de partir, pas apres.",
-    "ctaBand": {
-      "title": "Planifiez mieux. Randonnez en sécurité.",
-      "body": "Tracez votre itinéraire, lisez la montagne et partez en sachant ce qui vous attend là-haut."
-    }
+    "title": "Connaissez la météo qui est vraiment là-haut",
+    "lede": "Sonae cartographie votre itineraire et votre chronologie avec des microclimats ajustes a l'altitude et une analyse des risques par IA. Pour comprendre les conditions avant de partir, pas apres"
   },
   "plan": {
     "title": "Alignez n'importe quel tracé sur de vrais sentiers",
-    "body1": "Placez des points de depart, de passage et d'arrivee n'importe ou sur Terre. Sonae les achemine le long de vrais sentiers, selon vos preferences de surface et d'elevation, orientation pietonne et sentiers par defaut.",
-    "body2": "Dessinez à main levée ou laissez le routeur automatique choisir le meilleur tracé. Ajustez la distance, le type de surface et la tolérance de dénivelé jusqu'à ce que l'itinéraire corresponde à votre rythme."
+    "body1": "Placez des points de depart, de passage et d'arrivee n'importe ou sur Terre. Sonae les achemine le long de vrais sentiers, selon vos preferences de surface et d'elevation, orientation pietonne et sentiers par defaut",
+    "body2": "Dessinez à main levée ou laissez le routeur automatique choisir le meilleur tracé. Ajustez la distance, le type de surface et la tolérance de dénivelé jusqu'à ce que l'itinéraire corresponde à votre rythme"
   },
   "snapshots": {
     "title": "Tout ce dont vous avez besoin, en un coup d'œil",
-    "body": "Les données clés qui comptent sur chaque itinéraire, côte à côte."
+    "body": "Les données clés qui comptent sur chaque itinéraire, côte à côte"
   },
   "widgets": {
     "weather": {
       "title": "Météo",
-      "hoverText": "Soleil et nuages avec une légère brise du nord-ouest. Aucune pluie prévue. Visibilité dégagée au-dessus de 2000 m."
+      "hoverText": "Soleil et nuages avec une légère brise du nord-ouest. Aucune pluie prévue. Visibilité dégagée au-dessus de 2000 m"
     },
     "elevation": {
       "title": "Dénivelé",
-      "hoverText": "Une montée régulière sur 12,4 km. La pente la plus raide atteint 22 % à l'approche du col."
+      "hoverText": "Une montée régulière sur 12,4 km. La pente la plus raide atteint 22 % à l'approche du col"
     },
     "gear": {
       "title": "Équipement",
@@ -79,15 +75,15 @@
         "incomplete": "Incomplet"
       },
       "hoverText": {
-        "suitable": "Votre doudoune Forclaz 900 et vos chaussures Salomon Quest sont conçues pour cela. Adaptées à la neige et au froid jusqu'à −5 °C.",
-        "limited": "Votre veste MH500 coupe le vent mais n'a pas d'isolation. Le col peut descendre à 2 °C. Ajoutez une couche intermédiaire chaude.",
-        "notSuitable": "La polaire MH100 est trop légère pour cet itinéraire. Prévue pour 3 °C sans protection contre le vent, mais le col peut descendre sous −2 °C.",
-        "incomplete": "Nous avons besoin de plus de données d'équipement pour évaluer cet itinéraire. Ajoutez une veste isolante et un sac de couchage pour une évaluation complète."
+        "suitable": "Votre doudoune Forclaz 900 et vos chaussures Salomon Quest sont conçues pour cela. Adaptées à la neige et au froid jusqu'à −5 °C",
+        "limited": "Votre veste MH500 coupe le vent mais n'a pas d'isolation. Le col peut descendre à 2 °C. Ajoutez une couche intermédiaire chaude",
+        "notSuitable": "La polaire MH100 est trop légère pour cet itinéraire. Prévue pour 3 °C sans protection contre le vent, mais le col peut descendre sous −2 °C",
+        "incomplete": "Nous avons besoin de plus de données d'équipement pour évaluer cet itinéraire. Ajoutez une veste isolante et un sac de couchage pour une évaluation complète"
       }
     },
     "refuges": {
       "title": "Refuges",
-      "hoverText": "Refuge des Conscrits au km 18 et Refuge de la Balme au km 32. Tous deux ouverts pour la saison. Réservez tôt, les week-ends se remplissent vite."
+      "hoverText": "Refuge des Conscrits au km 18 et Refuge de la Balme au km 32. Tous deux ouverts pour la saison. Réservez tôt, les week-ends se remplissent vite"
     },
     "daylight": {
       "title": "Lumière du jour",
@@ -111,7 +107,7 @@
   },
   "chat": {
     "title": "Discutez avec un guide de montagne",
-    "subtitle": "Sonae lit les vraies prévisions météo et le terrain, pour vous donner une réponse informée, pas générique.",
+    "subtitle": "Sonae lit les vraies prévisions météo et le terrain, pour vous donner une réponse informée, pas générique",
     "assistant": "Sonae",
     "placeholder": {
       "ask": "Posez des questions sur les itinéraires, la météo, l'équipement ou la planification.",
@@ -566,11 +562,376 @@
     "minShort": "min"
   },
   "footer": {
-    "copyright": "© {{year}} Sonae · Planifiez mieux. Randonnez en sécurité."
+    "tagline": "Planifiez vos itinéraires en montagne avec une météo ajustée à l'altitude et un assistant qui lit le terrain avec vous",
+    "copyright": "© {{year}} Sonae. Tous droits réservés",
+    "groups": {
+      "product": "Produit",
+      "company": "Entreprise",
+      "legal": "Informations légales"
+    },
+    "links": {
+      "features": "Fonctionnalités",
+      "askSonae": "Ask Sonae",
+      "pricing": "Tarifs",
+      "faq": "FAQ",
+      "about": "À propos",
+      "contact": "Contact",
+      "privacy": "Confidentialité",
+      "terms": "Conditions d'utilisation",
+      "cookies": "Cookies"
+    }
   },
   "marquee": null,
   "heroDemo": {
-    "chatUser": "Quelle meteo va-t-il faire sur cette randonnee ?",
-    "weatherReply": "Froid sur la crete — environ −2°C le {start}, refroidissement eolien proche de −8°C. Base + intermediaire + coque rigide. Legeres pluies possibles le {end} vers Queralbs — impermeable dans le sac."
+    "chatUser": "Quel temps fera-t-il sur cette randonnée ?",
+    "weatherReply": "Froid sur la crête, environ −2 °C samedi avec un ressenti proche de −8 °C. Prévoyez une couche de base, une couche intermédiaire et une veste imperméable. De légères pluies sont possibles dimanche vers Queralbs, gardez un imperméable dans le sac."
+  },
+  "pages": {
+    "common": {
+      "updated": "Dernière mise à jour : {{date}}",
+      "contents": "Sur cette page",
+      "translationNote": "Ceci est une traduction. En cas de divergence avec la version anglaise, la version anglaise prévaut."
+    },
+    "pricing": {
+      "title": "Des tarifs simples",
+      "lede": "Sonae est gratuit pendant la bêta. Pas de carte bancaire, pas de période d'essai, planifiez tout simplement",
+      "plan": {
+        "name": "Bêta",
+        "badge": "Tout inclus",
+        "price": "Gratuit",
+        "blurb": "Toutes les fonctionnalités sont accessibles tant que Sonae est en bêta",
+        "features": [
+          "Planification d'itinéraires illimitée — tracez-les ou demandez simplement",
+          "Météo ajustée à l'altitude le long de votre itinéraire",
+          "Ask Sonae : dangers, équipement, refuges et bivouacs",
+          "Profil altimétrique et vue du relief pour chaque itinéraire",
+          "Enregistrez vos itinéraires, partagez des liens publics, exportez en GPX"
+        ]
+      }
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "lede": "Tout ce que vous voudrez savoir avant de monter",
+      "items": [
+        {
+          "q": "Qu'est-ce que Sonae ?",
+          "a": "Sonae est un planificateur d'itinéraires en montagne. Vous tracez un itinéraire (ou décrivez où vous voulez aller), et Sonae le cale sur les sentiers, construit un profil altimétrique, prévoit la météo à l'altitude de chaque portion de l'itinéraire et vous permet d'interroger un assistant sur les dangers, l'équipement, les refuges et les endroits où bivouaquer"
+        },
+        {
+          "q": "Comment la météo est-elle « ajustée à l'altitude » ?",
+          "a": "Les modèles météo prévoient le temps pour l'altitude moyenne d'une maille, ce qui peut représenter des centaines de mètres d'écart sur une crête ou dans une vallée. Sonae échantillonne des points de contrôle le long de votre itinéraire et corrige la prévision selon l'altitude réelle de chacun, de sorte que le sommet et le départ du sentier n'ont pas la même température. Les prévisions proviennent d'Open-Meteo et vont jusqu'à 16 jours à l'avance"
+        },
+        {
+          "q": "D'où viennent les réponses de Sonae ?",
+          "a": "De données réelles, pas de ce qu'une IA imagine. Les prévisions viennent d'Open-Meteo, les sentiers, cabanes et refuges d'OpenStreetMap, et les altitudes de données de terrain le long de votre itinéraire exact. Le rôle de l'IA est de rassembler tout cela et de le présenter clairement — la météo sur chaque tronçon, les montées à venir, où s'arrêter — pour que vous ayez une vue complète en un seul endroit, sans recouper une dizaine de sites. Les conditions en montagne peuvent toutefois changer vite : jetez un dernier coup d'œil à la prévision officielle et au bulletin d'avalanche avant de partir. En cas d'urgence en Europe, appelez le 112"
+        },
+        {
+          "q": "Puis-je exporter mes itinéraires ?",
+          "a": "Oui. Tout itinéraire peut être téléchargé au format GPX, compatible avec la plupart des montres GPS et des applications de navigation"
+        },
+        {
+          "q": "Qui peut voir mes itinéraires ?",
+          "a": "Les itinéraires sont privés par défaut. Vous pouvez partager un itinéraire avec des utilisateurs Sonae précis via leur adresse e-mail, ou le rendre public pour que toute personne disposant du lien puisse le consulter. Personne d'autre que vous ne peut le modifier"
+        },
+        {
+          "q": "Comment supprimer mon compte ?",
+          "a": "Écrivez à {{email}} et nous supprimerons votre compte, votre profil et vos itinéraires sous 30 jours"
+        }
+      ]
+    },
+    "about": {
+      "title": "À propos de Sonae",
+      "lede": "Un planificateur d'itinéraires pour celles et ceux qui préfèrent savoir ce que fait la montagne avant d'y être",
+      "sections": [
+        {
+          "h": "Pourquoi nous l'avons créé",
+          "p": [
+            "Préparer une randonnée, c'est souvent jongler entre une carte, une prévision météo de fond de vallée et une dizaine d'onglets. La prévision annonce 18 °C, mais le col que vous franchissez à 2 800 m sera plutôt proche de zéro. Sonae réunit au même endroit l'itinéraire, le terrain et la météo à la bonne altitude."
+          ]
+        },
+        {
+          "h": "Ce que fait Sonae",
+          "list": [
+            "Cale votre itinéraire sur de vrais sentiers et construit le profil altimétrique",
+            "Corrige la prévision selon l'altitude de chaque portion de l'itinéraire",
+            "Vous permet de vous renseigner sur les dangers, l'équipement, les refuges et les bivouacs pour vos dates",
+            "Garde vos itinéraires enregistrés, partageables et exportables en GPX"
+          ]
+        },
+        {
+          "h": "Construit sur des données ouvertes",
+          "p": [
+            "Sonae s'appuie sur des projets ouverts : OpenStreetMap et ses contributeurs pour les sentiers et les refuges, Open-Meteo pour la météo, Valhalla pour le calcul d'itinéraire et OpenTopoData pour l'altitude. Les tuiles cartographiques sont fournies par MapTiler."
+          ]
+        },
+        {
+          "h": "Qui est derrière",
+          "p": [
+            "Sonae est un projet indépendant. Il est en bêta : vos retours, signalements de bugs et idées sont vraiment les bienvenus à {{email}}."
+          ]
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "lede": "Sonae est un petit projet indépendant. Chaque message est lu par un humain",
+      "cards": [
+        {
+          "h": "Assistance",
+          "p": "Quelque chose ne fonctionne pas, ou un itinéraire semble incorrect ? Dites-nous ce que vous faisiez et joignez le lien de l'itinéraire si possible."
+        },
+        {
+          "h": "Retours et idées",
+          "p": "Une fonctionnalité vous manque, ou une région fonctionne mal ? Nous aimerions savoir ce qui rendrait Sonae plus utile pour vous."
+        },
+        {
+          "h": "Demandes relatives à la vie privée",
+          "p": "Pour accéder à vos données, les rectifier ou les supprimer, écrivez-nous depuis l'adresse associée à votre compte afin que nous puissions vérifier qu'il s'agit bien de vous."
+        }
+      ],
+      "faqHint": "De nombreuses questions trouvent déjà leur réponse dans la <faq>FAQ</faq>"
+    },
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "lede": "Les données personnelles que Sonae collecte, pourquoi, avec qui elles sont partagées et les droits dont vous disposez sur celles-ci",
+      "sections": [
+        {
+          "h": "Qui sommes-nous",
+          "p": [
+            "Sonae (sonae.io et app.sonae.io) est exploité par {{operator}}, qui est le responsable du traitement des données personnelles décrites ici. Vous pouvez nous contacter à {{email}} pour toute question relative à la protection de vos données."
+          ]
+        },
+        {
+          "h": "Données que nous collectons",
+          "list": [
+            "Données de compte : votre adresse e-mail, votre mot de passe (conservé uniquement sous forme de hachage irréversible) et, si vous les ajoutez, un nom d'affichage, une biographie et une photo de profil.",
+            "Préférences : votre langue et vos unités de distance et d'altitude.",
+            "Connexion avec Google (facultative) : l'identifiant de votre compte Google, votre adresse e-mail et l'indication de sa vérification. Nous ne voyons jamais votre mot de passe Google.",
+            "Itinéraires : les points de passage et le tracé que vous dessinez, le titre, la description, les dates prévues, la visibilité, les données de distance et de dénivelé, une miniature de carte générée, ainsi que les adresses e-mail des personnes avec qui vous partagez un itinéraire.",
+            "Questions posées à Ask Sonae : votre message et un résumé de l'itinéraire (points de passage, altitudes, dates et prévisions) sont traités pour produire une réponse. Les conversations ne sont pas enregistrées dans votre compte.",
+            "Recherches de lieux : le texte que vous saisissez dans la recherche de lieu.",
+            "Sessions de connexion : un jeton de session (conservé sous forme hachée), l'agent utilisateur du navigateur et l'adresse IP de la session, ainsi que sa date d'expiration.",
+            "Statistiques de visite : lors de la première visite d'une adresse IP, nous l'enregistrons avec le pays auquel elle correspond, afin de compter les visiteurs par pays."
+          ],
+          "after": [
+            "Nous n'utilisons pas de publicité, nous ne vendons pas de données personnelles et nous n'utilisons pas d'outils d'analyse tiers ni de cookies de suivi."
+          ]
+        },
+        {
+          "h": "Pourquoi nous les utilisons",
+          "list": [
+            "Pour fournir le service auquel vous vous êtes inscrit, c'est-à-dire votre compte, vos itinéraires enregistrés, les prévisions et les réponses de l'assistant (exécution d'un contrat).",
+            "Pour envoyer des e-mails de service, comme la vérification de votre adresse (exécution d'un contrat).",
+            "Pour sécuriser les comptes et prévenir les abus, à l'aide des sessions et des adresses IP (intérêt légitime).",
+            "Pour connaître, de manière agrégée, les pays d'où viennent les visiteurs (intérêt légitime)."
+          ]
+        },
+        {
+          "h": "Avec qui nous les partageons",
+          "p": [
+            "Nous faisons appel aux prestataires suivants pour faire fonctionner Sonae. Ils ne reçoivent que les données nécessaires à leur part du service :"
+          ],
+          "list": [
+            "Hébergement : Vercel (site web), Fly.io (serveurs applicatifs, région de Paris) et Supabase (base de données).",
+            "E-mail : Brevo, pour l'envoi des e-mails de vérification et relatifs au compte.",
+            "Google : la connexion si vous la choisissez, et Gemini, le modèle de langage qui rédige les réponses d'Ask Sonae.",
+            "Services de cartographie et de données : MapTiler (tuiles cartographiques, chargées directement par votre navigateur, de sorte que MapTiler voit votre adresse IP), Open-Meteo (météo), OpenTopoData (altitude) et les services OpenStreetMap Nominatim (recherche de lieux), Overpass (sentiers et refuges) et Valhalla (calcul d'itinéraire). Ces services reçoivent des coordonnées ou du texte de recherche depuis nos serveurs, et non les informations de votre compte.",
+            "ip-api.com, pour déterminer le pays correspondant à l'adresse IP d'un visiteur."
+          ],
+          "after": [
+            "Certains de ces prestataires traitent des données en dehors de l'Union européenne, notamment aux États-Unis. Dans ce cas, les transferts reposent sur les garanties offertes par ces prestataires, telles que le Data Privacy Framework UE–États-Unis ou les clauses contractuelles types de la Commission européenne."
+          ]
+        },
+        {
+          "h": "Durée de conservation",
+          "list": [
+            "Compte, profil et itinéraires : tant que votre compte existe. Les itinéraires que vous supprimez sont effacés immédiatement.",
+            "Sessions : elles expirent au bout de 30 jours, ou lorsque vous vous déconnectez.",
+            "Statistiques de visite : conservées à des fins de statistiques agrégées. Sur simple demande, nous supprimerons un enregistrement vous concernant.",
+            "Lorsque vous nous demandez de supprimer votre compte, nous supprimons votre compte, votre profil et vos itinéraires sous 30 jours."
+          ]
+        },
+        {
+          "h": "Vos droits",
+          "p": [
+            "En vertu du RGPD, vous disposez d'un droit d'accès, de rectification et d'effacement de vos données personnelles, du droit d'en limiter le traitement ou de vous y opposer, ainsi que du droit de les recevoir dans un format portable. Pour exercer l'un de ces droits, écrivez à {{email}} depuis l'adresse associée à votre compte.",
+            "Si vous estimez que nous avons mal traité vos données, vous pouvez introduire une réclamation auprès de votre autorité de protection des données, en France la CNIL (cnil.fr)."
+          ]
+        },
+        {
+          "h": "Cookies",
+          "p": [
+            "Sonae utilise uniquement des cookies strictement nécessaires pour vous maintenir connecté et finaliser la connexion avec Google. La Politique relative aux cookies les détaille un par un."
+          ]
+        },
+        {
+          "h": "Enfants",
+          "p": [
+            "Sonae n'est pas destiné aux enfants de moins de 15 ans, et nous ne collectons pas sciemment leurs données."
+          ]
+        },
+        {
+          "h": "Modifications de cette politique",
+          "p": [
+            "Si nous modifions cette politique de manière significative, nous mettrons à jour la date indiquée en haut de page et, pour les changements importants, nous en informerons les titulaires de compte par e-mail."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Conditions d'utilisation",
+      "lede": "Les règles d'utilisation de Sonae. Lisez attentivement la section sur la sécurité, c'est la plus importante",
+      "sections": [
+        {
+          "h": "À propos de ces conditions",
+          "p": [
+            "Les présentes conditions régissent votre utilisation de Sonae (sonae.io et app.sonae.io), exploité par {{operator}}. En créant un compte ou en utilisant Sonae, vous les acceptez. Si vous ne les acceptez pas, veuillez ne pas utiliser le service."
+          ]
+        },
+        {
+          "h": "Le service",
+          "p": [
+            "Sonae vous aide à planifier des itinéraires en montagne : il cale les itinéraires sur les sentiers, affiche l'altitude et une météo ajustée à l'altitude, et répond à vos questions grâce à un assistant IA. Sonae est en bêta et gratuit. Des fonctionnalités peuvent être modifiées, ajoutées ou supprimées à mesure que le produit évolue."
+          ]
+        },
+        {
+          "h": "Sécurité en montagne",
+          "p": [
+            "Sonae est une aide à la préparation, pas un guide. Les activités en montagne comportent un risque réel de blessure ou de mort."
+          ],
+          "list": [
+            "Les itinéraires, cartes, altitudes, prévisions et réponses de l'assistant peuvent être inexacts, incomplets ou obsolètes. L'assistant peut se tromper tout en paraissant sûr de lui.",
+            "Consultez toujours les prévisions météo officielles, les bulletins d'avalanche et les conditions locales, et suivez les conseils des autorités et des guides locaux.",
+            "Emportez un équipement adapté, notamment une carte et un moyen de navigation qui ne dépend pas de Sonae.",
+            "Vous seul êtes responsable de décider s'il faut partir, où et quand, et de faire demi-tour.",
+            "Sonae n'est pas un service d'urgence. En cas d'urgence en Europe, appelez le 112."
+          ]
+        },
+        {
+          "h": "Votre compte",
+          "p": [
+            "Vous devez avoir au moins 15 ans pour créer un compte. Fournissez des informations exactes, gardez votre mot de passe pour vous et prévenez-nous à {{email}} si vous pensez que votre compte a été compromis. Vous êtes responsable de l'activité de votre compte."
+          ]
+        },
+        {
+          "h": "Votre contenu",
+          "p": [
+            "Les itinéraires et textes que vous créez restent les vôtres. Vous nous accordez une licence pour les stocker, les traiter et les afficher uniquement dans la mesure nécessaire au fonctionnement de Sonae, par exemple pour montrer un itinéraire aux personnes avec qui vous le partagez, ou à toute personne disposant du lien si vous le rendez public. Les itinéraires privés ne sont visibles que par vous. Vous pouvez supprimer vos itinéraires à tout moment."
+          ]
+        },
+        {
+          "h": "Utilisation acceptable",
+          "p": [
+            "N'utilisez pas Sonae pour enfreindre la loi, porter atteinte aux droits d'autrui ou publier des contenus offensants dans les titres ou descriptions d'itinéraires. N'essayez pas de perturber le service, d'y rechercher des vulnérabilités sans autorisation, ni d'en extraire massivement les données, ou celles de ses sources de données tierces."
+          ]
+        },
+        {
+          "h": "Données de tiers",
+          "p": [
+            "Sonae s'appuie sur des données ouvertes et de tiers : données cartographiques © contributeurs OpenStreetMap (ODbL), données météo d'Open-Meteo (CC BY 4.0), altitudes d'OpenTopoData et tuiles cartographiques © MapTiler. Ces sources sont fournies en l'état et leur exactitude échappe à notre contrôle."
+          ]
+        },
+        {
+          "h": "Absence de garantie et responsabilité",
+          "p": [
+            "Sonae est fourni gratuitement, « en l'état » et « selon disponibilité », sans aucune garantie d'exactitude, de continuité ou d'absence d'erreurs. Dans toute la mesure permise par la loi, nous ne sommes pas responsables des pertes, blessures ou dommages résultant de votre utilisation de Sonae ou de la confiance accordée à ses informations. Aucune disposition des présentes conditions ne limite les droits dont vous bénéficiez en tant que consommateur et qui ne peuvent être exclus par la loi."
+          ]
+        },
+        {
+          "h": "Suspension et fermeture",
+          "p": [
+            "Vous pouvez cesser d'utiliser Sonae et nous demander de supprimer votre compte à tout moment. Nous pouvons suspendre ou fermer les comptes qui enfreignent les présentes conditions. En tant que service en bêta, Sonae peut également être modifié ou interrompu. Le cas échéant, nous vous en informerons dans un délai raisonnable afin que vous puissiez exporter vos itinéraires."
+          ]
+        },
+        {
+          "h": "Modifications de ces conditions",
+          "p": [
+            "Nous pouvons mettre à jour les présentes conditions. Nous modifierons la date indiquée en haut de page et, pour les changements importants, nous en informerons les titulaires de compte par e-mail. Continuer à utiliser Sonae après une modification vaut acceptation des nouvelles conditions."
+          ]
+        },
+        {
+          "h": "Droit applicable",
+          "p": [
+            "Les présentes conditions sont régies par le droit français. Si vous résidez dans l'UE, vous conservez également la protection des dispositions impératives du droit de la consommation de votre pays de résidence."
+          ]
+        },
+        {
+          "h": "Contact",
+          "p": [
+            "Des questions sur ces conditions ? Écrivez à {{email}}."
+          ]
+        }
+      ]
+    },
+    "cookies": {
+      "title": "Politique relative aux cookies",
+      "lede": "Sonae utilise uniquement quelques cookies strictement nécessaires. Pas de publicité, pas de mesure d'audience, pas de suivi",
+      "sections": [
+        {
+          "h": "Ce que nous utilisons",
+          "p": [
+            "Ces cookies sont indispensables à la connexion, ils ne nécessitent donc pas votre consentement. Sonae fonctionne sans aucun autre cookie."
+          ],
+          "table": {
+            "head": [
+              "Nom",
+              "Finalité",
+              "Durée"
+            ],
+            "rows": [
+              [
+                "sonae_session",
+                "Vous maintient connecté. Non lisible par les scripts de la page.",
+                "30 jours"
+              ],
+              [
+                "sonae_auth",
+                "Indique à la page d'accueil sonae.io que vous êtes connecté, afin que ses boutons puissent ouvrir directement l'application. Ne contient aucune donnée personnelle.",
+                "30 jours"
+              ],
+              [
+                "g_oauth_state",
+                "Protège la connexion avec Google contre les requêtes falsifiées.",
+                "10 minutes"
+              ],
+              [
+                "g_oauth_return",
+                "Mémorise la page vers laquelle revenir après la connexion avec Google.",
+                "10 minutes"
+              ],
+              [
+                "g_oauth_link",
+                "Utilisé uniquement lors de l'association d'un compte Google à un compte Sonae existant.",
+                "10 minutes"
+              ]
+            ]
+          }
+        },
+        {
+          "h": "Stockage local",
+          "p": [
+            "Votre navigateur conserve également la langue que vous avez choisie (l'entrée i18nextLng du stockage local) afin que le site s'ouvre dans la bonne langue la prochaine fois. Elle ne quitte jamais votre appareil."
+          ]
+        },
+        {
+          "h": "Tiers",
+          "p": [
+            "Les tuiles cartographiques sont chargées depuis MapTiler. Nous n'utilisons pas de cookies tiers de publicité ou de mesure d'audience."
+          ]
+        },
+        {
+          "h": "Gérer les cookies",
+          "p": [
+            "Vous pouvez supprimer ou bloquer les cookies dans les paramètres de votre navigateur. Si vous bloquez les cookies ci-dessus, vous ne pourrez pas vous connecter à Sonae."
+          ]
+        },
+        {
+          "h": "Questions",
+          "p": [
+            "Écrivez à {{email}}. Pour savoir comment nous traitons les données personnelles en général, consultez la Politique de confidentialité."
+          ]
+        }
+      ]
+    }
   }
 }

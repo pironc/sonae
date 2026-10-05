@@ -46,30 +46,26 @@
     "primary": "Primary"
   },
   "hero": {
-    "title": "Know the weather that's actually up there.",
-    "lede": "Sonae maps your trail and timeline to altitude-adjusted microclimates and an AI hazard read. So you understand the conditions before you set out, not after.",
-    "ctaBand": {
-      "title": "Plan smarter. Hike safer.",
-      "body": "Draw your route, read the mountain, and set out knowing what's waiting up there."
-    }
+    "title": "Know the weather that's actually up there",
+    "lede": "Sonae maps your trail and timeline to altitude-adjusted microclimates and an AI hazard read. So you understand the conditions before you set out, not after"
   },
   "plan": {
     "title": "Snap any line to real trails",
-    "body1": "Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths, shaped by your surface and elevation preferences, foot and trail biased by default.",
-    "body2": "Draw freehand or let the auto-router pick the best line. Adjust distance, surface type, and climb tolerance until the route matches your pace."
+    "body1": "Drop start, via, and end points anywhere on Earth. Sonae routes them along real paths, shaped by your surface and elevation preferences, foot and trail biased by default",
+    "body2": "Draw freehand or let the auto-router pick the best line. Adjust distance, surface type, and climb tolerance until the route matches your pace"
   },
   "snapshots": {
     "title": "Everything you need, at a glance",
-    "body": "The key data points that matter on any route, side by side."
+    "body": "The key data points that matter on any route, side by side"
   },
   "widgets": {
     "weather": {
       "title": "Weather",
-      "hoverText": "Sun and clouds with a light northwesterly breeze. No rain expected. Clear visibility above 2000 m."
+      "hoverText": "Sun and clouds with a light northwesterly breeze. No rain expected. Clear visibility above 2000 m"
     },
     "elevation": {
       "title": "Elevation",
-      "hoverText": "A steady climb over 12.4 km. The steepest pitch hits 22% at the col approach."
+      "hoverText": "A steady climb over 12.4 km. The steepest pitch hits 22% at the col approach"
     },
     "gear": {
       "title": "Gear",
@@ -80,15 +76,15 @@
         "incomplete": "Incomplete"
       },
       "hoverText": {
-        "suitable": "Your Forclaz 900 down jacket and Salomon Quest boots are built for this. Rated to handle snow and cold down to −5 °C.",
-        "limited": "Your MH500 shell blocks the wind but has no insulation. The col may drop to 2 °C. Pack a warm mid layer.",
-        "notSuitable": "The MH100 fleece is too light for this route. Rated to 3 °C without wind protection, but the pass can dip below −2 °C.",
-        "incomplete": "We need more gear data to assess this route. Add an insulating jacket and a sleeping bag to get a full reading."
+        "suitable": "Your Forclaz 900 down jacket and Salomon Quest boots are built for this. Rated to handle snow and cold down to −5 °C",
+        "limited": "Your MH500 shell blocks the wind but has no insulation. The col may drop to 2 °C. Pack a warm mid layer",
+        "notSuitable": "The MH100 fleece is too light for this route. Rated to 3 °C without wind protection, but the pass can dip below −2 °C",
+        "incomplete": "We need more gear data to assess this route. Add an insulating jacket and a sleeping bag to get a full reading"
       }
     },
     "refuges": {
       "title": "Refuges",
-      "hoverText": "Refuge des Conscrits at km 18 and Refuge de la Balme at km 32. Both open for the season. Book early, weekends fill up fast."
+      "hoverText": "Refuge des Conscrits at km 18 and Refuge de la Balme at km 32. Both open for the season. Book early, weekends fill up fast"
     },
     "daylight": {
       "title": "Daylight",
@@ -112,7 +108,7 @@
   },
   "chat": {
     "title": "Chat with a mountain guide",
-    "subtitle": "Sonae reads real forecast data and terrain, so you get an informed answer, not a generic one.",
+    "subtitle": "Sonae reads real forecast data and terrain, so you get an informed answer, not a generic one",
     "assistant": "Sonae",
     "placeholder": {
       "ask": "Ask about routes, weather, gear, or trip planning.",
@@ -567,10 +563,375 @@
     "minShort": "m"
   },
   "footer": {
-    "copyright": "© {{year}} Sonae · Plan smarter. Hike safer."
+    "tagline": "Plan mountain routes with altitude-adjusted weather and an assistant that reads the terrain with you",
+    "copyright": "© {{year}} Sonae. All rights reserved",
+    "groups": {
+      "product": "Product",
+      "company": "Company",
+      "legal": "Legal"
+    },
+    "links": {
+      "features": "Features",
+      "askSonae": "Ask Sonae",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "about": "About",
+      "contact": "Contact",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Use",
+      "cookies": "Cookie Policy"
+    }
   },
   "heroDemo": {
     "chatUser": "What will the weather feel like on this hike?",
-    "weatherReply": "Cold on the crest — about −2°C on {start}, wind chill near −8°C. Base + mid + hard shell. Light rain possible on {end} toward Queralbs — waterproof in the lid."
+    "weatherReply": "Cold on the crest, about −2°C on Saturday with wind chill near −8°C. Wear a base layer, a mid layer and a hard shell. Light rain is possible on Sunday toward Queralbs, so keep a waterproof in your lid."
+  },
+  "pages": {
+    "common": {
+      "updated": "Last updated: {{date}}",
+      "contents": "On this page",
+      "translationNote": "This is a translation. If it differs from the English version, the English version prevails."
+    },
+    "pricing": {
+      "title": "Simple pricing",
+      "lede": "Sonae is free while it's in beta. No card, no trial clock, just plan",
+      "plan": {
+        "name": "Beta",
+        "badge": "Everything included",
+        "price": "Free",
+        "blurb": "Every feature is available while Sonae is in beta",
+        "features": [
+          "Unlimited route planning — draw it or just ask",
+          "Altitude-adjusted weather along your route",
+          "Ask Sonae: hazards, gear, refuges and campsites",
+          "Elevation profile and terrain view for every route",
+          "Save routes, share public links, export GPX"
+        ]
+      }
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "lede": "Everything you might want to know before heading up",
+      "items": [
+        {
+          "q": "What is Sonae?",
+          "a": "Sonae is a mountain route planner. You draw a route (or describe where you want to go), and Sonae snaps it to trails, builds an elevation profile, forecasts the weather at the altitude of each part of the route, and lets you ask an assistant about hazards, gear, refuges and where to camp"
+        },
+        {
+          "q": "How is the weather 'altitude-adjusted'?",
+          "a": "Weather models forecast for the average height of a grid cell, which can be hundreds of metres off on a ridge or in a valley. Sonae samples checkpoints along your route and corrects the forecast to each checkpoint's real elevation, so the summit and the trailhead get different temperatures. Forecasts come from Open-Meteo and reach up to 16 days ahead"
+        },
+        {
+          "q": "Where do Sonae's answers come from?",
+          "a": "From real data, not from what an AI imagines. Forecasts come from Open-Meteo, trails, huts and refuges from OpenStreetMap, and elevations from terrain data along your exact route. The AI's role is to bring all of it together and lay it out clearly — the weather on each section, the climbs ahead, where to stop — so you get the full picture in one place instead of cross-checking a dozen websites. Mountain conditions can still change quickly, so take a last look at the official forecast and avalanche bulletin before you set off. In an emergency in Europe, call 112"
+        },
+        {
+          "q": "Can I export my routes?",
+          "a": "Yes. Any route can be downloaded as a GPX file, which works with most GPS watches and navigation apps"
+        },
+        {
+          "q": "Who can see my routes?",
+          "a": "Routes are private by default. You can share a route with specific Sonae users by email, or make it public so anyone with its link can view it. Nobody but you can edit it"
+        },
+        {
+          "q": "How do I delete my account?",
+          "a": "Email {{email}} and we'll delete your account, profile and routes within 30 days"
+        }
+      ]
+    },
+    "about": {
+      "title": "About Sonae",
+      "lede": "A route planner for people who'd rather know what the mountain is doing before they're on it",
+      "sections": [
+        {
+          "h": "Why we built it",
+          "p": [
+            "Planning a hike usually means juggling a map, a valley-floor weather forecast and a dozen browser tabs. The forecast says 18 °C, but the col you're crossing at 2,800 m will be closer to freezing. Sonae puts the route, the terrain and the weather at the right altitude in one place."
+          ]
+        },
+        {
+          "h": "What Sonae does",
+          "list": [
+            "Snaps your route to real trails and builds the elevation profile",
+            "Corrects the forecast to the elevation of each part of the route",
+            "Lets you ask about hazards, gear, refuges and campsites for your dates",
+            "Keeps your routes saved, shareable and exportable as GPX"
+          ]
+        },
+        {
+          "h": "Built on open data",
+          "p": [
+            "Sonae stands on the shoulders of open projects: OpenStreetMap and its contributors for trails and huts, Open-Meteo for weather, Valhalla for routing and OpenTopoData for elevation. Map tiles are provided by MapTiler."
+          ]
+        },
+        {
+          "h": "Who's behind it",
+          "p": [
+            "Sonae is an independent project. It's in beta: feedback, bug reports and ideas are genuinely welcome at {{email}}."
+          ]
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "lede": "Sonae is a small independent project. Every message is read by a human",
+      "cards": [
+        {
+          "h": "Support",
+          "p": "Something not working, or a route that looks wrong? Tell us what you were doing and include the route link if you can."
+        },
+        {
+          "h": "Feedback & ideas",
+          "p": "Missing a feature or a region that works badly? We'd love to hear what would make Sonae more useful for you."
+        },
+        {
+          "h": "Privacy requests",
+          "p": "To access, correct or delete your data, write from the address on your account so we can verify it's you."
+        }
+      ],
+      "faqHint": "Many questions are already answered in the <faq>FAQ</faq>"
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "lede": "What personal data Sonae collects, why, who it's shared with, and the rights you have over it",
+      "sections": [
+        {
+          "h": "Who we are",
+          "p": [
+            "Sonae (sonae.io and app.sonae.io) is operated by {{operator}}, who is the data controller for the personal data described here. You can reach us at {{email}} for any privacy question."
+          ]
+        },
+        {
+          "h": "Data we collect",
+          "list": [
+            "Account data: your email address, your password (stored only as a one-way hash), and if you add them, a display name, bio and profile picture.",
+            "Preferences: your language and your distance/elevation units.",
+            "Google sign-in (optional): your Google account identifier, email address and whether it is verified. We never see your Google password.",
+            "Routes: the waypoints and path you draw, title, description, planned dates, visibility, distance and elevation figures, a generated map thumbnail, and the email addresses of people you share a route with.",
+            "Questions to Ask Sonae: your message and a summary of the route (waypoints, elevations, dates and forecast) are processed to produce a reply. Conversations are not saved to your account.",
+            "Place searches: the text you type in the location search.",
+            "Sign-in sessions: a session token (stored hashed), the browser user agent and IP address of the session, and its expiry date.",
+            "Visit statistics: the first time an IP address visits, we record it together with the country it resolves to, so we can count visitors by country."
+          ],
+          "after": [
+            "We do not use advertising, we do not sell personal data, and we do not use third-party analytics or tracking cookies."
+          ]
+        },
+        {
+          "h": "Why we use it",
+          "list": [
+            "To provide the service you signed up for, including your account, saved routes, forecasts and assistant replies (performance of a contract).",
+            "To send service emails such as address verification (performance of a contract).",
+            "To keep accounts secure and prevent abuse, using sessions and IP addresses (legitimate interest).",
+            "To understand, in aggregate, which countries visitors come from (legitimate interest)."
+          ]
+        },
+        {
+          "h": "Who we share it with",
+          "p": [
+            "We use the following providers to run Sonae. They only receive the data needed for their part of the service:"
+          ],
+          "list": [
+            "Hosting: Vercel (website), Fly.io (application servers, Paris region) and Supabase (database).",
+            "Email: Brevo, to deliver verification and account emails.",
+            "Google: sign-in if you choose it, and Gemini, the language model that writes Ask Sonae replies.",
+            "Map and data services: MapTiler (map tiles, loaded directly by your browser, so MapTiler sees your IP address), Open-Meteo (weather), OpenTopoData (elevation), and the OpenStreetMap services Nominatim (place search), Overpass (trails and huts) and Valhalla (routing). These receive coordinates or search text from our servers, not your account details.",
+            "ip-api.com, to resolve a visitor's IP address to a country."
+          ],
+          "after": [
+            "Some of these providers process data outside the European Union, notably in the United States. Where that happens, transfers rely on the safeguards those providers offer, such as the EU–US Data Privacy Framework or the European Commission's Standard Contractual Clauses."
+          ]
+        },
+        {
+          "h": "How long we keep it",
+          "list": [
+            "Account, profile and routes: for as long as your account exists. Routes you delete are removed immediately.",
+            "Sessions: they expire after 30 days, or when you sign out.",
+            "Visit statistics: kept for aggregate statistics. Ask us and we'll remove a record that relates to you.",
+            "When you ask us to delete your account, we delete your account, profile and routes within 30 days."
+          ]
+        },
+        {
+          "h": "Your rights",
+          "p": [
+            "Under the GDPR you have the right to access, correct and delete your personal data, to restrict or object to its processing, and to receive it in a portable format. To exercise any of these rights, email {{email}} from the address on your account.",
+            "If you believe we've mishandled your data, you can complain to your data protection authority, which in France is the CNIL (cnil.fr)."
+          ]
+        },
+        {
+          "h": "Cookies",
+          "p": [
+            "Sonae only uses cookies that are strictly necessary to keep you signed in and to complete Google sign-in. The Cookie Policy lists each one."
+          ]
+        },
+        {
+          "h": "Children",
+          "p": [
+            "Sonae is not intended for children under 15, and we don't knowingly collect their data."
+          ]
+        },
+        {
+          "h": "Changes to this policy",
+          "p": [
+            "If we change this policy in a meaningful way, we'll update the date at the top and, for significant changes, let account holders know by email."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of Use",
+      "lede": "The rules for using Sonae. Please read the safety section carefully, as it matters most",
+      "sections": [
+        {
+          "h": "About these terms",
+          "p": [
+            "These terms govern your use of Sonae (sonae.io and app.sonae.io), operated by {{operator}}. By creating an account or using Sonae, you agree to them. If you don't agree, please don't use the service."
+          ]
+        },
+        {
+          "h": "The service",
+          "p": [
+            "Sonae helps you plan mountain routes: it snaps routes to trails, shows elevation and altitude-adjusted weather, and answers questions through an AI assistant. Sonae is in beta and free of charge. Features may change, be added or be removed as the product evolves."
+          ]
+        },
+        {
+          "h": "Mountain safety",
+          "p": [
+            "Sonae is a planning aid, not a guide. Mountain activities carry real risk of injury or death."
+          ],
+          "list": [
+            "Routes, maps, elevations, forecasts and assistant replies can be inaccurate, incomplete or out of date. The assistant can be confidently wrong.",
+            "Always check official weather forecasts, avalanche bulletins and local conditions, and follow the advice of local authorities and guides.",
+            "Carry appropriate equipment, including a map and a means of navigation that does not depend on Sonae.",
+            "You alone are responsible for deciding whether, where and when to go, and for turning back.",
+            "Sonae is not an emergency service. In an emergency in Europe, call 112."
+          ]
+        },
+        {
+          "h": "Your account",
+          "p": [
+            "You must be at least 15 years old to create an account. Give accurate information, keep your password to yourself, and tell us at {{email}} if you think your account has been compromised. You're responsible for activity on your account."
+          ]
+        },
+        {
+          "h": "Your content",
+          "p": [
+            "Routes and text you create remain yours. You give us a licence to store, process and display them only as needed to run Sonae, for example to show a route to the people you share it with, or to anyone with the link if you make it public. Private routes are visible only to you. You can delete your routes at any time."
+          ]
+        },
+        {
+          "h": "Acceptable use",
+          "p": [
+            "Don't use Sonae to break the law, to infringe others' rights, or to publish offensive content in route titles or descriptions. Don't attempt to disrupt the service, probe it for vulnerabilities without permission, or scrape it or its third-party data sources in bulk."
+          ]
+        },
+        {
+          "h": "Third-party data",
+          "p": [
+            "Sonae relies on open and third-party data: map data © OpenStreetMap contributors (ODbL), weather data from Open-Meteo (CC BY 4.0), elevation from OpenTopoData, and map tiles © MapTiler. These sources are provided as-is and their accuracy is outside our control."
+          ]
+        },
+        {
+          "h": "No warranty and liability",
+          "p": [
+            "Sonae is provided free of charge, as is and as available, without any warranty that it will be accurate, uninterrupted or error-free. To the fullest extent permitted by law, we are not liable for any loss, injury or damage arising from your use of Sonae or reliance on its information. Nothing in these terms limits rights you have as a consumer that cannot be excluded by law."
+          ]
+        },
+        {
+          "h": "Suspension and closure",
+          "p": [
+            "You can stop using Sonae and ask us to delete your account at any time. We may suspend or close accounts that break these terms. As a beta service, Sonae may also be changed or discontinued. If so, we'll give reasonable notice so you can export your routes."
+          ]
+        },
+        {
+          "h": "Changes to these terms",
+          "p": [
+            "We may update these terms. We'll change the date at the top and, for significant changes, notify account holders by email. Continuing to use Sonae after a change means you accept the new terms."
+          ]
+        },
+        {
+          "h": "Governing law",
+          "p": [
+            "These terms are governed by French law. If you live in the EU, you also keep the protection of the mandatory consumer laws of your country of residence."
+          ]
+        },
+        {
+          "h": "Contact",
+          "p": [
+            "Questions about these terms? Write to {{email}}."
+          ]
+        }
+      ]
+    },
+    "cookies": {
+      "title": "Cookie Policy",
+      "lede": "Sonae only uses a few strictly necessary cookies. No advertising, no analytics, no tracking",
+      "sections": [
+        {
+          "h": "What we use",
+          "p": [
+            "These cookies are required for signing in, so they don't need your consent. Sonae works without any others."
+          ],
+          "table": {
+            "head": [
+              "Name",
+              "Purpose",
+              "Duration"
+            ],
+            "rows": [
+              [
+                "sonae_session",
+                "Keeps you signed in. Not readable by scripts on the page.",
+                "30 days"
+              ],
+              [
+                "sonae_auth",
+                "Tells the sonae.io homepage you're signed in, so its buttons can open the app directly. Contains no personal data.",
+                "30 days"
+              ],
+              [
+                "g_oauth_state",
+                "Protects Google sign-in against forged requests.",
+                "10 minutes"
+              ],
+              [
+                "g_oauth_return",
+                "Remembers which page to return to after Google sign-in.",
+                "10 minutes"
+              ],
+              [
+                "g_oauth_link",
+                "Used only while linking a Google account to an existing Sonae account.",
+                "10 minutes"
+              ]
+            ]
+          }
+        },
+        {
+          "h": "Local storage",
+          "p": [
+            "Your browser also keeps your chosen language (the i18nextLng entry in local storage) so the site opens in the right language next time. It never leaves your device."
+          ]
+        },
+        {
+          "h": "Third parties",
+          "p": [
+            "Map tiles are loaded from MapTiler. We don't use third-party advertising or analytics cookies."
+          ]
+        },
+        {
+          "h": "Managing cookies",
+          "p": [
+            "You can delete or block cookies in your browser settings. If you block the cookies above, you won't be able to sign in to Sonae."
+          ]
+        },
+        {
+          "h": "Questions",
+          "p": [
+            "Write to {{email}}. For how we handle personal data in general, see the Privacy Policy."
+          ]
+        }
+      ]
+    }
   }
 }

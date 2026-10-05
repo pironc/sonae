@@ -12,10 +12,6 @@ const HOME = [{ fx: 0, fy: -0.14, z: 40 }]; // sit above stage center
 
 const EDGE_PAD = 16; // px gap from hero band / marquee
 
-/** Main window width as % of the stage — scrolls from START → END. */
-const MAIN_W_START = 78;
-const MAIN_W_END = 88;
-
 /** Must match `.lp-stage.is-in .lp-hero-reveal` opacity animation in landing.css. */
 const STAGE_FADE_MS = 1650;
 /** Keyframe hits opacity 0.4 at 21% — hold the map demo until then. */
@@ -135,64 +131,15 @@ export default function HeroStage({
       placed.current = true;
     };
 
-    const onResize = () => {
-      layout(!placed.current);
-      applyScrollZoom();
-    };
-
-    const reclampAll = () => {
-      measure();
-      for (let i = 0; i < cards.current.length; i++) {
-        const p = clamp(i, cards.current[i].x, cards.current[i].y);
-        cards.current[i].x = p.x;
-        cards.current[i].y = p.y;
-        paint(i);
-      }
-    };
-
-    /** Map stage scroll position → main window width (70% → 80%). */
-    const applyScrollZoom = () => {
-      const stage = stageRef.current;
-      if (!stage) return;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) {
-        stage.style.setProperty("--lp-main-w", `${MAIN_W_START}%`);
-        return;
-      }
-      const r = stage.getBoundingClientRect();
-      const vh = window.innerHeight;
-      // Zoom while the stage climbs through the upper half of the viewport.
-      const startY = vh * 0.62;
-      const endY = vh * 0.18;
-      const raw = (startY - r.top) / Math.max(1, startY - endY);
-      const t = Math.min(1, Math.max(0, raw));
-      // Ease-out so the last stretch of zoom feels soft.
-      const eased = 1 - (1 - t) * (1 - t);
-      const w = MAIN_W_START + (MAIN_W_END - MAIN_W_START) * eased;
-      stage.style.setProperty("--lp-main-w", `${w.toFixed(2)}%`);
-    };
-
-    let scrollRaf = 0;
-    const onScroll = () => {
-      if (scrollRaf) return;
-      scrollRaf = requestAnimationFrame(() => {
-        scrollRaf = 0;
-        applyScrollZoom();
-        reclampAll();
-      });
-    };
+    const onResize = () => layout(!placed.current);
 
     layout(true);
-    applyScrollZoom();
     const ro = new ResizeObserver(onResize);
     if (stageRef.current) ro.observe(stageRef.current);
     window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll);
-      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       ro.disconnect();
     };
   }, []);

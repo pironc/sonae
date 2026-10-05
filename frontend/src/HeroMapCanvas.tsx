@@ -229,15 +229,6 @@ function nextWeekendTrip(today: Date): { startIso: string; endIso: string } {
   };
 }
 
-function demoWeatherReply(startIso: string, endIso: string): string {
-  const startLabel = prettyDate(startIso);
-  const endLabel = prettyDate(endIso);
-  return (
-    `Cold on the crest — about −2°C on ${startLabel}, wind chill near −8°C. ` +
-    `Base + mid + hard shell. Light rain possible on ${endLabel} toward Queralbs — waterproof in the lid.`
-  );
-}
-
 function dayState(
   iso: string,
   start: string | null,
@@ -395,17 +386,11 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
     return { strip, startIso, endIso, startIdx, endIdx };
   }, []);
 
-  const weatherReply = useMemo(
-    () => demoWeatherReply(trip.startIso, trip.endIso),
-    [trip.startIso, trip.endIso],
-  );
-  const displayReply = useMemo(
-    () => t("heroDemo.weatherReply", { start: prettyDate(trip.startIso), end: prettyDate(trip.endIso) }),
-    [t, trip.startIso, trip.endIso],
-  );
+  // The demo trip is always the coming Sat–Sun, so day names live in the copy.
+  const displayReply = t("heroDemo.weatherReply");
   const beats = useMemo(
-    () => chatBeatTimes(weatherReply.length),
-    [weatherReply.length],
+    () => chatBeatTimes(displayReply.length),
+    [displayReply.length],
   );
   const chatBodyRef = useRef<HTMLDivElement>(null);
 
@@ -458,7 +443,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         terrainOpen: true,
         chatPhase: "reply",
         composerChars: CHAT_USER.length,
-        replyChars: weatherReply.length,
+        replyChars: displayReply.length,
         cursor: { ...INITIAL.cursor, visible: false },
       });
       return;
@@ -967,7 +952,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
       running = false;
       cancelAnimationFrame(raf);
     };
-  }, [active, beats, trip.endIso, trip.startIso, weatherReply.length]);
+  }, [active, beats, trip.endIso, trip.startIso, displayReply.length]);
 
   const liveWaypoints = WAYPOINTS.slice(0, s.waypoints).map((w, i) => ({
     ...w,
