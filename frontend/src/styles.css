@@ -17,6 +17,8 @@
   --primary-active: #0d1218;
   --on-primary: #ffffff;
   --link: #1b61c9;
+  /* Brand mark (LogoMark, favicon) */
+  --logo: #015d68;
   /* Keyboard focus ring — near-black (not browser/macOS blue). */
   --focus-border: #181d26;
   --success: #006400;
@@ -898,52 +900,13 @@ body,
   border-bottom: 1px solid var(--hairline);
 }
 
-/* Sonae mark — ~16×16 ink SVG; morphs square ↔ circle (6.75s loop:
-   3s hold, 0.375s morph). Light settle only as each morph ends. */
+/* Sonae mountain mark — 4:3-ish SVG, coloured with the brand token. */
 .logo-dot {
-  width: 16px;
-  height: 16px;
-  color: var(--ink);
+  width: 32px;
+  height: 24px;
+  color: var(--logo);
   display: block;
   flex-shrink: 0;
-  transform-origin: center;
-}
-
-.logo-dot-jelly {
-  animation: logo-mark-jelly 6.75s linear infinite;
-}
-
-/* Morph windows end at 50% and 100%; settle only in the last beat of each. */
-@keyframes logo-mark-jelly {
-  0%,
-  48% {
-    transform: scale(1, 1);
-  }
-  48.9% {
-    transform: scale(1.04, 0.96);
-  }
-  49.5% {
-    transform: scale(0.98, 1.025);
-  }
-  50%,
-  97.5% {
-    transform: scale(1, 1);
-  }
-  98.4% {
-    transform: scale(0.96, 1.04);
-  }
-  99.1% {
-    transform: scale(1.02, 0.985);
-  }
-  100% {
-    transform: scale(1, 1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .logo-dot-jelly {
-    animation: none;
-  }
 }
 
 .sidebar-header h1 {
@@ -3159,6 +3122,11 @@ button:disabled {
   border-bottom: 1px solid var(--hairline);
   background: var(--canvas);
   position: relative;
+}
+
+.chat-panel-header .logo-dot {
+  width: 24px;
+  height: 18px;
 }
 
 .chat-panel-title {
@@ -5524,11 +5492,6 @@ a.verify-email-btn {
   text-decoration: none;
   font-weight: 500;
   flex: 0 0 auto;
-}
-
-.public-route-brand svg {
-  height: 22px;
-  width: auto;
 }
 
 .public-route-heading {

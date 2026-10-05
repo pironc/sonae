@@ -36,6 +36,7 @@ behaviour.
 - Borders: `--hairline #dddddd`, `--border-strong #9297a0`
 - Action: `--primary #181d26` (near-black), `--primary-active #0d1218`, `--on-primary #ffffff`
 - Accent: `--link #1b61c9` (links only), `--focus-border #458fff` (focus ring)
+- Brand: `--logo #015d68` — the `LogoMark` mountain only; not a UI accent
 - Semantic: `--success`, `--warning`, `--danger` (+ `--danger-tint` / `--danger-border`
   for banners and soft danger hovers)
 

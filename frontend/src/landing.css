@@ -768,8 +768,8 @@
   color: var(--lp-map-ink);
 }
 .lp-map-chat-header .logo-dot {
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 16px;
 }
 .lp-map-chat-body {
   flex: 1 1 auto;
@@ -1605,7 +1605,7 @@
 .lp-chat-empty .lp-chat-empty-logo {
   width: 64px;
   height: 64px;
-  color: var(--lp-ink);
+  color: var(--logo);
   flex-shrink: 0;
 }
 
