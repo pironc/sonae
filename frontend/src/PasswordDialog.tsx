@@ -119,10 +119,10 @@ export default function PasswordDialog({
   }
 
   return createPortal(
-    <div className={enter.rootClassName} role="presentation">
+    <div className="confirm-root" role="presentation">
       <button
         type="button"
-        className={enter.backdropClassName}
+        className="confirm-backdrop"
         aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
@@ -141,9 +141,7 @@ export default function PasswordDialog({
           {hasPassword ? t("account.password.change") : t("account.password.set")}
         </h2>
         {!hasPassword ? (
-          <p className="account-hint">
-            Add a password to sign in with email, or to unlink Google later.
-          </p>
+          <p className="account-hint">{t("account.password.hint")}</p>
         ) : null}
         <FormErrorBanner error={error} errorGen={errorGen} id={errorId} />
         {hasPassword ? (

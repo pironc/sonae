@@ -12,6 +12,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.auth.router import router as auth_router
 from app.config import get_settings
 from app.db.session import AsyncSessionLocal
+from app.i18n import SUPPORTED_LANGS
 from app.routers.admin import router as admin_router
 from app.routers.routes import router
 from app.routers.saved_routes import router as saved_routes_router
@@ -109,13 +110,10 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(saved_routes_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 
-_SUPPORTED_LANGS = {"en", "zh", "fr", "es", "ru"}
-
-
 @app.middleware("http")
 async def locale_middleware(request: Request, call_next):
     accept = request.headers.get("Accept-Language", "en")
     tag = accept.split(",")[0].split(";")[0].strip()
     primary = tag.split("-")[0].lower()[:8]
-    request.state.language = primary if primary in _SUPPORTED_LANGS else "en"
+    request.state.language = primary if primary in SUPPORTED_LANGS else "en"
     return await call_next(request)

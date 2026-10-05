@@ -1,6 +1,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useBlocker, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -687,13 +688,15 @@ function buildCampsiteIcon(): { width: number; height: number; data: Uint8Array 
 
 /** Short human ETA for a campsite marker: a local wall-clock label when the
  * trip has a planned start ("Sat 15:42"), otherwise elapsed hours in ("≈4h in"). */
-function formatCampsiteEta(campsite: ResolvedCampsite): string {
+function formatCampsiteEta(campsite: ResolvedCampsite, t: TFunction, lang: string): string {
   if (campsite.arrival_iso) {
     const d = new Date(campsite.arrival_iso);
-    return d.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit" });
   }
   const h = campsite.arrival_hours;
-  return h < 1 ? `≈${Math.round(h * 60)}min in` : `≈${h.toFixed(1)}h in`;
+  return h < 1
+    ? t("map.campEtaMinutes", { value: Math.round(h * 60) })
+    : t("map.campEtaHours", { value: h.toFixed(1) });
 }
 
 /** A single waypoint's display position: its routing-engine-snapped location
@@ -1170,7 +1173,7 @@ function editDirtyKey(
 }
 
 export default function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const waypointLabel = useCallback(
     (index: number, total: number): string => {
       if (index === 0) return t("map.start");
@@ -1179,6 +1182,9 @@ export default function App() {
     },
     [t],
   );
+  /** Approach colour names come from the backend in English; localise by key. */
+  const approachColorLabel = (option: ApproachOption): string =>
+    t(`map.approachColors.${option.color_key}`, { defaultValue: option.color_label });
   const navigate = useNavigate();
   const location = useLocation();
   const urlRouteHash = editRouteHashFromPath(location.pathname);
@@ -2737,7 +2743,7 @@ export default function App() {
           setPlanError(
             raw.includes("400") || raw.toLowerCase().includes("valhalla")
               ? t("errors.routingFailed")
-              : raw,
+              : t("errors.planFailed"),
           );
           setRouteGeometry(null);
           setRoutePath(null);
@@ -2854,7 +2860,10 @@ export default function App() {
     if (chatSending) return;
     setSelectedApproachId(option.id);
     setHoveredApproachId(option.id);
-    const text = `Start from ${option.label} (${option.color_label} route).`;
+    const text = t("chat.startFromApproach", {
+      label: option.label,
+      color: approachColorLabel(option),
+    });
     const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];
     setMessages(nextMessages);
     void deliverChat(nextMessages, option.id);
@@ -3082,7 +3091,7 @@ export default function App() {
         <div
           className={`map-edit-float${composing ? " is-open" : ""}`}
           role="toolbar"
-          aria-label="Route editing"
+          aria-label={t("aria.routeEditing")}
           aria-hidden={!composing}
         >
           <button
@@ -3162,7 +3171,7 @@ export default function App() {
 
         <div
           className={`map-float-controls${composing ? " is-compose-left" : ""}`}
-          aria-label="Map controls"
+          aria-label={t("aria.mapControls")}
         >
           <button
             type="button"
@@ -3292,7 +3301,7 @@ export default function App() {
                   strokeLinejoin="round"
                 />
               </svg>
-              {waypointsCollapsed ? "Expand" : "Collapse"}
+              {waypointsCollapsed ? t("common.expand") : t("common.collapse")}
             </button>
           )}
 
@@ -3379,7 +3388,7 @@ export default function App() {
             onClick={() => setChatOpen(true)}
           >
             <IconChat />
-            Ask Sonae
+            {t("map.askSonae")}
           </button>
         </section>
             </>
@@ -3448,11 +3457,13 @@ export default function App() {
                   {index === 1 && assessment && streamingIndex !== 1 && (
                     <div className={`hazard hazard-${assessment.safety_status.toLowerCase()}`}>
                       <span className={`status ${assessment.safety_status}`}>
-                        {assessment.safety_status}
+                        {t(`chat.safetyStatus.${assessment.safety_status}`, { defaultValue: assessment.safety_status })}
                       </span>
                       <p>
-                        Peak chill: {assessment.thermal_assessment.peak_chill_c}&deg;C (
-                        {assessment.thermal_assessment.exposure_risk})
+                        {t("chat.peakChill", {
+                          temp: assessment.thermal_assessment.peak_chill_c,
+                          risk: assessment.thermal_assessment.exposure_risk,
+                        })}
                       </p>
                       {assessment.hazard_zones.map((zone, zoneIndex) => (
                         <p key={zoneIndex}>
@@ -3476,7 +3487,7 @@ export default function App() {
                         <span className="campsite-label">{camp.label}</span>
                         <span className="campsite-reason">{camp.reason}</span>
                       </span>
-                      <span className="campsite-eta">{formatCampsiteEta(camp)}</span>
+                      <span className="campsite-eta">{formatCampsiteEta(camp, t, i18n.language)}</span>
                     </div>
                   ))}
                 </div>
@@ -3508,7 +3519,7 @@ export default function App() {
                         <span className="approach-text">
                           <span className="approach-label">{opt.label}</span>
                           <span className="approach-meta">
-                            {opt.color_label}
+                            {approachColorLabel(opt)}
                             {opt.drive_min != null ? ` · ${Math.round(opt.drive_min)} min` : ""}
                             {` · ${Math.round(opt.elevation_m)} m`}
                           </span>
@@ -3525,7 +3536,7 @@ export default function App() {
                 <div className="chat-error">
                   <p>{chatError}</p>
                   <button type="button" onClick={handleRetryChat} tabIndex={chatOpen ? 0 : -1}>
-                    Retry
+                    {t("chat.error.retry")}
                   </button>
                 </div>
               )}
@@ -3674,7 +3685,7 @@ export default function App() {
                       alt=""
                       aria-hidden="true"
                     />
-                    Delete start
+                    {t("map.deleteStart")}
                   </button>
                   <button
                     type="button"
@@ -3688,7 +3699,7 @@ export default function App() {
                       alt=""
                       aria-hidden="true"
                     />
-                    Delete end
+                    {t("map.deleteEnd")}
                   </button>
                 </>
               ) : (
@@ -3698,7 +3709,7 @@ export default function App() {
                   role="menuitem"
                   onClick={handleDeleteWaypointFromMenu}
                 >
-                  Delete
+                  {t("common.delete")}
                 </button>
               )}
             </div>

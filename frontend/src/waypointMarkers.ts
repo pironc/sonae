@@ -17,7 +17,7 @@ export const WAYPOINT_HIT_LAYERS = [
 type MapIcon = { width: number; height: number; data: Uint8Array };
 
 /** Checkered end marker (pixelRatio 2 → ~20px on map). */
-export function buildCheckeredCircleIcon(): MapIcon {
+function buildCheckeredCircleIcon(): MapIcon {
   const size = 40;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -58,7 +58,7 @@ export function buildCheckeredCircleIcon(): MapIcon {
 }
 
 /** Via "target" ring (pixelRatio 2 → ~18px on map). */
-export function buildTargetCircleIcon(): MapIcon {
+function buildTargetCircleIcon(): MapIcon {
   const size = 36;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -85,7 +85,7 @@ export function buildTargetCircleIcon(): MapIcon {
 }
 
 /** Green start dot for sidebar list parity with the map circle layer. */
-export function buildStartDotIcon(): MapIcon {
+function buildStartDotIcon(): MapIcon {
   const size = 32;
   const canvas = document.createElement("canvas");
   canvas.width = size;

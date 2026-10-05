@@ -7,8 +7,6 @@ type AuthFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className"> &
   invalid?: boolean;
   /** id of the FormErrorBanner to link via aria-describedby when invalid. */
   errorId?: string;
-  /** Show the red required asterisk (default true — matches the auth screen). */
-  requiredMark?: boolean;
 };
 
 /** Enter in an input = same path as clicking the form's primary submit.
@@ -28,21 +26,16 @@ export function submitFormOnEnter(event: KeyboardEvent<HTMLFormElement>, busy = 
  *  asterisk, `aria-invalid` red border, and `aria-describedby` pointing at the
  *  shared error banner. Forwards its ref so callers can focus it. */
 const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function AuthField(
-  { label, invalid, errorId, requiredMark = true, ...input },
+  { label, invalid, errorId, ...input },
   ref,
 ) {
   return (
     <label className="auth-field">
       <span>
-        {label}
-        {requiredMark ? (
-          <>
-            {" "}
-            <span className="auth-required" aria-hidden="true">
-              *
-            </span>
-          </>
-        ) : null}
+        {label}{" "}
+        <span className="auth-required" aria-hidden="true">
+          *
+        </span>
       </span>
       <input
         {...input}

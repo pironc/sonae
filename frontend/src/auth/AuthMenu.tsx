@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { AuthUser } from "../api";
 import { useAuth } from "./AuthContext";
@@ -14,6 +15,7 @@ function avatarSrc(user: AuthUser): string | null {
 
 /** "Sign in" when logged out, avatar linking to Settings when logged in. */
 export default function AuthMenu() {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -27,7 +29,7 @@ export default function AuthMenu() {
   return (
     <div className="auth-menu">
       {user ? (
-        <Link className="auth-menu-user" to="/settings" title={`${user.email} — account`}>
+        <Link className="auth-menu-user" to="/settings" title={t("nav.accountFor", { email: user.email })}>
           {avatarSrc(user) ? (
             <img className="auth-avatar" src={avatarSrc(user)!} alt="" />
           ) : (
@@ -41,7 +43,7 @@ export default function AuthMenu() {
         </Link>
       ) : (
         <Link className="auth-menu-signin" to="/login">
-          Sign in
+          {t("auth.login.submit")}
         </Link>
       )}
     </div>

@@ -24,13 +24,13 @@ from app.services.access import (
     HikingCorridor,
     _drive_minutes,
 )
-from app.services.geocoding import haversine_km
 from app.services.meteorology import fetch_elevations
 from app.services.vectorization import (
     elevation_gain_loss,
     sample_evenly_with_distances,
     smooth_elevations,
 )
+from app.utils.geo import downsample_even, haversine_km
 
 # An endpoint counts as "on a road" (taxi drops right at the trail) when within
 # this crow distance of a fetched parking / trailhead / hut. Used only to orient
@@ -53,19 +53,14 @@ class RouteCandidate:
 
     id: str
     name: str
-    kind: str  # "corridor" | "pair"
     vias: list[tuple[float, float]]  # ordered [lat, lon] for the map/redraw
     start: tuple[float, float]
-    end: tuple[float, float]
     start_elev_m: float
     end_elev_m: float
     length_km: float
     gain_m: float | None
     loss_m: float | None
-    min_elev_m: float | None
-    max_elev_m: float | None
     start_reachable: bool
-    end_reachable: bool
     start_drive_min: float | None
     note: str = ""
     score: float = field(default=0.0, compare=False)
@@ -89,7 +84,6 @@ def _nearest_access(
 
 
 def _mountain_window(
-    sampled: list[tuple[float, float]],
     dists: list[float],
     elevs: list[float],
     target_km: float,
@@ -122,17 +116,6 @@ def _mountain_window(
     return best
 
 
-def _even_pick(points: list[tuple[float, float]], count: int) -> list[tuple[float, float]]:
-    if len(points) <= count:
-        return list(points)
-    step = (len(points) - 1) / (count - 1)
-    picked = [points[round(i * step)] for i in range(count)]
-    # Guarantee exact endpoints.
-    picked[0] = points[0]
-    picked[-1] = points[-1]
-    return picked
-
-
 async def build_candidates(
     *,
     lookup: AccessLookup,
@@ -140,7 +123,6 @@ async def build_candidates(
     trip_days: int,
     km_per_day: float,
     gain_per_day: float,
-    one_way: bool,
     drive_base_url: str | None = None,
     drive_client_id: str = "",
     max_taxi_min: float = 80.0,
@@ -210,7 +192,7 @@ async def build_candidates(
         if len(elevs) != len(pts) or len(pts) < 2:
             continue
 
-        lo, hi = _mountain_window(pts, dists, elevs, target_km)
+        lo, hi = _mountain_window(dists, elevs, target_km)
         win_pts = pts[lo : hi + 1]
         win_elevs = elevs[lo : hi + 1]
         if len(win_pts) < 2:
@@ -219,8 +201,6 @@ async def build_candidates(
         if length_km <= 0:
             length_km = c.length_km
         gain_m, loss_m = elevation_gain_loss(smooth_elevations(win_elevs, window=3))
-        min_elev = min(win_elevs)
-        max_elev = max(win_elevs)
 
         # Orient so the TAXI DROP (start) is the more road-accessible endpoint —
         # that's where a taxi can actually reach; the higher end is a tiebreak
@@ -234,14 +214,14 @@ async def build_candidates(
         else:
             start_is_a = a_reach_km < b_reach_km
         if start_is_a:
-            start, end = a_pt, b_pt
+            start = a_pt
             start_elev, end_elev = a_elev, b_elev
-            start_road_km, end_road_km = a_reach_km, b_reach_km
+            start_road_km = a_reach_km
             ordered = win_pts
         else:
-            start, end = b_pt, a_pt
+            start = b_pt
             start_elev, end_elev = b_elev, a_elev
-            start_road_km, end_road_km = b_reach_km, a_reach_km
+            start_road_km = b_reach_km
             ordered = win_pts[::-1]
 
         # Only ONE hard filter: drop corridors that start clearly BELOW the town
@@ -277,19 +257,14 @@ async def build_candidates(
             RouteCandidate(
                 id="cand",
                 name=c.name,
-                kind="corridor",
-                vias=_even_pick(ordered, VIA_COUNT),
+                vias=downsample_even(ordered, VIA_COUNT),
                 start=start,
-                end=end,
                 start_elev_m=round(start_elev),
                 end_elev_m=round(end_elev),
                 length_km=round(length_km, 1),
                 gain_m=None if gain_m is None else round(gain_m),
                 loss_m=None if loss_m is None else round(loss_m),
-                min_elev_m=round(min_elev),
-                max_elev_m=round(max_elev),
                 start_reachable=start_road_km <= REACH_NEAR_KM,
-                end_reachable=end_road_km <= REACH_NEAR_KM,
                 start_drive_min=None,
                 note="; ".join(notes),
                 score=score,

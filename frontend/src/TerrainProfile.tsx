@@ -443,7 +443,7 @@ export default function TerrainProfile({
               viewBox={`0 0 ${layout.viewW} ${layout.viewH}`}
               preserveAspectRatio="xMinYMin meet"
               role="img"
-              aria-label="Route elevation profile. Drag to select a segment."
+              aria-label={t("map.terrainAria")}
               onMouseDown={onPointerDown}
               onMouseMove={onMove}
               onMouseLeave={clearHover}

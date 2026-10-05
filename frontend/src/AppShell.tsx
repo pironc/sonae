@@ -18,7 +18,7 @@ function isEditorPath(pathname: string): boolean {
 export default function AppShell() {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const onAccount = pathname === "/settings" || pathname.startsWith("/settings?");
+  const onAccount = pathname === "/settings";
   const onRoutes = pathname === "/routes" || pathname.startsWith("/routes/");
   const onRouteView = viewRouteHashFromPath(pathname) != null;
   const onAdmin = pathname === "/admin" || pathname.startsWith("/admin/");

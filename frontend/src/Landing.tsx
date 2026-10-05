@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { OpenSonae, SiteFooter, SiteNav, appTarget } from "./SiteChrome";
+import { SiteFooter, SiteNav } from "./SiteChrome";
 import { useInView } from "./useInView";
 import HeroStage from "./HeroStage";
 import FeatureMapCanvas from "./FeatureMapCanvas";
@@ -50,8 +50,8 @@ const HERO_START_DELAY_MS = 333; // was 500; cut by 1/3
 const HERO_FADE_MS = 1045; // 220ms @1× to 40% + 825ms @2.5× for the rest
 /** Time to reach 20% visual progress under the keyframe curve. */
 const HERO_STAGGER_MS = Math.round(HERO_FADE_MS * 0.21 * (0.2 / 0.4)); // ~110ms
-/** Extra pause after CTAs start before the product window fades in. */
-const HERO_STAGE_AFTER_CTA_MS = 320;
+/** Extra pause after the lede starts before the product window fades in. */
+const HERO_STAGE_AFTER_LEDE_MS = 320;
 
 function HeroReveal({
   children,
@@ -120,58 +120,6 @@ function Media({
 
 /** Two identical copies animate −50% for a seamless loop — keep this list long
  *  enough that one set always spans past the viewport on wide screens. */
-const MARQUEE = [
-  // Alps
-  "Mont Blanc",
-  "Matterhorn",
-  "Monte Rosa",
-  "Eiger",
-  "Jungfrau",
-  "Grossglockner",
-  "Gran Paradiso",
-  "Ortler",
-  "Triglav",
-  "Zugspitze",
-  "Tre Cime",
-  // Pyrenees
-  "Aneto",
-  "Monte Perdido",
-  "Vignemale",
-  "Posets",
-  "Pic du Midi d'Ossau",
-  "Pedraforca",
-  // Caucasus & Central Asia
-  "Elbrus",
-  "Kazbek",
-  "Khan Tengri",
-  "Belukha",
-  "Ismoil Somoni",
-  // Africa
-  "Kilimanjaro",
-  "Mount Kenya",
-  "Toubkal",
-  "Ras Dashen",
-  // Andes & Patagonia
-  "Aconcagua",
-  "Chimborazo",
-  "Cotopaxi",
-  "Huayna Potosí",
-  "Fitz Roy",
-  "Cerro Torre",
-  // North America
-  "Denali",
-  "Mount Rainier",
-  "Grand Teton",
-  "Mount Whitney",
-  "Longs Peak",
-  // Greater ranges & Oceania
-  "Everest",
-  "K2",
-  "Annapurna",
-  "Fuji",
-  "Aoraki",
-];
-
 /** Cycles through children every `intervalMs`, cross-fading between them. */
 const CYCLE_MS = 5_000;
 
@@ -304,13 +252,12 @@ function MoonPhaseIcon() {
 
 export default function Landing() {
   const { t } = useTranslation();
-  const target = appTarget();
   const pricing = useSiteCopy<PricingCopy>("pages.pricing");
   const faq = useSiteCopy<FaqCopy>("pages.faq");
 
-  // Localised mountain marquee — falls back to English names.
+  // Localised mountain marquee (names live in the locale files, en is the fallback).
   const raw = t("marquee", { returnObjects: true });
-  const marquee: string[] = Array.isArray(raw) ? (raw as string[]) : MARQUEE;
+  const marquee: string[] = Array.isArray(raw) ? (raw as string[]) : [];
 
   // One clock for the hero cascade — children only stagger via CSS --lp-i.
   const { ref: heroRef, inView: heroIn } = useInView<HTMLElement>();
@@ -324,25 +271,20 @@ export default function Landing() {
         ref={heroRef}
         className={`lp-hero ${heroIn ? "is-in" : ""}`}
       >
-        {/* i=0 title → i=1 lede at 20% → i=2 buttons at 20% of lede */}
+        {/* i=0 title → i=1 lede at 20% of title */}
         <HeroReveal delay={0}>
           <h1>{t("hero.title")}</h1>
         </HeroReveal>
         <HeroReveal delay={1}>
           <p className="lp-lede">{t("hero.lede")}</p>
         </HeroReveal>
-        <HeroReveal delay={2}>
-          <div className="lp-cta" id="start">
-            <OpenSonae className="lp-btn primary lg" href={target} label={t("brand.openApp")} />
-          </div>
-        </HeroReveal>
       </section>
 
-      {/* Window starts well after CTAs, with a slower fade of its own */}
+      {/* Window starts well after the lede, with a slower fade of its own */}
       <HeroStage
         reveal={heroIn}
         revealDelayMs={
-          HERO_START_DELAY_MS + 2 * HERO_STAGGER_MS + HERO_STAGE_AFTER_CTA_MS
+          HERO_START_DELAY_MS + HERO_STAGGER_MS + HERO_STAGE_AFTER_LEDE_MS
         }
       />
 
@@ -382,76 +324,88 @@ export default function Landing() {
           </div>
         </Reveal>
         <div className="lp-widgets">
-          <InfoWidget
-            badge={<WeatherIcon />}
-            title={t("widgets.weather.title")}
-            value={<span className="iw-weather-value">{t("widgets.data.weatherTemp")} <span>{t("widgets.data.windSpeed")}</span></span>}
-            color="#41b9ed"
-            hoverText={t("widgets.weather.hoverText")}
-          />
-          <InfoWidget
-            badge={<ElevationIcon />}
-            title={t("widgets.elevation.title")}
-            value={<span className="iw-elev-stats"><span><UpArrow /> {t("widgets.data.elevationUp")}</span><span><DownArrow /> {t("widgets.data.elevationDown")}</span></span>}
-            color="#a8b8c8"
-            hoverText={t("widgets.elevation.hoverText")}
-          />
-          <CycleFade>
+          <Reveal delay={0}>
             <InfoWidget
-              badge={<GearIcon />}
-              title={t("widgets.gear.title")}
-              value={t("widgets.gear.status.suitable")}
-              status="suitable"
-              hoverText={t("widgets.gear.hoverText.suitable")}
+              badge={<WeatherIcon />}
+              title={t("widgets.weather.title")}
+              value={<span className="iw-weather-value">{t("widgets.data.weatherTemp")} <span>{t("widgets.data.windSpeed")}</span></span>}
+              color="#41b9ed"
+              hoverText={t("widgets.weather.hoverText")}
             />
+          </Reveal>
+          <Reveal delay={1}>
             <InfoWidget
-              badge={<GearIcon />}
-              title={t("widgets.gear.title")}
-              value={t("widgets.gear.status.limited")}
-              status="limited"
-              hoverText={t("widgets.gear.hoverText.limited")}
+              badge={<ElevationIcon />}
+              title={t("widgets.elevation.title")}
+              value={<span className="iw-elev-stats"><span><UpArrow /> {t("widgets.data.elevationUp")}</span><span><DownArrow /> {t("widgets.data.elevationDown")}</span></span>}
+              color="#a8b8c8"
+              hoverText={t("widgets.elevation.hoverText")}
             />
+          </Reveal>
+          <Reveal delay={2}>
+            <CycleFade>
+              <InfoWidget
+                badge={<GearIcon />}
+                title={t("widgets.gear.title")}
+                value={t("widgets.gear.status.suitable")}
+                status="suitable"
+                hoverText={t("widgets.gear.hoverText.suitable")}
+              />
+              <InfoWidget
+                badge={<GearIcon />}
+                title={t("widgets.gear.title")}
+                value={t("widgets.gear.status.limited")}
+                status="limited"
+                hoverText={t("widgets.gear.hoverText.limited")}
+              />
+              <InfoWidget
+                badge={<GearIcon />}
+                title={t("widgets.gear.title")}
+                value={t("widgets.gear.status.notSuitable")}
+                status="not-suitable"
+                hoverText={t("widgets.gear.hoverText.notSuitable")}
+              />
+              <InfoWidget
+                title={t("widgets.gear.title")}
+                value={t("widgets.gear.status.incomplete")}
+                variant="incomplete"
+                color="#6b7280"
+                hoverText={t("widgets.gear.hoverText.incomplete")}
+              />
+            </CycleFade>
+          </Reveal>
+          <Reveal delay={1}>
             <InfoWidget
-              badge={<GearIcon />}
-              title={t("widgets.gear.title")}
-              value={t("widgets.gear.status.notSuitable")}
-              status="not-suitable"
-              hoverText={t("widgets.gear.hoverText.notSuitable")}
+              badge={<ShelterIcon />}
+              title={t("widgets.refuges.title")}
+              value={t("widgets.data.refugeCount")}
+              extra={<span>{t("widgets.data.refugeSeason")}</span>}
+              color="#7c3aed"
+              hoverText={t("widgets.refuges.hoverText")}
             />
+          </Reveal>
+          <Reveal delay={2}>
             <InfoWidget
-              title={t("widgets.gear.title")}
-              value={t("widgets.gear.status.incomplete")}
-              variant="incomplete"
-              color="#6b7280"
-              hoverText={t("widgets.gear.hoverText.incomplete")}
+              badge={<SunIcon />}
+              title={t("widgets.daylight.title")}
+              value={t("widgets.data.daylightTime")}
+              variant="daynight"
+              color="#3b7fba"
+              badgeColor="#1e5480"
+              hoverText={t("widgets.daylight.hoverText")}
             />
-          </CycleFade>
-          <InfoWidget
-            badge={<ShelterIcon />}
-            title={t("widgets.refuges.title")}
-            value={t("widgets.data.refugeCount")}
-            extra={<span>{t("widgets.data.refugeSeason")}</span>}
-            color="#7c3aed"
-            hoverText={t("widgets.refuges.hoverText")}
-          />
-          <InfoWidget
-            badge={<SunIcon />}
-            title={t("widgets.daylight.title")}
-            value={t("widgets.data.daylightTime")}
-            variant="daynight"
-            color="#3b7fba"
-            badgeColor="#1e5480"
-            hoverText={t("widgets.daylight.hoverText")}
-          />
-          <InfoWidget
-            badge={<MoonPhaseIcon />}
-            title={t("widgets.moonPhase.title")}
-            value={<span className="iw-moon-value">{t("widgets.data.moonPhaseName")} <span>{t("widgets.data.moonPercent")}</span></span>}
-            variant="moon"
-            color="#e8d5a3"
-            badgeColor="#c9b87e"
-            hoverText={t("widgets.moonPhase.hoverText")}
-          />
+          </Reveal>
+          <Reveal delay={3}>
+            <InfoWidget
+              badge={<MoonPhaseIcon />}
+              title={t("widgets.moonPhase.title")}
+              value={<span className="iw-moon-value">{t("widgets.data.moonPhaseName")} <span>{t("widgets.data.moonPercent")}</span></span>}
+              variant="moon"
+              color="#e8d5a3"
+              badgeColor="#c9b87e"
+              hoverText={t("widgets.moonPhase.hoverText")}
+            />
+          </Reveal>
         </div>
       </section>
 

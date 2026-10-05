@@ -14,7 +14,7 @@ const STAR =
   "M0,-1 L0.225,-0.309 L0.951,-0.309 L0.363,0.118 L0.588,0.809 " +
   "L0,0.382 L-0.588,0.809 L-0.363,0.118 L-0.951,-0.309 L-0.225,-0.309 Z";
 
-export function BritishFlag(props: SVGProps<SVGSVGElement>) {
+function BritishFlag(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...svg} {...props}>
       <rect width="24" height="18" fill="#012169" />
@@ -26,7 +26,7 @@ export function BritishFlag(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function FrenchFlag(props: SVGProps<SVGSVGElement>) {
+function FrenchFlag(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...svg} {...props}>
       <rect width="8" height="18" fill="#0055A4" />
@@ -36,7 +36,7 @@ export function FrenchFlag(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function SpanishFlag(props: SVGProps<SVGSVGElement>) {
+function SpanishFlag(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...svg} {...props}>
       <rect width="24" height="18" fill="#AA151B" />
@@ -45,7 +45,7 @@ export function SpanishFlag(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function RussianFlag(props: SVGProps<SVGSVGElement>) {
+function RussianFlag(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...svg} {...props}>
       <rect width="24" height="18" fill="#FFFFFF" />
@@ -55,7 +55,7 @@ export function RussianFlag(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function ChineseFlag(props: SVGProps<SVGSVGElement>) {
+function ChineseFlag(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...svg} {...props}>
       <rect width="24" height="18" fill="#DE2910" />
@@ -79,12 +79,11 @@ const FLAGS: Record<string, (props: SVGProps<SVGSVGElement>) => ReactElement> = 
 };
 
 /** A small rounded flag for the given locale. Default frame: 20×15. */
-export function FlagIcon({ locale, className }: { locale: string; className?: string }) {
+export function FlagIcon({ locale }: { locale: string }) {
   const Flag = FLAGS[locale] ?? FLAGS.en;
   return (
     <span
       aria-hidden
-      className={className ?? ""}
       style={{
         display: "inline-flex",
         flexShrink: 0,

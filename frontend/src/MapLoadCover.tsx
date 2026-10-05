@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import topoPaths from "./assets/topo-paths.json";
 
 const FILL = "#f3f1ec";
@@ -78,6 +79,7 @@ function paintStatic(
  * artificial minimum display time; fade as soon as idle fires.
  */
 export default function MapLoadCover({ settled }: { settled: boolean }) {
+  const { t } = useTranslation();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -121,7 +123,7 @@ export default function MapLoadCover({ settled }: { settled: boolean }) {
       className={`map-load-cover${settled ? " is-done" : ""}`}
       aria-hidden={settled}
       aria-busy={!settled}
-      aria-label="Loading map"
+      aria-label={t("aria.loadingMap")}
       role="status"
     >
       <canvas ref={canvasRef} className="map-load-cover-canvas" aria-hidden="true" />

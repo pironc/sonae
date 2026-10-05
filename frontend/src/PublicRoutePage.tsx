@@ -127,7 +127,9 @@ export default function PublicRoutePage() {
       const named: NamedPoint[] = detail.waypoints.map((w, i) => ({
         lat: w.lat,
         lon: w.lon,
-        name: w.label || (i === 0 ? "Start" : i === total - 1 ? "End" : `Waypoint ${i}`),
+        name:
+          w.label ||
+          (i === 0 ? t("map.start") : i === total - 1 ? t("map.end") : `${t("map.waypoint")} ${i}`),
       }));
       const xml = buildRouteGpx({
         title: detail.title,
@@ -138,7 +140,7 @@ export default function PublicRoutePage() {
       });
       downloadGpx(gpxFilename(detail.title), xml);
     },
-    [detail],
+    [detail, t],
   );
 
   if (state.status === "error") {
@@ -162,7 +164,7 @@ export default function PublicRoutePage() {
     <div
       className={`public-route${awaitingReveal ? " is-skeleton" : ""}`}
       aria-busy={awaitingReveal}
-      aria-label={awaitingReveal ? "Loading route" : undefined}
+      aria-label={awaitingReveal ? t("aria.loadingRoute") : undefined}
     >
       <header className="public-route-header" aria-hidden={loading || undefined}>
         <Link

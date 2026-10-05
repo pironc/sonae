@@ -146,10 +146,10 @@ export default function ShareDialog({
   }
 
   return createPortal(
-    <div className={enter.rootClassName} role="presentation">
+    <div className="confirm-root" role="presentation">
       <button
         type="button"
-        className={enter.backdropClassName}
+        className="confirm-backdrop"
         aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
@@ -221,7 +221,7 @@ export default function ShareDialog({
                       disabled={busy}
                       aria-label={t("routes.share.removeEmail", { email: m.email })}
                     >
-                      Remove
+                      {t("common.remove")}
                     </button>
                   </li>
                 ))}

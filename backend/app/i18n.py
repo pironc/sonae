@@ -4,7 +4,11 @@ missing keys fall back to en."""
 
 from __future__ import annotations
 
-SUPPORTED_LANGS = {"en", "zh", "fr", "es", "ru"}
+from typing import Literal, get_args
+
+# Single source of truth for supported UI / email / LLM locales.
+Lang = Literal["en", "zh", "fr", "es", "ru"]
+SUPPORTED_LANGS: frozenset[str] = frozenset(get_args(Lang))
 
 # ---------------------------------------------------------------------------
 # Email template strings
@@ -20,6 +24,7 @@ _EMAIL = {
         "html_validity": "This link is valid for {hours} hours.",
         "notice_text": "A change of your Sonae sign-in email was just requested (to {new_email}). If this was you, check your new inbox to confirm.",
         "notice_html_title": "Email change requested",
+        "notice_footer": "If this wasn't you, your account is unchanged. We recommend changing your password.",
     },
     "zh": {
         "subject": "确认您的新 Sonae 邮箱",
@@ -30,16 +35,18 @@ _EMAIL = {
         "html_validity": "此链接在 {hours} 小时内有效。",
         "notice_text": "刚刚有人请求更改您的 Sonae 登录邮箱（更改为 {new_email}）。如果是您操作的，请检查新邮箱以确认。",
         "notice_html_title": "邮箱变更请求",
+        "notice_footer": "如果不是您本人操作，您的账户不会有任何变化。建议您修改密码。",
     },
     "fr": {
         "subject": "Confirmez votre nouvel email Sonae",
         "notice_subject": "Un changement d'email Sonae a été demandé",
-        "text": "Confirmez votre nouvel email Sonae\n\nVous avez demandé de changer votre email de connexion Sonae pour {new_email}. Confirmez pour terminer :\n{url}\n\nSi vous n'avez pas fait cette demande, ignorez cet email.",
+        "text": "Confirmez votre nouvel email Sonae\n\nVous avez demandé de changer votre email de connexion Sonae pour {new_email}. Confirmez pour terminer :\n{url}\n\nSi vous n'avez pas fait cette demande, ignorez cet email.",
         "html_button": "Confirmer l'email",
         "html_intro": "Vous avez demandé de changer votre email de connexion Sonae pour <strong>{new_email}</strong>. Confirmez pour terminer.",
         "html_validity": "Ce lien est valable {hours} heures.",
         "notice_text": "Un changement de votre email de connexion Sonae vient d'être demandé (vers {new_email}). Si c'est vous, vérifiez votre nouvelle boîte de réception.",
         "notice_html_title": "Changement d'email demandé",
+        "notice_footer": "Si ce n'était pas vous, votre compte reste inchangé. Nous vous recommandons de changer votre mot de passe.",
     },
     "es": {
         "subject": "Confirma tu nuevo email de Sonae",
@@ -50,6 +57,7 @@ _EMAIL = {
         "html_validity": "Este enlace es válido por {hours} horas.",
         "notice_text": "Se acaba de solicitar un cambio de tu email de inicio de sesión de Sonae (a {new_email}). Si fuiste tú, revisa tu nueva bandeja de entrada para confirmar.",
         "notice_html_title": "Cambio de email solicitado",
+        "notice_footer": "Si no fuiste tú, tu cuenta no ha cambiado. Te recomendamos cambiar tu contraseña.",
     },
     "ru": {
         "subject": "Подтвердите ваш новый email Sonae",
@@ -58,8 +66,9 @@ _EMAIL = {
         "html_button": "Подтвердить email",
         "html_intro": "Вы запросили смену email для входа в Sonae на <strong>{new_email}</strong>. Подтвердите для завершения.",
         "html_validity": "Ссылка действительна {hours} ч.",
-        "notice_text": "Только что был запрошен смену вашего email для входа в Sonae (на {new_email}). Если это были вы, проверьте новый ящик для подтверждения.",
+        "notice_text": "Только что была запрошена смена вашего email для входа в Sonae (на {new_email}). Если это были вы, проверьте новый ящик для подтверждения.",
         "notice_html_title": "Запрошена смена email",
+        "notice_footer": "Если это были не вы, ваш аккаунт не изменился. Рекомендуем сменить пароль.",
     },
 }
 
@@ -99,8 +108,8 @@ _FALLBACK = {
         "name_parking": "Name a nearby col, forest track, or parking above {place}, or drop a couple of pins yourself — I'll route from there.",
         "mapped_routes": "Mapped hiking routes nearby:",
         "trail_access": "Trail access / drop-offs:",
-        "close_loop": "(I've closed the route back to the start parking — if the line still hugs one ridge, ask me to add a lower valley return via.)",
-        "landing_error": "I'm having trouble right now — try again in a moment.",
+        "close_loop": "(I've closed the route back to the start parking. If the line still hugs one ridge, ask me to add a lower valley return via.)",
+        "landing_error": "I'm having trouble right now. Try again in a moment.",
         "wild_pitch": "(wild pitch on ~{slope}° ground near the route, off the crest)",
     },
     "zh": {
@@ -111,8 +120,8 @@ _FALLBACK = {
         "name_parking": "请指出 {place} 附近的山口、林道或停车场，或自行放置几个路点——我会从那里开始规划。",
         "mapped_routes": "附近的徒步路线：",
         "trail_access": "路线入口 / 下车点：",
-        "close_loop": "（我已将路线闭合回起点停车场——如果路线仍沿一条山脊，请我添加一条经由低洼山谷的返程路线。）",
-        "landing_error": "我现在遇到了一些问题——请稍后再试。",
+        "close_loop": "（我已将路线闭合回起点停车场。如果路线仍沿着同一条山脊，可以让我添加一条经由较低山谷的返程路线。）",
+        "landing_error": "我现在遇到了一些问题，请稍后再试。",
         "wild_pitch": "（在路线附近约 {slope}° 的斜坡上野营，远离山脊）",
     },
     "fr": {
@@ -123,8 +132,8 @@ _FALLBACK = {
         "name_parking": "Nommez un col, une piste forestière ou un parking au-dessus de {place}, ou placez quelques points vous-même — je tracerai à partir de là.",
         "mapped_routes": "Itinéraires de randonnée à proximité :",
         "trail_access": "Accès aux sentiers / déposes :",
-        "close_loop": "(J'ai refermé l'itinéraire jusqu'au parking de départ — si la ligne suit encore une seule crête, demandez-moi d'ajouter un retour par la vallée.)",
-        "landing_error": "Je rencontre des difficultés — réessayez dans un instant.",
+        "close_loop": "(J'ai refermé l'itinéraire jusqu'au parking de départ. Si la ligne suit encore une seule crête, demandez-moi d'ajouter un retour par la vallée.)",
+        "landing_error": "Je rencontre des difficultés. Réessayez dans un instant.",
         "wild_pitch": "(bivouac sur un terrain d'environ {slope}° près du sentier, à l'écart de la crête)",
     },
     "es": {
@@ -135,8 +144,8 @@ _FALLBACK = {
         "name_parking": "Nombre un collado, pista forestal o aparcamiento por encima de {place}, o coloque un par de puntos usted mismo — trazaré desde allí.",
         "mapped_routes": "Rutas de senderismo cercanas:",
         "trail_access": "Acceso a senderos / puntos de bajada:",
-        "close_loop": "(He cerrado la ruta de vuelta al aparcamiento de inicio — si la línea aún sigue una sola cresta, pídame que añada un retorno por el valle.)",
-        "landing_error": "Estoy teniendo problemas ahora mismo — inténtelo de nuevo en un momento.",
+        "close_loop": "(He cerrado la ruta de vuelta al aparcamiento de inicio. Si la línea aún sigue una sola cresta, pídeme que añada un retorno por el valle.)",
+        "landing_error": "Estoy teniendo problemas ahora mismo. Inténtalo de nuevo en un momento.",
         "wild_pitch": "(vivac en terreno de ~{slope}° cerca de la ruta, alejado de la cresta)",
     },
     "ru": {
@@ -147,8 +156,8 @@ _FALLBACK = {
         "name_parking": "Назовите перевал, лесную дорогу или парковку выше {place}, или поставьте пару точек сами — я проложу маршрут оттуда.",
         "mapped_routes": "Пешие маршруты поблизости:",
         "trail_access": "Доступ к тропам / точки высадки:",
-        "close_loop": "(Я замкнул маршрут обратно к стартовой парковке — если линия всё ещё идёт по одному хребту, попросите меня добавить возврат через долину.)",
-        "landing_error": "У меня сейчас трудности — попробуйте через минуту.",
+        "close_loop": "(Я замкнул маршрут обратно к стартовой парковке. Если линия всё ещё идёт по одному хребту, попросите меня добавить возврат через долину.)",
+        "landing_error": "У меня сейчас трудности. Попробуйте через минуту.",
         "wild_pitch": "(ночёвка в палатке на участке ~{slope}° рядом с маршрутом, в стороне от гребня)",
     },
 }

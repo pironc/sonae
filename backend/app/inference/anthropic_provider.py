@@ -4,12 +4,9 @@ from app.inference.base import (
     TRIP_ASSISTANT_SYSTEM_PROMPT,
     InferenceProvider,
     build_message_history,
+    localized_system_prompt,
 )
-from app.i18n import get_llm_prefix
 from app.models.schemas import ChatMessage, ChatTurn, RouteContext
-
-_CHAT_ROLE: dict[str, str] = {"user": "user", "assistant": "assistant"}
-
 
 class AnthropicProvider(InferenceProvider):
     def __init__(self, api_key: str | None, model: str) -> None:
@@ -27,8 +24,7 @@ class AnthropicProvider(InferenceProvider):
         access_note: str | None = None,
         deliberate: bool = False,
     ) -> ChatTurn:
-        prefix = get_llm_prefix(lang)
-        system = f"{prefix}\n\n{TRIP_ASSISTANT_SYSTEM_PROMPT}" if prefix else TRIP_ASSISTANT_SYSTEM_PROMPT
+        system = localized_system_prompt(TRIP_ASSISTANT_SYSTEM_PROMPT, lang)
         response = await self._client.messages.parse(
             model=self._model,
             max_tokens=2048,
@@ -47,14 +43,13 @@ class AnthropicProvider(InferenceProvider):
     async def simple_chat(
         self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
     ) -> str:
-        prefix = get_llm_prefix(lang)
-        full_prompt = f"{prefix}\n\n{system_prompt}" if prefix else system_prompt
+        full_prompt = localized_system_prompt(system_prompt, lang)
         response = await self._client.messages.create(
             model=self._model,
             max_tokens=1024,
             system=full_prompt,
             messages=[
-                {"role": _CHAT_ROLE.get(m.role.value, m.role.value), "content": m.content}
+                {"role": m.role.value, "content": m.content}
                 for m in messages
             ],
         )

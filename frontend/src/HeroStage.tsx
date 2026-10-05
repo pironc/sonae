@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import HeroMapCanvas from "./HeroMapCanvas";
 
 /**
@@ -6,9 +7,9 @@ import HeroMapCanvas from "./HeroMapCanvas";
  * Its placement stays clamped between the hero band and the mountain marquee.
  */
 
-type Card = { x: number; y: number; z: number };
-
-const HOME = [{ fx: 0, fy: -0.14, z: 40 }]; // sit above stage center
+/** Home offset as a fraction of the stage size — sits above stage center. */
+const HOME = { fx: 0, fy: -0.14 };
+const CARD_Z = 40;
 
 const EDGE_PAD = 16; // px gap from hero band / marquee
 
@@ -25,10 +26,11 @@ export default function HeroStage({
   reveal?: boolean;
   revealDelayMs?: number;
 }) {
+  const { t } = useTranslation();
   const [demoActive, setDemoActive] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const cardEls = useRef<(HTMLDivElement | null)[]>([]);
-  const cards = useRef<Card[]>(HOME.map((h) => ({ x: 0, y: 0, z: h.z })));
+  const cardEl = useRef<HTMLDivElement>(null);
+  const card = useRef({ x: 0, y: 0 });
   const rect = useRef<DOMRect | null>(null);
   const placed = useRef(false); // true after first real layout — resize keeps positions
   const size = useRef({ w: 0, h: 0 });
@@ -50,25 +52,24 @@ export default function HeroStage({
       rect.current = stageRef.current?.getBoundingClientRect() ?? null;
     };
 
-    const home = (i: number) => {
+    const home = () => {
       const w = rect.current?.width ?? 0;
       const h = rect.current?.height ?? 0;
-      const H = HOME[i];
-      return { x: H.fx * w, y: H.fy * h };
+      return { x: HOME.fx * w, y: HOME.fy * h };
     };
 
-    const paint = (i: number) => {
-      const c = cards.current[i];
-      const el = cardEls.current[i];
+    const paint = () => {
+      const c = card.current;
+      const el = cardEl.current;
       if (!el) return;
       el.style.transform = `translate(calc(-50% + ${c.x.toFixed(2)}px), calc(-50% + ${c.y.toFixed(2)}px))`;
-      el.style.zIndex = String(c.z);
+      el.style.zIndex = String(CARD_Z);
     };
 
     /** Keep the whole card between the hero white band and the marquee. */
-    const clamp = (i: number, x: number, y: number) => {
+    const clamp = (x: number, y: number) => {
       const stage = rect.current ?? stageRef.current?.getBoundingClientRect() ?? null;
-      const el = cardEls.current[i];
+      const el = cardEl.current;
       if (!stage || !el) return { x, y };
 
       const cw = el.offsetWidth || 0;
@@ -114,20 +115,19 @@ export default function HeroStage({
       const sy = prev.h > 0 ? r.height / prev.h : 1;
       size.current = { w: r.width, h: r.height };
 
-      for (let i = 0; i < cards.current.length; i++) {
-        if (seedHome) {
-          const h = home(i);
-          cards.current[i].x = h.x;
-          cards.current[i].y = h.y;
-        } else {
-          cards.current[i].x *= sx;
-          cards.current[i].y *= sy;
-        }
-        const p = clamp(i, cards.current[i].x, cards.current[i].y);
-        cards.current[i].x = p.x;
-        cards.current[i].y = p.y;
-        paint(i);
+      const c = card.current;
+      if (seedHome) {
+        const h = home();
+        c.x = h.x;
+        c.y = h.y;
+      } else {
+        c.x *= sx;
+        c.y *= sy;
       }
+      const p = clamp(c.x, c.y);
+      c.x = p.x;
+      c.y = p.y;
+      paint();
       placed.current = true;
     };
 
@@ -144,15 +144,11 @@ export default function HeroStage({
     };
   }, []);
 
-  const CARDS: { cls: string; label?: string; content: ReactNode }[] = [
-    { cls: "main", content: <HeroMapCanvas active={demoActive} /> },
-  ];
-
   return (
     <div
       ref={stageRef}
       className={`lp-stage ${reveal ? "is-in" : ""}`}
-      aria-label="Product preview"
+      aria-label={t("aria.productPreview")}
       role="group"
     >
       <div className="lp-stage-bg" aria-hidden="true">
@@ -165,29 +161,23 @@ export default function HeroStage({
         className="lp-cards lp-hero-reveal"
         style={{ ["--lp-hero-delay" as string]: `${revealDelayMs}ms` }}
       >
-        {CARDS.map((card, i) => (
-          <div
-            key={i}
-            ref={(el) => {
-              cardEls.current[i] = el;
-            }}
-            className={`lp-card ${card.cls}`}
-            draggable={false}
-            onDragStart={(ev) => ev.preventDefault()}
-          >
-            <div className="lp-media">
-              <div className="lp-media-chrome" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </div>
-              <div className="lp-media-pane">
-                {card.content}
-                {card.label && <div className="lp-media-label">{card.label}</div>}
-              </div>
+        <div
+          ref={cardEl}
+          className="lp-card main"
+          draggable={false}
+          onDragStart={(ev) => ev.preventDefault()}
+        >
+          <div className="lp-media">
+            <div className="lp-media-chrome" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <div className="lp-media-pane">
+              <HeroMapCanvas active={demoActive} />
             </div>
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );

@@ -22,6 +22,7 @@ import httpx
 from PIL import Image, ImageDraw
 
 from app.config import get_settings
+from app.utils.geo import clean_latlon_path, downsample_even
 
 logger = logging.getLogger(__name__)
 
@@ -39,26 +40,6 @@ _MAP_ID = "outdoor-v2"
 _MAX_TILES = 16  # fair-use cap per bake
 # Fraction of the geographic span added on each side (Strava-like margin).
 _PAD = 0.18
-
-
-def _clean_path(
-    path: Sequence[tuple[float, float] | list[float]],
-) -> list[tuple[float, float]]:
-    cleaned: list[tuple[float, float]] = []
-    for point in path:
-        if isinstance(point, (list, tuple)) and len(point) >= 2:
-            cleaned.append((float(point[0]), float(point[1])))
-    return cleaned
-
-
-def _downsample(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    """Even sample for drawing only — bbox always uses the full path."""
-    if len(points) <= _PATH_MAX:
-        return points
-    step = max(1, (len(points) - 1) / (_PATH_MAX - 1))
-    sampled = [points[int(round(i * step))] for i in range(_PATH_MAX - 1)]
-    sampled.append(points[-1])
-    return sampled
 
 
 def _latlon_to_world(lat: float, lon: float, zoom: int) -> tuple[float, float]:
@@ -163,7 +144,7 @@ async def bake_route_thumbnail(
     if not key:
         return None
 
-    all_points = _clean_path(path)
+    all_points = clean_latlon_path(path)
     if len(all_points) < 2:
         return None
 
@@ -180,7 +161,8 @@ async def bake_route_thumbnail(
         min_lon -= 0.001
         max_lon += 0.001
 
-    draw_points = _downsample(all_points)
+    # Even sample for drawing only — bbox always uses the full path.
+    draw_points = downsample_even(all_points, _PATH_MAX)
 
     zoom = _choose_zoom(min_lat, max_lat, min_lon, max_lon)
     left, right, top, bottom = _padded_world_box(

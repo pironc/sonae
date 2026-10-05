@@ -26,8 +26,6 @@ import {
 import MapLoadCover from "./MapLoadCover";
 
 const ROUTE_LINE_COLOR = "#2563eb";
-/** Contour cover + fade until map idle. */
-const MAP_LOAD_COVER = true;
 
 type LoadState =
   | { status: "idle" }
@@ -136,10 +134,6 @@ export default function RouteDetailPage() {
         map.fitBounds(bounds, { padding: 56, maxZoom: 15, duration: 0 });
       }
       setMapReady(true);
-      if (!MAP_LOAD_COVER) {
-        setMapSettled(true);
-        return;
-      }
       // Reveal as soon as this view is idle (route + tiles painted). No min delay.
       const onIdle = () => {
         if (cancelled) return;
@@ -200,7 +194,9 @@ export default function RouteDetailPage() {
     const named: NamedPoint[] = detail.waypoints.map((w, i) => ({
       lat: w.lat,
       lon: w.lon,
-      name: w.label || (i === 0 ? "Start" : i === total - 1 ? "End" : `Waypoint ${i}`),
+      name:
+          w.label ||
+          (i === 0 ? t("map.start") : i === total - 1 ? t("map.end") : `${t("map.waypoint")} ${i}`),
     }));
     const xml = buildRouteGpx({
       title: detail.title,
@@ -234,9 +230,9 @@ export default function RouteDetailPage() {
     setMenuOpen(false);
     setBusy(true);
     try {
-      const base = detail.title?.trim() || "Untitled route";
+      const base = detail.title?.trim() || t("routes.untitled");
       const copy = await saveRoute({
-        title: `${base} (copy)`,
+        title: t("routes.copyTitle", { title: base }),
         description: detail.description,
         visibility: "private",
         is_favourite: false,
@@ -307,7 +303,7 @@ export default function RouteDetailPage() {
     return (
       <div className="route-detail-page">
         <div className="route-detail-shell">
-          <nav className="route-detail-crumb" aria-label="Breadcrumb">
+          <nav className="route-detail-crumb" aria-label={t("aria.breadcrumb")}>
             <Link to="/routes">{t("routes.title")}</Link>
             <span aria-hidden="true">/</span>
             <span>{t("common.unavailable")}</span>
@@ -316,7 +312,7 @@ export default function RouteDetailPage() {
             <h1>{t("errors.routeNotFound")}</h1>
             <p>{t("errors.routeNotFoundDescription")}</p>
             <Link to="/routes" className="route-detail-primary">
-              Back to My Routes
+              {t("routes.backToRoutes")}
             </Link>
           </div>
         </div>
@@ -325,8 +321,8 @@ export default function RouteDetailPage() {
   }
 
   const loading = state.status === "loading" || !detail;
-  const awaitingReveal = MAP_LOAD_COVER && !mapSettled;
-  const title = detail?.title || "Untitled route";
+  const awaitingReveal = !mapSettled;
+  const title = detail?.title || t("routes.untitled");
   const created = detail ? formatCreatedAt(detail.created_at, i18n.language) : "";
   const visibilityLabel =
     detail?.visibility === "public"
@@ -341,14 +337,14 @@ export default function RouteDetailPage() {
         awaitingReveal ? " is-skeleton" : ""
       }`}
       aria-busy={awaitingReveal}
-      aria-label={awaitingReveal ? "Loading route" : undefined}
+      aria-label={awaitingReveal ? t("aria.loadingRoute") : undefined}
     >
       <div className="route-detail-shell">
         <div className="route-detail-layout">
-          <section className="route-detail-visuals" aria-label="Route map and elevation">
+          <section className="route-detail-visuals" aria-label={t("aria.routeMapElevation")}>
             <div className="route-detail-map-frame">
               <div className="route-detail-map" ref={mapContainer} />
-              {MAP_LOAD_COVER ? <MapLoadCover settled={mapSettled} /> : null}
+              <MapLoadCover settled={mapSettled} />
               {!loading && detail?.is_owner ? (
                 <button
                   type="button"
@@ -358,8 +354,8 @@ export default function RouteDetailPage() {
                   aria-pressed={detail.is_favourite}
                   aria-label={
                     detail.is_favourite
-                      ? "Remove from favourites"
-                      : "Add to favourites"
+                      ? t("routes.favourites.remove")
+                      : t("routes.favourites.add")
                   }
                   disabled={favouriteBusy || busy}
                   onClick={handleToggleFavourite}

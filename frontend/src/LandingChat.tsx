@@ -102,7 +102,9 @@ export default function LandingChat() {
       setMessages((prev) => [...prev, res.message]);
       setStreamingIndex(history.length);
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : t("chat.error.generic"));
+      const raw = err instanceof Error ? err.message : "";
+      console.error("landing chat failed:", err);
+      setChatError(raw.includes("Too many requests") ? t("errors.rateLimited") : t("chat.error.generic"));
     } finally {
       setChatSending(false);
     }

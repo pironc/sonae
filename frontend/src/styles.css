@@ -873,33 +873,6 @@ body,
   margin-left: 0;
 }
 
-/* --- Sidebar: a real 20% column, the only scrollable region --- */
-.sidebar {
-  flex: 0 0 20%;
-  min-width: 320px;
-  max-width: 440px;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  background: var(--canvas);
-  color: var(--body);
-  border-right: 1px solid var(--hairline);
-  display: flex;
-  flex-direction: column;
-}
-
-.sidebar-header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 18px var(--pad-x);
-  background: var(--canvas);
-  border-bottom: 1px solid var(--hairline);
-}
-
 /* Sonae mountain mark — 4:3-ish SVG, coloured with the brand token. */
 .logo-dot {
   width: 32px;
@@ -907,14 +880,6 @@ body,
   color: var(--logo);
   display: block;
   flex-shrink: 0;
-}
-
-.sidebar-header h1 {
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  margin: 0;
 }
 
 /* --- Map: fills the remaining 80%; route footer overlays the bottom --- */
@@ -1325,66 +1290,11 @@ body,
   font-weight: 600;
 }
 
-.dropdown-item-tip {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-.dropdown-item.active .info-tip {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.dropdown-item.active .info-tip:hover,
-.dropdown-item.active .info-tip:focus-visible {
-  color: #fff;
-}
-
 /* --- Action buttons --- */
-.panel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin-top: 12px;
-}
-
-button.secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  padding: 0 12px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  font-family: inherit;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-button.secondary:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
 
 button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-/* Disabled route actions: solid muted ink instead of opacity fade, so they
- * stay readable on white but clearly inactive next to enabled controls. */
-.panel-actions button:disabled {
-  opacity: 1;
-  color: var(--faint);
-  background: transparent;
-}
-
-.panel-actions button:disabled:hover {
-  background: transparent;
 }
 
 .error {
@@ -1530,12 +1440,6 @@ button:disabled {
   letter-spacing: -0.01em;
   line-height: 1.3;
   color: var(--ink);
-}
-
-.route-detail-activity {
-  margin: -10px 0 0;
-  font-size: 14px;
-  color: var(--faint);
 }
 
 .route-detail-actions {
@@ -1776,10 +1680,6 @@ button:disabled {
   color: var(--faint);
 }
 
-.route-detail-units {
-  margin-top: 4px;
-}
-
 .route-detail-visuals {
   min-width: 0;
   display: flex;
@@ -1912,45 +1812,10 @@ button:disabled {
   background: var(--surface-strong);
 }
 
-.skeleton-crumb {
-  width: 140px;
-  height: 50px;
-}
-
-.skeleton-crumb-sep {
-  width: 12px;
-  height: 50px;
-  opacity: 0.45;
-}
-
-.skeleton-crumb-wide {
-  width: 140px;
-  height: 13px;
-}
-
-.skeleton-crumb-title {
-  width: min(100%, 320px);
-  height: 50px;
-  border-radius: var(--radius-md);
-}
-
 .skeleton-title {
   width: min(100%, 220px);
   height: 18px;
   border-radius: var(--radius-sm);
-}
-
-.skeleton-activity {
-  width: 96px;
-  height: 14px;
-  margin-top: -6px;
-}
-
-.skeleton-btn-wide {
-  flex: 1 1 0;
-  height: 36px;
-  min-width: 0;
-  border-radius: var(--radius-lg);
 }
 
 .skeleton-btn {
@@ -2015,15 +1880,6 @@ button:disabled {
   height: 13px;
 }
 
-.skeleton-section-title {
-  width: 180px;
-  height: 18px;
-}
-
-.skeleton-map-frame {
-  background: var(--surface-soft);
-}
-
 .skeleton-terrain {
   width: 100%;
   height: calc(var(--terrain-plot-h, 280px) + 28px);
@@ -2036,10 +1892,6 @@ button:disabled {
 .skeleton-public-title {
   width: min(100%, 220px);
   height: 18px;
-}
-
-.skeleton-public-map {
-  background: var(--surface-soft);
 }
 
 .skeleton-public-stat {
@@ -2062,34 +1914,6 @@ button:disabled {
   height: 36px;
   border-radius: var(--radius-lg);
   flex: 0 0 auto;
-}
-
-.skeleton-spinner-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.skeleton-spinner {
-  width: 28px;
-  height: 28px;
-  border: 2.5px solid var(--surface-strong);
-  border-top-color: var(--ink);
-  border-radius: 50%;
-  animation: btn-spin 0.7s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-spinner {
-    animation: none;
-    border-color: var(--ink);
-    border-top-color: var(--surface-strong);
-    opacity: 0.55;
-  }
 }
 
 .route-detail-empty h1 {
@@ -2157,29 +1981,7 @@ button:disabled {
   }
 }
 
-/* --- My Routes (sidebar link + /routes grid) --- */
-.my-routes-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  margin-top: 8px;
-  padding: 9px 14px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--canvas);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  font-family: inherit;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.12s ease;
-}
-
-.my-routes-link:hover {
-  background: var(--surface-soft);
-}
+/* --- My Routes (/routes grid) --- */
 
 .my-routes-page {
   height: 100%;
@@ -2304,24 +2106,6 @@ button:disabled {
   background: var(--primary-active);
 }
 
-.my-routes-header-aside {
-  margin: 4px 0 0;
-  max-width: 280px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--muted);
-  text-align: right;
-}
-
-.my-routes-header-aside a {
-  color: var(--link);
-  text-decoration: none;
-}
-
-.my-routes-header-aside a:hover {
-  text-decoration: underline;
-}
-
 .my-routes-toolbar {
   display: flex;
   align-items: center;
@@ -2419,11 +2203,6 @@ button:disabled {
 
   .my-routes-create {
     align-self: flex-end;
-  }
-
-  .my-routes-header-aside {
-    max-width: none;
-    text-align: left;
   }
 
   .route-card-grid {
@@ -2598,79 +2377,6 @@ button:disabled {
 }
 
 .route-card-badge {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--body);
-  background: var(--surface-strong);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
-
-/* Legacy sidebar list (kept unused / harmless if referenced) */
-.saved-routes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.saved-routes li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 6px;
-  background: var(--surface-soft);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  min-height: 32px;
-}
-
-.saved-routes li.is-current {
-  border-color: var(--border-strong);
-}
-
-.saved-route-open {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  padding: 4px 2px;
-  border: none;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.saved-route-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.saved-route-open:hover .saved-route-title {
-  color: var(--link);
-}
-
-.saved-route-meta {
-  flex: 0 0 auto;
-  font-size: 12px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.saved-route-badge {
-  flex: 0 0 auto;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -2879,110 +2585,6 @@ button:disabled {
 
 .share-member-remove:hover:not(:disabled) {
   text-decoration: underline;
-}
-
-/* --- Undo / Redo icon buttons --- */
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink);
-  line-height: 0;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.icon-btn svg {
-  display: block;
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
-
-/* --- Info tooltip (per dropdown-option line) --- */
-.info-tip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  color: var(--faint);
-  cursor: help;
-}
-
-.info-tip:hover,
-.info-tip:focus-visible {
-  color: var(--link);
-}
-
-.info-tip-bubble {
-  display: none;
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  z-index: 20;
-  width: 220px;
-  padding: 8px 10px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--ink);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.4;
-  text-transform: none;
-  letter-spacing: 0;
-  box-shadow: 0 8px 24px rgba(24, 29, 38, 0.28);
-}
-
-.info-tip:hover .info-tip-bubble,
-.info-tip:focus-visible .info-tip-bubble {
-  display: block;
-}
-
-/* --- Stats row --- */
-.stats-row {
-  display: flex;
-  gap: 28px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--hairline);
-}
-
-/* --- Stats row --- */
-.stats-row {
-  display: flex;
-  gap: 28px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--hairline);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-}
-
-.stat-value {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--faint);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-top: 4px;
 }
 
 /* --- "Ask Sonae" button (sidebar) --- */
@@ -3827,10 +3429,6 @@ button:disabled {
   white-space: nowrap;
 }
 
-.detail-activity .detail-value {
-  font-weight: 600;
-}
-
 /* Group the export + terrain controls together, pushed to the right edge. */
 .route-footer .route-detail-actions {
   margin-left: auto;
@@ -3867,57 +3465,6 @@ button:disabled {
 
 .route-save:disabled {
   cursor: default;
-}
-
-/* "Saved" reads as done, not as a faded primary: full-opacity quiet chip. */
-.route-save.is-saved,
-.route-save.is-saved:disabled {
-  background: var(--surface-soft);
-  border-color: var(--hairline);
-  color: var(--muted);
-  opacity: 1;
-}
-
-/* Secondary/borderless control, mirroring .terrain-toggle so the bar reads as
-   one system: transparent → hover surface-soft → press surface-strong. */
-.route-export {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--body);
-  font-size: 13px;
-  font-weight: 500;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.route-export:hover:not(:disabled) {
-  background: var(--surface-soft);
-  color: var(--ink);
-}
-
-.route-export:active:not(:disabled) {
-  background: var(--surface-strong);
-  color: var(--ink);
-}
-
-.route-export:disabled {
-  cursor: default;
-}
-
-.route-export-icon {
-  flex-shrink: 0;
-  color: var(--muted);
-}
-
-.route-export:hover:not(:disabled) .route-export-icon {
-  color: var(--ink);
 }
 
 .terrain-toggle {
@@ -4441,11 +3988,6 @@ img.auth-avatar {
   box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
 }
 
-.auth-help {
-  font-size: 12px;
-  color: var(--faint);
-}
-
 .auth-submit {
   height: 40px;
   margin-top: 6px;
@@ -4567,75 +4109,8 @@ img.auth-avatar {
   flex: 1;
 }
 
-.account-nav {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--canvas);
-  overflow: hidden;
-  position: sticky;
-  top: 24px;
-}
-
-.account-nav-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 11px 14px;
-  border: none;
-  border-bottom: 1px solid var(--hairline);
-  background: transparent;
-  color: var(--body);
-  font-size: 13px;
-  font-weight: 500;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.account-nav-item:last-child {
-  border-bottom: none;
-}
-
-.account-nav-item:hover {
-  background: var(--surface-soft);
-}
-
-.account-nav-item.is-active {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.account-nav-item.is-active:hover {
-  background: var(--primary-active);
-}
-
-.account-nav-signout {
-  color: var(--danger);
-  font-weight: 400;
-  border-radius: var(--radius-lg);
-}
-
-.account-nav-signout:hover {
-  background: var(--danger-tint);
-  color: var(--danger);
-}
-
-.account-nav-signout:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .account-main {
   min-width: 0;
-}
-
-.account-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
-  gap: 24px;
-  align-items: start;
 }
 
 .account-panel {
@@ -4648,33 +4123,12 @@ img.auth-avatar {
   margin-top: 20px;
 }
 
-.account-panel-wide {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 620px;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-}
-
 .account-heading {
   margin: 0 0 4px;
   font-size: 26px;
   font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--ink);
-}
-
-.account-lede {
-  margin: 0 0 28px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.account-panel-wide .account-lede {
-  margin-bottom: 8px;
 }
 
 .account-header-row {
@@ -4907,75 +4361,11 @@ img.account-avatar-lg {
   background: var(--surface-soft);
 }
 
-.account-rows-compact .account-row {
-  padding: 10px 0;
-}
-
-.account-rows-compact .account-row:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-
-.account-rows-compact .account-row:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.account-aside {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.account-card {
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  padding: 18px 20px;
-}
-
-form.account-card {
-  display: flex;
-  flex-direction: column;
-}
-
 .account-card-title {
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 500;
   color: var(--ink);
-}
-
-.account-aside-email {
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: var(--body);
-  word-break: break-word;
-}
-
-.account-aside-meta {
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.account-aside-link {
-  display: inline-block;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--link);
-  font-size: 13px;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.account-aside-link:hover {
-  text-decoration: underline;
-}
-
-.account-linked {
-  color: var(--success);
 }
 
 .account-unlinked {
@@ -5007,37 +4397,12 @@ form.account-card {
   pointer-events: none;
 }
 
-.account-card .account-hint:last-child {
-  margin-bottom: 0;
-  margin-top: 10px;
-}
-
-.account-secondary-btn {
-  background: var(--canvas);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
-  width: auto;
-  align-self: flex-start;
-  padding: 0 16px;
-}
-
-.auth-submit.account-secondary-btn:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
-
 /* Password row: status on the left, an inline "Edit" action on the right. */
 .account-row-value {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.account-password-mask {
-  color: var(--ink);
-  letter-spacing: 0.12em;
-  font-size: 14px;
-  line-height: 1;
 }
 
 .account-row-status {
@@ -5058,33 +4423,6 @@ form.account-card {
 
 .account-row-status.is-success {
   color: var(--success);
-}
-
-.account-inline-btn {
-  flex: 0 0 auto;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--link);
-  font-size: 13px;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.account-inline-btn:hover {
-  text-decoration: underline;
-}
-
-/* Locked action (e.g. Edit email while Google is linked): grayed, not blue,
-   with a hover/focus bubble explaining why. */
-.account-inline-btn.is-disabled {
-  position: relative;
-  color: var(--faint);
-  cursor: not-allowed;
-}
-
-.account-inline-btn.is-disabled:hover {
-  text-decoration: none;
 }
 
 /* Email-confirmation landing page (/verify-email). */
@@ -5230,26 +4568,6 @@ a.verify-email-btn {
 }
 
 @media (max-width: 900px) {
-  .account-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    position: static;
-  }
-
-  .account-nav-item {
-    flex: 1 1 auto;
-    border-bottom: none;
-    border-right: 1px solid var(--hairline);
-    text-align: center;
-  }
-
-  .account-nav-item:last-child {
-    border-right: none;
-  }
-
-  .account-columns {
-    grid-template-columns: 1fr;
-  }
 
   .account-row {
     grid-template-columns: 1fr;
@@ -5441,15 +4759,6 @@ a.verify-email-btn {
 
 .confirm-btn-danger:hover:not(:disabled) {
   filter: brightness(0.92);
-}
-
-@keyframes confirm-root-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 @keyframes confirm-dialog-in {

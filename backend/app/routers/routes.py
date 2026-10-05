@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = logging.getLogger("uvicorn.error")
 
 from app.config import get_settings
+from app.i18n import fallback_string
 from app.db.session import get_db
 from app.inference.factory import get_inference_provider
 from app.inference.base import LANDING_CHAT_SYSTEM_PROMPT
@@ -61,7 +62,7 @@ from app.services.candidates import (
     build_candidates,
     format_candidates,
 )
-from app.services.geocoding import geocode_places, haversine_km, resolve_trip_anchor
+from app.services.geocoding import geocode_places, resolve_trip_anchor
 from app.services.meteorology import MAX_FORECAST_DAYS, fetch_checkpoint_metrics, fetch_elevations
 from app.services.vectorization import (
     PathCheckpoint,
@@ -75,6 +76,7 @@ from app.services.vectorization import (
     smooth_elevations,
     snap_to_path,
 )
+from app.utils.geo import haversine_km
 
 router = APIRouter()
 
@@ -535,13 +537,6 @@ async def _preview_route_stats(
                 surface = None
         if surface is not None:
             major_road_km = float(surface.get("road_km") or 0.0)
-        else:
-            analyze_major = getattr(provider, "major_road_km", None)
-            if callable(analyze_major):
-                try:
-                    major_road_km = await analyze_major(result.path)
-                except Exception:
-                    major_road_km = None
 
     return (
         result.distance_km,
@@ -1355,7 +1350,6 @@ async def chat_about_route(payload: RouteChatRequest, request: Request) -> Route
             trip_days=trip_days,
             km_per_day=km_per_day,
             gain_per_day=gain_per_day,
-            one_way=one_way,
             drive_base_url=settings.valhalla_base_url,
             drive_client_id=settings.valhalla_client_id,
         )
@@ -1577,9 +1571,9 @@ async def chat_about_route(payload: RouteChatRequest, request: Request) -> Route
                     + "\n".join(f"• {n}" for n in route_names)
                 )
             if catalog:
-                # Junction / trailhead names already carry "(~X m)"; only append
+                # Anonymous trailhead names already carry "(~X m)"; only append
                 # elevation for named parkings/huts that don't, so we never emit
-                # "Road end (~1165 m) (~1165 m)".
+                # the elevation twice.
                 bits.append(
                     "Trail access / drop-offs:\n"
                     + "\n".join(
@@ -1607,11 +1601,7 @@ async def chat_about_route(payload: RouteChatRequest, request: Request) -> Route
         raise HTTPException(status_code=502, detail="inference failed")
 
     if wants_loop and 2 <= len(suggested) < 4:
-        narrative = (
-            f"{narrative.rstrip()} "
-            "(I've closed the route back to the start parking — if the line "
-            "still hugs one ridge, ask me to add a lower valley return via.)"
-        )
+        narrative = f"{narrative.rstrip()} {fallback_string(lang, 'close_loop')}"
 
     return RouteChatResponse(
         message=ChatMessage(role=ChatRole.assistant, content=narrative),
@@ -1638,7 +1628,7 @@ async def landing_chat(payload: LandingChatRequest, request: Request) -> Landing
         )
     except Exception:
         logger.exception("Landing chat call failed")
-        content = "I'm having trouble right now — try again in a moment."
+        content = fallback_string(lang, "landing_error")
     return LandingChatResponse(
         message=ChatMessage(role=ChatRole.assistant, content=content)
     )

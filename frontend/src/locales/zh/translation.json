@@ -3,9 +3,6 @@
     "save": "保存",
     "cancel": "取消",
     "delete": "删除",
-    "close": "关闭",
-    "done": "完成",
-    "back": "返回",
     "edit": "编辑",
     "remove": "移除",
     "add": "添加",
@@ -13,25 +10,20 @@
     "copied": "已复制",
     "share": "分享",
     "print": "打印",
-    "exportGpx": "导出 GPX",
     "duplicate": "复制",
-    "loading": "加载中...",
     "retry": "重试",
     "search": "搜索",
     "expand": "展开",
     "collapse": "收起",
-    "dismiss": "关闭",
     "confirm": "确认",
     "working": "处理中...",
     "updated": "已更新",
     "notSet": "未设置",
     "unavailable": "不可用",
-    "optional": "可选",
     "continue": "继续"
   },
   "brand": {
     "name": "Sonae",
-    "tagline": "更聪明地规划，更安全地徒步",
     "openApp": "打开 Sonae",
     "launchApp": "启动应用",
     "startPlanning": "开始规划",
@@ -40,9 +32,9 @@
   "nav": {
     "map": "地图",
     "routes": "路线",
-    "profile": "个人资料",
     "admin": "管理",
-    "primary": "主导航"
+    "primary": "主导航",
+    "accountFor": "{{email}} 的账户设置"
   },
   "hero": {
     "title": "了解山上真实的天气状况",
@@ -60,11 +52,11 @@
   "widgets": {
     "weather": {
       "title": "天气",
-      "hoverText": "晴间多云，伴有轻微西北风。预计无降雨。2000 米以上能见度良好"
+      "hoverText": "晴间多云，微弱西北风。无降雨，2000 米以上能见度好"
     },
     "elevation": {
       "title": "海拔",
-      "hoverText": "全程 12.4 公里稳步爬升。最陡坡度在垭口接近处达到 22%"
+      "hoverText": "全程 12.4 公里稳步爬升，接近垭口时坡度最陡，达到 22%"
     },
     "gear": {
       "title": "装备",
@@ -75,23 +67,23 @@
         "incomplete": "不完整"
       },
       "hoverText": {
-        "suitable": "您的 Forclaz 900 羽绒服和 Salomon Quest 靴子足以应对此路线。额定可在低至 −5 °C 的雪地和寒冷中使用",
-        "limited": "您的 MH500 外套可防风但无保温层。垭口可能降至 2 °C。请携带一件保暖中层",
-        "notSuitable": "MH100 抓绒衣对此路线过于单薄。额定可在无风保护下使用至 3 °C，但山隘可能降至 −2 °C 以下",
-        "incomplete": "我们需要更多装备数据来评估此路线。添加一件保温夹克和睡袋以获得完整评估"
+        "suitable": "您的羽绒服和登山靴足以应对此路线，可抵御低至 −5 °C 的雪地",
+        "limited": "外套防风但不保暖，垭口约 2 °C。请加一件中间层",
+        "notSuitable": "您的抓绒衣仅适用于 3 °C 以上，而山隘气温可能低于 −2 °C",
+        "incomplete": "请添加一件保温夹克和一个睡袋，即可获得完整的装备评估"
       }
     },
     "refuges": {
       "title": "避难所",
-      "hoverText": "Conscrits 避难所位于 18 公里处，Balme 避难所位于 32 公里处。两者本季均开放。请尽早预订，周末很快满员"
+      "hoverText": "18 公里处有 Conscrits，32 公里处有 La Balme。周末请提前预订"
     },
     "daylight": {
       "title": "日照",
-      "hoverText": "14 小时 33 分钟日照\n民用曙暮光持续至 21:20"
+      "hoverText": "日照 14 小时 33 分\n民用暮光持续至 21:20"
     },
     "moonPhase": {
       "title": "月相",
-      "hoverText": "明亮的月光延长了日落后的安全徒步时间\n适合黎明前的高山出发\n月出 16:22，月落 04:08"
+      "hoverText": "日落后月光明亮\n月出 16:22，月落 04:08"
     },
     "data": {
       "windSpeed": "12 km/h",
@@ -120,8 +112,7 @@
       "checking": "检查预报",
       "weighing": "评估风险",
       "checkingShort": "检查中",
-      "readingShort": "读取中",
-      "finding": "寻找路线..."
+      "readingShort": "读取中"
     },
     "error": {
       "generic": "出了点问题。请重试。",
@@ -135,7 +126,14 @@
       "帮我找一条霞慕尼附近的中等难度一日徒步路线。",
       "马特洪峰现在的状况如何？",
       "明天艾格峰路线有雷暴风险吗？"
-    ]
+    ],
+    "startFromApproach": "从 {{label}} 出发（{{color}}路线）。",
+    "safetyStatus": {
+      "CLEAR": "安全",
+      "WARNING": "注意",
+      "CRITICAL": "危险"
+    },
+    "peakChill": "最低体感温度：{{temp}}°C（{{risk}}）"
   },
   "errors": {
     "invalidCredentials": "邮箱或密码无效。",
@@ -150,7 +148,6 @@
     "emailTaken": "该邮箱已被使用。",
     "emailUnchanged": "这已经是您的邮箱。",
     "tooManyNameChanges": "太快了，请稍后再试。",
-    "tooManyEmailChanges": "邮箱更改请求过多。",
     "googleLinked": "请先取消关联 Google，再更改邮箱。",
     "avatarTooLarge": "图片过大，最大 2 MB。",
     "uploadFailed": "无法上传图片。请重试。",
@@ -158,7 +155,6 @@
     "linkGoogleFailed": "无法关联 Google。请重试。",
     "nameUpdateFailed": "无法更新姓名。请重试。",
     "passwordUpdateFailed": "无法更新密码。请重试。",
-    "confirmFailed": "无法确认。请重试。",
     "passwordBeforeGoogle": "请先设置密码再继续。",
     "dateTooFar": "您的开始日期超出了 16 天天气预报窗口。请选择更近的日期后重试。",
     "rateLimited": "Sonae 当前请求过多。请稍等几秒后重试。",
@@ -178,7 +174,10 @@
     "wipeFailed": "无法清空数据库。请重试。",
     "routingFailed": "无法在路线网络上连接这些点。请尝试移动路点或选择更近的位置。",
     "unlinkGoogleFailed": "无法取消关联 Google。请重试。",
-    "googleLinkedToast": "请先取消关联 Google 再更改邮箱。"
+    "googleLinkedToast": "请先取消关联 Google 再更改邮箱。",
+    "planFailed": "无法规划此路线。请重试。",
+    "linkExpired": "该关联请求已过期。请重试。",
+    "googleEmailTaken": "该 Google 邮箱已被另一个 Sonae 账户使用。"
   },
   "auth": {
     "login": {
@@ -206,7 +205,6 @@
       "confirmPlaceholder": "重新输入密码",
       "currentPassword": "当前密码",
       "newPassword": "新密码",
-      "name": "姓名",
       "required": "*"
     },
     "google": {
@@ -222,7 +220,12 @@
       "goToAccount": "前往账户",
       "failed": "无法确认邮箱",
       "backToAccount": "返回账户",
-      "tokenMissing": "此链接缺少确认令牌。"
+      "tokenMissing": "此链接缺少确认令牌。",
+      "errors": {
+        "invalid_token": "此链接无效或已过期。请在账户设置中重新申请。",
+        "email_taken": "该邮箱已被其他账户使用。",
+        "google_linked": "您的账户已关联 Google，因此无法在此更改邮箱。"
+      }
     },
     "oauth": {
       "finishing": "正在完成...",
@@ -251,7 +254,8 @@
       "update": "更新邮箱",
       "saving": "保存中...",
       "sentFailed": "无法发送确认邮件。请重试。",
-      "updated": "链接已发送"
+      "updated": "链接已发送",
+      "verificationSent": "验证链接已发送"
     },
     "password": {
       "label": "密码",
@@ -267,9 +271,6 @@
       "hint": "地图、我的路线和路线页面中的距离与高程。",
       "metric": "公制",
       "imperial": "英制"
-    },
-    "language": {
-      "title": "语言"
     },
     "connections": {
       "title": "连接",
@@ -318,9 +319,7 @@
     "modifyRoute": "修改您的路线",
     "closeRoute": "关闭路线工具",
     "loadingRoute": "加载路线中",
-    "loadingMap": "加载地图中",
     "searchHint": "点击地图或输入起点",
-    "searchHintAlt": "搜索地点...",
     "searchPlaceholder": "搜索地点",
     "waypoints": "路点",
     "waypoint": "路点",
@@ -332,9 +331,8 @@
     "deleteStart": "删除起点",
     "deleteEnd": "删除终点",
     "preferences": "偏好设置",
-    "askSonae": "询问 Sonae",
+    "askSonae": "Ask Sonae",
     "tripDates": "行程日期",
-    "selectDays": "选择您的行程天数",
     "distance": "距离",
     "elevationGain": "爬升高度",
     "elevationLoss": "下降高度",
@@ -353,12 +351,6 @@
     "minimizeChat": "最小化对话",
     "suggestedCamps": "推荐营地",
     "startFrom": "起点",
-    "closeCalendar": "关闭日历",
-    "openCalendar": "打开日历",
-    "prevMonth": "上个月",
-    "nextMonth": "下个月",
-    "productPreview": "产品预览",
-    "upperRidge": "上山脊",
     "surfacePreferences": {
       "any": "任意路面",
       "preferDirt": "偏好土路",
@@ -372,7 +364,15 @@
     "searchHintCreate": "点击地图或输入起点",
     "searchHintPlace": "搜索地点...",
     "emptyHint": "点击地图放置起点，然后继续点击添加后续路点。",
-    "noElevation": "此路线无高程剖面图。"
+    "noElevation": "此路线无高程剖面图。",
+    "campEtaMinutes": "行走约 {{value}} 分钟",
+    "campEtaHours": "行走约 {{value}} 小时",
+    "approachColors": {
+      "terracotta": "赤陶色",
+      "teal": "青色",
+      "ochre": "赭色",
+      "forest": "森林绿"
+    }
   },
   "routes": {
     "title": "我的路线",
@@ -430,7 +430,6 @@
         "invalidEmail": "请输入有效的邮箱地址。",
         "userNotFound": "未找到使用该邮箱的用户。",
         "selfShare": "不能与自己分享路线。",
-        "duplicate": "此人已有访问权限。",
         "addFailed": "无法添加此人。",
         "removeFailed": "无法移除此人。",
         "changeFailed": "无法更改此路线的查看权限。",
@@ -457,7 +456,8 @@
     "export": {
       "gpx": "导出 GPX",
       "downloadTitle": "将此路线下载为 GPX 文件"
-    }
+    },
+    "copyTitle": "{{title}}（副本）"
   },
   "admin": {
     "title": "管理",
@@ -468,90 +468,38 @@
       "routes": "路线",
       "routePermissions": "路线权限",
       "sessions": "会话",
-      "activities": "活动",
-      "follows": "关注",
-      "photos": "照片",
       "loading": "加载统计中..."
     },
     "wipe": {
       "title": "清空数据库",
-      "description": "删除所有路线、个人资料、会话和共享访问。您的管理员账户将被保留。",
+      "description": "删除<strong>所有路线</strong>（包括您的）以及<strong>除以下账户外的所有用户</strong>：{{email}}。您的登录状态会保留，以便继续工作。",
       "button": "清空所有数据...",
       "confirmTitle": "清空所有数据？",
-      "confirmBody": "这将永久删除除您的管理员账户外的每条路线和每个用户。此操作无法撤销。",
+      "confirmBody": "此操作将永久删除所有路线，以及除您的管理员账户外的所有用户。请重新输入密码以确认。",
       "submit": "清空所有内容",
       "wiping": "清空中...",
       "result": "上次清空移除了 {{users}} 个用户、{{routes}} 条路线、{{other}} 个其他会话。"
     }
   },
   "aria": {
-    "closeCalendar": "关闭日历",
-    "openCalendar": "打开日历",
-    "prevMonth": "上个月",
-    "nextMonth": "下个月",
     "dismiss": "关闭",
     "undoShortcut": "撤销 (⌘Z / Ctrl+Z)",
     "redoShortcut": "重做 (⌘⇧Z / Ctrl+Shift+Z)",
-    "saveRoute": "保存",
-    "moreActions": "更多操作",
-    "shareLink": "分享链接",
     "loadingRoute": "加载路线中",
-    "loadingRoutes": "加载路线中",
     "loadingMap": "加载地图中",
-    "productPreview": "产品预览"
+    "productPreview": "产品预览",
+    "selectLanguage": "选择语言",
+    "routeEditing": "路线编辑",
+    "mapControls": "地图控件",
+    "breadcrumb": "面包屑导航",
+    "routeMapElevation": "路线地图和高程"
   },
   "date": {
     "selectDays": "选择行程天数",
     "closeCalendar": "关闭日历",
     "openCalendar": "打开日历",
     "prevMonth": "上个月",
-    "nextMonth": "下个月",
-    "weekdays": [
-      "日",
-      "一",
-      "二",
-      "三",
-      "四",
-      "五",
-      "六"
-    ],
-    "weekdaysShort": [
-      "周日",
-      "周一",
-      "周二",
-      "周三",
-      "周四",
-      "周五",
-      "周六"
-    ],
-    "months": [
-      "一月",
-      "二月",
-      "三月",
-      "四月",
-      "五月",
-      "六月",
-      "七月",
-      "八月",
-      "九月",
-      "十月",
-      "十一月",
-      "十二月"
-    ],
-    "monthsShort": [
-      "1月",
-      "2月",
-      "3月",
-      "4月",
-      "5月",
-      "6月",
-      "7月",
-      "8月",
-      "9月",
-      "10月",
-      "11月",
-      "12月"
-    ]
+    "nextMonth": "下个月"
   },
   "units": {
     "km": "公里",
@@ -644,7 +592,7 @@
         "price": "免费",
         "blurb": "Sonae 测试期间，所有功能均可使用",
         "features": [
-          "无限次路线规划——自己绘制，或直接提问",
+          "无限次路线规划，自己绘制或直接提问",
           "沿途海拔调整后的天气预报",
           "Ask Sonae：危险、装备、避难小屋和露营地",
           "每条路线的海拔剖面图和地形视图",
@@ -666,7 +614,7 @@
         },
         {
           "q": "Sonae 的回答从何而来？",
-          "a": "来自真实数据，而不是 AI 的凭空想象。天气预报来自 Open-Meteo，步道、山屋和避难所来自 OpenStreetMap，海拔则来自您所选路线沿途的地形数据。AI 的作用是把这些信息汇总起来并清晰地呈现——每一段的天气、前方的爬升、在哪里停留——让您在一个地方就能掌握全貌，而无需在十几个网站之间反复核对。不过山区天气瞬息万变，出发前请再查看一次官方天气预报和雪崩公告。在欧洲遇到紧急情况，请拨打 112"
+          "a": "来自真实数据，而不是 AI 的凭空想象。天气预报来自 Open-Meteo，步道、山屋和避难所来自 OpenStreetMap，海拔则来自您所选路线沿途的地形数据。AI 的作用是把这些信息汇总起来并清晰地呈现，包括每一段的天气、前方的爬升以及在哪里停留，让您在一个地方就能掌握全貌，而无需在十几个网站之间反复核对。不过山区天气瞬息万变，出发前请再查看一次官方天气预报和雪崩公告。在欧洲遇到紧急情况，请拨打 112"
         },
         {
           "q": "我可以导出我的路线吗？",

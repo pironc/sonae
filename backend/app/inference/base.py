@@ -150,6 +150,12 @@ Point people to Open Sonae (the app) for full route planning with \
 maps, weather forecasts, and hazard analysis."""
 
 
+def localized_system_prompt(prompt: str, lang: str) -> str:
+    """Prepend the reply-language directive for non-English locales."""
+    prefix = get_llm_prefix(lang)
+    return f"{prefix}\n\n{prompt}" if prefix else prompt
+
+
 def _iso_short(value: datetime | None) -> str | None:
     """Trim seconds/timezone noise from datetimes -- day+hour is enough for the model."""
     if value is None:

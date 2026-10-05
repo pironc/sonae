@@ -8,8 +8,8 @@ from app.inference.base import (
     TRIP_ASSISTANT_SYSTEM_PROMPT,
     InferenceProvider,
     build_message_history,
+    localized_system_prompt,
 )
-from app.i18n import get_llm_prefix
 from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 
 # Gemini calls the model's own turns "model", not "assistant" like every other
@@ -106,7 +106,7 @@ class GeminiProvider(InferenceProvider):
         # gemini-flash-latest rejects thinking_budget=0 (400 INVALID_ARGUMENT).
         # Omit thinking_config on fast turns; only set it for deliberate planning.
         gen_config: types.GenerateContentConfigDict = {
-            "system_instruction": (f"{get_llm_prefix(lang)}\n\n{TRIP_ASSISTANT_SYSTEM_PROMPT}" if get_llm_prefix(lang) else TRIP_ASSISTANT_SYSTEM_PROMPT),
+            "system_instruction": localized_system_prompt(TRIP_ASSISTANT_SYSTEM_PROMPT, lang),
             "response_mime_type": "application/json",
             "response_json_schema": ChatTurn.model_json_schema(),
         }
@@ -131,8 +131,7 @@ class GeminiProvider(InferenceProvider):
     async def simple_chat(
         self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
     ) -> str:
-        prefix = get_llm_prefix(lang)
-        full_prompt = f"{prefix}\n\n{system_prompt}" if prefix else system_prompt
+        full_prompt = localized_system_prompt(system_prompt, lang)
         contents = [
             types.Content(
                 role=_GEMINI_ROLE_BY_ROLE.get(m.role.value, m.role.value),

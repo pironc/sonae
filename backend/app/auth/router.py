@@ -17,6 +17,7 @@ import time
 import uuid
 from urllib.parse import urlencode, urlparse
 
+import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
@@ -30,7 +31,7 @@ from app.auth.deps import get_current_user
 from app.config import get_settings
 from app.db.models import Profile, User
 from app.db.session import get_db
-from app.i18n import email_strings
+from app.i18n import SUPPORTED_LANGS, Lang, email_strings
 
 settings = get_settings()
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -52,7 +53,7 @@ class UserOut(BaseModel):
     email: str
     display_name: str | None = None
     units_pref: Literal["metric", "imperial"] = "metric"
-    language_pref: Literal["en", "zh", "fr", "es", "ru"] = "en"
+    language_pref: Lang = "en"
     avatar_color: str | None = None
     has_avatar: bool = False
     google_linked: bool = False
@@ -67,7 +68,6 @@ class UserOut(BaseModel):
         *,
         google_linked: bool = False,
         has_password: bool = False,
-        google_oauth_enabled: bool | None = None,
         is_admin: bool = False,
     ) -> "UserOut":
         display = user.profile.display_name if user.profile else None
@@ -77,7 +77,7 @@ class UserOut(BaseModel):
         if units not in ("metric", "imperial"):
             units = "metric"
         lang = user.profile.language_pref if user.profile else "en"
-        if lang not in ("en", "zh", "fr", "es", "ru"):
+        if lang not in SUPPORTED_LANGS:
             lang = "en"
         return cls(
             id=str(user.id),
@@ -89,9 +89,7 @@ class UserOut(BaseModel):
             language_pref=lang,  # type: ignore[arg-type]
             google_linked=google_linked,
             has_password=has_password,
-            google_oauth_enabled=(
-                google.is_configured() if google_oauth_enabled is None else google_oauth_enabled
-            ),
+            google_oauth_enabled=google.is_configured(),
             is_admin=is_admin,
         )
 
@@ -111,7 +109,7 @@ class UnitsRequest(BaseModel):
 class LanguageRequest(BaseModel):
     """Persist display language on the user profile."""
 
-    language_pref: Literal["en", "zh", "fr", "es", "ru"]
+    language_pref: Lang
 
 
 class UpdateProfileRequest(BaseModel):
@@ -122,10 +120,6 @@ class UpdateProfileRequest(BaseModel):
 _name_change_log: dict[uuid.UUID, list[float]] = {}
 _NAME_CHANGE_LIMIT = 3
 _NAME_CHANGE_WINDOW_S = 300  # 5 minutes
-
-_email_change_log: dict[uuid.UUID, list[float]] = {}
-_EMAIL_CHANGE_LIMIT = 1
-_EMAIL_CHANGE_WINDOW_S = 600  # 10 minutes
 
 # ponytail: in-process rate limiter; move to Redis if multi-worker.
 _login_attempts: dict[str, list[float]] = {}
@@ -145,10 +139,6 @@ def _check_login_rate(ip: str | None) -> None:
     else:
         _login_attempts[ip] = []
     _login_attempts[ip].append(now)
-
-
-class UpdateEmailRequest(BaseModel):
-    email: EmailStr
 
 
 class EmailChangeRequest(BaseModel):
@@ -413,51 +403,6 @@ _EMAIL_CHANGE_STATUS = {
 }
 
 
-@router.patch("/email", response_model=EmailChangeResponse)
-async def start_email_change(
-    payload: UpdateEmailRequest,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
-) -> EmailChangeResponse:
-    """Start an email change (no password re-auth, session is enough).
-    Rate-limited to 1 per 10 minutes. Sends a verification link."""
-    now = time.time()
-    if user.id in _email_change_log:
-        _email_change_log[user.id] = [
-            t for t in _email_change_log[user.id] if now - t < _EMAIL_CHANGE_WINDOW_S
-        ]
-        if len(_email_change_log[user.id]) >= _EMAIL_CHANGE_LIMIT:
-            raise HTTPException(status_code=429, detail="too_many_email_changes")
-    else:
-        _email_change_log[user.id] = []
-    _email_change_log[user.id].append(now)
-
-    new_email = payload.email.lower().strip()
-    existing = await service.get_user_by_email(db, new_email)
-    if existing and existing.id != user.id:
-        raise HTTPException(status_code=409, detail="email_taken")
-    if new_email == user.email.lower():
-        raise HTTPException(status_code=400, detail="unchanged")
-
-    lang = getattr(request.state, "language", "en")
-    token = _sign_email_change(str(user.id), new_email)
-    verify_url = f"{_app_url(request)}/verify-email?token={token}"
-    sent = await mailer.send_mail(
-        to=new_email,
-        subject=email_strings(lang)["subject"],
-        html=_email_change_html(verify_url, new_email, lang=lang),
-        text=_email_change_text(verify_url, new_email, lang=lang),
-    )
-    await mailer.send_mail(
-        to=user.email,
-        subject=email_strings(lang)["notice_subject"],
-        html=_email_change_notice_html(new_email, lang=lang),
-        text=_email_change_notice_text(new_email, lang=lang),
-    )
-    return EmailChangeResponse(status="verification_sent", email=new_email, email_sent=sent)
-
-
 @router.post("/email", response_model=EmailChangeResponse)
 async def change_email(
     payload: EmailChangeRequest,
@@ -478,9 +423,9 @@ async def change_email(
             detail=exc.code,
         ) from exc
 
-    lang = getattr(request.state, "language", "en")
+    lang = _email_lang(request, user)
     token = _sign_email_change(str(user.id), new_email)
-    verify_url = f"{_app_url(request)}/verify-email?token={token}"
+    verify_url = f"{_app_url()}/verify-email?token={token}"
     sent = await mailer.send_mail(
         to=new_email,
         subject=email_strings(lang)["subject"],
@@ -728,7 +673,7 @@ def _verify_link_intent(ticket: str | None) -> str | None:
         return None
 
 
-def _app_url(request: Request) -> str:
+def _app_url() -> str:
     """Public origin of the app (where /verify-email lives). Prefer an explicit
     APP_BASE_URL; otherwise derive it from the OAuth redirect (both point at the
     frontend), which is correct for localhost dev and prod alike."""
@@ -761,6 +706,14 @@ def _verify_email_change(ticket: str) -> tuple[str, str] | None:
         return None
 
 
+def _email_lang(request: Request, user: User) -> str:
+    """Email language: the user's saved UI language, else the request's Accept-Language."""
+    pref = user.profile.language_pref if user.profile else None
+    if pref in SUPPORTED_LANGS:
+        return pref
+    return getattr(request.state, "language", "en")
+
+
 def _email_change_text(verify_url: str, new_email: str, *, lang: str = "en") -> str:
     t = email_strings(lang)
     return t["text"].format(url=verify_url, new_email=new_email)
@@ -771,7 +724,7 @@ def _email_change_html(verify_url: str, new_email: str, *, lang: str = "en") -> 
     hours = settings.email_change_ttl_minutes // 60
     return f"""\
 <div style="font-family:Inter,Arial,sans-serif;color:#181d26;line-height:1.5">
-  <h2 style="font-weight:500;margin:0 0 12px">{t['html_intro']}</h2>
+  <h2 style="font-weight:500;margin:0 0 12px">{t['subject']}</h2>
   <p style="margin:0 0 16px;color:#333840">
     {t['html_intro'].format(new_email=new_email)}
   </p>
@@ -801,8 +754,7 @@ def _email_change_notice_html(new_email: str, *, lang: str = "en") -> str:
     {t['notice_text'].format(new_email=new_email)}
   </p>
   <p style="margin:0;color:#6b7280;font-size:13px">
-    If this wasn't you, your account is unchanged &mdash; we recommend changing
-    your password.
+    {t['notice_footer']}
   </p>
 </div>"""
 
@@ -810,7 +762,6 @@ def _email_change_notice_html(new_email: str, *, lang: str = "en") -> str:
 @router.get("/google/login")
 async def google_login(
     request: Request,
-    db: AsyncSession = Depends(get_db),
     return_to: str | None = None,
     link: str | None = None,
 ) -> RedirectResponse:
@@ -928,7 +879,9 @@ async def google_callback(
                     avatar_bytes = r.content
                     avatar_ct = r.headers["content-type"]
         except Exception:
-            pass  # soft-fail; profile falls back to colored initial
+            # Soft-fail (profile falls back to the colored initial), but log it
+            # so a broken download path is visible instead of silently ignored.
+            logger.warning("Google avatar download failed", exc_info=True)
     existing_session = request.cookies.get(settings.session_cookie_name)
     link_cookie = request.cookies.get("g_oauth_link")
 

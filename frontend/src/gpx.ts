@@ -4,9 +4,8 @@
 // plans (weather + hazards), the GPX carries the line + elevation + named
 // waypoints out to whatever navigator the hiker already trusts.
 
+import { haversineKm } from "./pathGeometry";
 import type { ElevationSample, ResolvedCampsite } from "./types";
-
-const EARTH_RADIUS_KM = 6371.0088;
 
 /** A named point rendered as a GPX <wpt> (route waypoints, camps). */
 export interface NamedPoint {
@@ -14,18 +13,6 @@ export interface NamedPoint {
   lon: number;
   name: string;
   desc?: string;
-}
-
-function haversineKm(a: [number, number], b: [number, number]): number {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(b[0] - a[0]);
-  const dLon = toRad(b[1] - a[1]);
-  const lat1 = toRad(a[0]);
-  const lat2 = toRad(b[0]);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 /** XML text-node / attribute escaping. */
@@ -124,8 +111,8 @@ export function gpxFilename(title: string | null): string {
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "sonae-route";
+      .slice(0, 60)
+      .replace(/^-+|-+$/g, "") || "sonae-route";
   return `${base}.gpx`;
 }
 

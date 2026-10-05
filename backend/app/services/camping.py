@@ -34,7 +34,6 @@ class CampSpot:
     lon: float
     elevation_m: float
     slope_deg: float
-    source: str  # "dem"
 
 
 def _offset_point(
@@ -153,5 +152,4 @@ async def find_camp_spot_near(
         lon=plon,
         elevation_m=elev,
         slope_deg=slope,
-        source="dem",
     )

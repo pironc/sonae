@@ -13,7 +13,7 @@ const LANGS: { code: string; native: string }[] = [
 ];
 
 export default function LanguageSelector() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const auth = useAuthContext();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -49,7 +49,7 @@ export default function LanguageSelector() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label="Select language"
+        aria-label={t("aria.selectLanguage")}
         aria-haspopup="listbox"
         aria-expanded={open}
         className="ls-btn"
@@ -58,7 +58,7 @@ export default function LanguageSelector() {
       </button>
 
       {open && (
-        <ul role="listbox" aria-label="Select language" className="ls-dropdown">
+        <ul role="listbox" aria-label={t("aria.selectLanguage")} className="ls-dropdown">
           {LANGS.map((l) => {
             const active = l.code === cur;
             return (

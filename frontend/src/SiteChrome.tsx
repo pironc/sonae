@@ -26,6 +26,15 @@ export function OpenSonae({
 }) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
+  // Back button restores this page from the bfcache with state intact — reset
+  // so the button doesn't sit on "Opening…" forever.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setLoading(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
   return (
     <a
       className={className}
@@ -106,6 +115,7 @@ export function SiteNav() {
       </Link>
       <nav className="lp-nav-links" aria-label={t("footer.groups.product")}>
         <Link to="/#plan">{t("footer.links.features")}</Link>
+        <Link to="/#ask">{t("footer.links.askSonae")}</Link>
         <Link to="/#pricing">{t("footer.links.pricing")}</Link>
         <Link to="/#faq">{t("footer.links.faq")}</Link>
       </nav>

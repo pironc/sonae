@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
 import {
@@ -57,7 +57,7 @@ export default function AdminPage() {
         </header>
 
         <section className="admin-card" aria-labelledby="admin-counts-title">
-          <h2 id="admin-counts-title">Collections</h2>
+          <h2 id="admin-counts-title">{t("admin.stats.title")}</h2>
           {statsError ? <p className="admin-error">{statsError}</p> : null}
           {stats ? (
             <ul className="admin-stats">
@@ -77,18 +77,6 @@ export default function AdminPage() {
                 <span>{t("admin.stats.sessions")}</span>
                 <strong>{stats.sessions}</strong>
               </li>
-              <li>
-                <span>{t("admin.stats.activities")}</span>
-                <strong>{stats.activities}</strong>
-              </li>
-              <li>
-                <span>{t("admin.stats.follows")}</span>
-                <strong>{stats.follows}</strong>
-              </li>
-              <li>
-                <span>{t("admin.stats.photos")}</span>
-                <strong>{stats.photos}</strong>
-              </li>
             </ul>
           ) : !statsError ? (
             <p className="hint">{t("admin.stats.loading")}</p>
@@ -107,16 +95,18 @@ export default function AdminPage() {
         <section className="admin-card admin-danger" aria-labelledby="admin-wipe-title">
           <h2 id="admin-wipe-title">{t("admin.wipe.title")}</h2>
           <p>
-            Deletes <strong>all routes</strong> (including yours), activities, follows,
-            photos, and <strong>every user except</strong> {user.email}. Your login
-            stays so you can keep working.
+            <Trans
+              i18nKey="admin.wipe.description"
+              values={{ email: user.email }}
+              components={{ strong: <strong /> }}
+            />
           </p>
           <button
             type="button"
             className="confirm-btn confirm-btn-danger"
             onClick={() => setWipeOpen(true)}
           >
-            Wipe all data…
+            {t("admin.wipe.button")}
           </button>
         </section>
       </div>
@@ -206,10 +196,10 @@ function AdminWipeDialog({
   }
 
   return createPortal(
-    <div className={enter.rootClassName}>
+    <div className="confirm-root">
       <button
         type="button"
-        className={enter.backdropClassName}
+        className="confirm-backdrop"
         aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
@@ -226,12 +216,9 @@ function AdminWipeDialog({
         noValidate
       >
         <h2 id={titleId} className="confirm-title">
-          Wipe all data?
+          {t("admin.wipe.confirmTitle")}
         </h2>
-        <p className="confirm-copy">
-          This permanently deletes every route and every user except your admin
-          account. Re-enter your password to confirm.
-        </p>
+        <p className="confirm-copy">{t("admin.wipe.confirmBody")}</p>
         <FormErrorBanner error={error} errorGen={errorGen} id={errorId} />
         <AuthField
           ref={passwordRef}
@@ -256,12 +243,12 @@ function AdminWipeDialog({
               if (!busy) onClose();
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="submit" className="confirm-btn confirm-btn-danger" disabled={busy}>
             {busy ? <Spinner /> : null}
             <WipeCopy morphKey={busy ? "wiping" : "wipe"} animateInitial={false} as="span">
-              {busy ? "Wiping…" : "Wipe everything"}
+              {busy ? t("admin.wipe.wiping") : t("admin.wipe.submit")}
             </WipeCopy>
           </button>
         </div>

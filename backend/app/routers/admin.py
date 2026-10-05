@@ -2,7 +2,7 @@
 
 Gated by `ADMIN_EMAILS` (comma-separated). Keep the calling admin's user row
 (profile + auth identities); delete every other user and wipe all routes /
-activities / follows / photos / route_permissions.
+route_permissions.
 """
 
 from __future__ import annotations
@@ -15,15 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import service as auth_service
 from app.auth.deps import get_current_user
 from app.config import get_settings
-from app.db.models import (
-    Activity,
-    Follow,
-    Photo,
-    Route,
-    RoutePermission,
-    Session,
-    User,
-)
+from app.db.models import Route, RoutePermission, Session, User
 from app.db.session import get_db
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -41,9 +33,6 @@ class AdminStats(BaseModel):
     routes: int
     route_permissions: int
     sessions: int
-    activities: int
-    follows: int
-    photos: int
 
 
 class WipeRequest(BaseModel):
@@ -55,9 +44,11 @@ class WipeResponse(BaseModel):
     deleted_users: int
     deleted_routes: int
     deleted_sessions: int
-    deleted_activities: int
-    deleted_follows: int
-    deleted_photos: int
+
+
+async def _count(db: AsyncSession, model: type) -> int:
+    result = await db.execute(select(func.count()).select_from(model))
+    return int(result.scalar_one())
 
 
 @router.get("/stats", response_model=AdminStats)
@@ -66,19 +57,11 @@ async def admin_stats(
     db: AsyncSession = Depends(get_db),
 ) -> AdminStats:
     _require_admin(user)
-
-    async def _count(model: type) -> int:
-        result = await db.execute(select(func.count()).select_from(model))
-        return int(result.scalar_one())
-
     return AdminStats(
-        users=await _count(User),
-        routes=await _count(Route),
-        route_permissions=await _count(RoutePermission),
-        sessions=await _count(Session),
-        activities=await _count(Activity),
-        follows=await _count(Follow),
-        photos=await _count(Photo),
+        users=await _count(db, User),
+        routes=await _count(db, Route),
+        route_permissions=await _count(db, RoutePermission),
+        sessions=await _count(db, Session),
     )
 
 
@@ -103,14 +86,7 @@ async def admin_wipe(
         )
 
     # Counts before delete (for the response).
-    async def _count(model: type) -> int:
-        result = await db.execute(select(func.count()).select_from(model))
-        return int(result.scalar_one())
-
-    routes_n = await _count(Route)
-    activities_n = await _count(Activity)
-    follows_n = await _count(Follow)
-    photos_n = await _count(Photo)
+    routes_n = await _count(db, Route)
     users_other = await db.execute(
         select(func.count()).select_from(User).where(User.id != user.id)
     )
@@ -121,12 +97,8 @@ async def admin_wipe(
     )
     sessions_n = int(sessions_other.scalar_one())
 
-    # Order: dependents of routes/users first where SET NULL / no cascade path
-    # is incomplete, then routes, then other users (CASCADE cleans their
-    # profiles / identities / sessions).
-    await db.execute(delete(Photo))
-    await db.execute(delete(Follow))
-    await db.execute(delete(Activity))
+    # Order: route_permissions, then routes, then other users (CASCADE cleans
+    # their profiles / identities / sessions).
     await db.execute(delete(RoutePermission))
     await db.execute(delete(Route))
     await db.execute(delete(User).where(User.id != user.id))
@@ -141,7 +113,4 @@ async def admin_wipe(
         deleted_users=users_n,
         deleted_routes=routes_n,
         deleted_sessions=sessions_n,
-        deleted_activities=activities_n,
-        deleted_follows=follows_n,
-        deleted_photos=photos_n,
     )

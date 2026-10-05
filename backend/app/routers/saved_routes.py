@@ -41,6 +41,7 @@ from app.models.schemas import (
     UpdateRouteRequest,
 )
 from app.services.thumbnail import bake_route_thumbnail
+from app.utils.geo import clean_latlon_path, downsample_even
 
 router = APIRouter(prefix="/routes", tags=["saved-routes"])
 
@@ -54,20 +55,22 @@ def _new_hash() -> str:
     return secrets.token_urlsafe(9)[:12]
 
 
-def _downsample_path(path: list) -> list[tuple[float, float]]:
-    """Keep endpoints + evenly spaced samples for card thumbnails."""
-    if not path:
-        return []
-    cleaned: list[tuple[float, float]] = []
-    for point in path:
-        if isinstance(point, (list, tuple)) and len(point) >= 2:
-            cleaned.append((float(point[0]), float(point[1])))
-    if len(cleaned) <= _SUMMARY_PATH_MAX:
-        return cleaned
-    step = max(1, (len(cleaned) - 1) / (_SUMMARY_PATH_MAX - 1))
-    sampled = [cleaned[int(round(i * step))] for i in range(_SUMMARY_PATH_MAX - 1)]
-    sampled.append(cleaned[-1])
-    return sampled
+def _meta_from_payload(payload: SaveRouteRequest | UpdateRouteRequest) -> dict:
+    """The JSONB render payload stored in `routes.meta` (save + full-replace patch).
+
+    Callers guarantee `payload.path` is set (required on save; patch only calls
+    this on a full geometry replace)."""
+    assert payload.path is not None
+    return {
+        "path": [list(p) for p in payload.path],
+        "geometry": payload.geometry,
+        "duration_hours": payload.duration_hours,
+        "elevation_loss_m": payload.elevation_loss_m,
+        "elevation_profile": [s.model_dump() for s in (payload.elevation_profile or [])],
+        "waypoints": [w.model_dump() for w in (payload.waypoints or [])],
+        "planned_start": payload.planned_start.isoformat() if payload.planned_start else None,
+        "planned_end": payload.planned_end.isoformat() if payload.planned_end else None,
+    }
 
 
 def _summary(route: Route) -> SavedRouteSummary:
@@ -81,7 +84,7 @@ def _summary(route: Route) -> SavedRouteSummary:
         distance_km=(route.distance_m / 1000.0) if route.distance_m is not None else None,
         elevation_gain_m=route.elevation_gain_m,
         duration_hours=meta.get("duration_hours"),
-        path=_downsample_path(meta.get("path") or []),
+        path=downsample_even(clean_latlon_path(meta.get("path") or []), _SUMMARY_PATH_MAX),
         has_thumbnail=bool(route.thumbnail_content_type),
         created_at=route.created_at,
         updated_at=route.updated_at,
@@ -197,16 +200,7 @@ async def save_route(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SavedRouteDetail:
-    meta = {
-        "path": [list(p) for p in payload.path],
-        "geometry": payload.geometry,
-        "duration_hours": payload.duration_hours,
-        "elevation_loss_m": payload.elevation_loss_m,
-        "elevation_profile": [s.model_dump() for s in payload.elevation_profile],
-        "waypoints": [w.model_dump() for w in payload.waypoints],
-        "planned_start": payload.planned_start.isoformat() if payload.planned_start else None,
-        "planned_end": payload.planned_end.isoformat() if payload.planned_end else None,
-    }
+    meta = _meta_from_payload(payload)
 
     baked = await bake_route_thumbnail(payload.path)
     thumb_bytes, thumb_ctype = baked if baked else (None, None)
@@ -326,24 +320,7 @@ async def update_route(
     if payload.path is not None:
         assert payload.geometry is not None and payload.distance_km is not None
         meta = dict(route.meta or {})
-        meta.update(
-            {
-                "path": [list(p) for p in payload.path],
-                "geometry": payload.geometry,
-                "duration_hours": payload.duration_hours,
-                "elevation_loss_m": payload.elevation_loss_m,
-                "elevation_profile": [
-                    s.model_dump() for s in (payload.elevation_profile or [])
-                ],
-                "waypoints": [w.model_dump() for w in (payload.waypoints or [])],
-                "planned_start": (
-                    payload.planned_start.isoformat() if payload.planned_start else None
-                ),
-                "planned_end": (
-                    payload.planned_end.isoformat() if payload.planned_end else None
-                ),
-            }
-        )
+        meta.update(_meta_from_payload(payload))
         route.meta = meta
         flag_modified(route, "meta")
         route.distance_m = payload.distance_km * 1000.0

@@ -117,10 +117,7 @@ def _score_candidate(
     lon: float,
     osm_class: str,
     osm_type: str,
-    display_name: str,
     near: tuple[float, float] | None,
-    *,
-    hiking_bias: bool,
 ) -> float:
     """Lower is better. Purely STRUCTURAL — OSM feature kind + distance to the
     trip anchor. No region gazetteer: nothing here favours one massif or country
@@ -219,18 +216,10 @@ async def geocode_place(
         wants_parking = "parking" in query.casefold()
         for params in attempts:
             hits = _parse_hits(await _nominatim_search(params))
-            for lat, lon, osm_class, osm_type, display_name in hits:
+            for lat, lon, osm_class, osm_type, _display_name in hits:
                 if near is not None and haversine_km(near, (lat, lon)) > max_radius_km:
                     continue
-                score = _score_candidate(
-                    lat,
-                    lon,
-                    osm_class,
-                    osm_type,
-                    display_name,
-                    near,
-                    hiking_bias=hiking_bias,
-                )
+                score = _score_candidate(lat, lon, osm_class, osm_type, near)
                 if wants_parking and osm_type == "parking":
                     score -= 20.0
                 if score < best_score:
@@ -263,9 +252,7 @@ async def resolve_trip_anchor(
 
     scored: list[tuple[float, float, float, str]] = []
     for lat, lon, osm_class, osm_type, display_name in hits:
-        score = _score_candidate(
-            lat, lon, osm_class, osm_type, display_name, None, hiking_bias=True
-        )
+        score = _score_candidate(lat, lon, osm_class, osm_type, None)
         scored.append((score, lat, lon, display_name))
     scored.sort(key=lambda row: row[0])
 

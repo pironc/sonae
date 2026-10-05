@@ -7,7 +7,7 @@ Among reachable lots, rank by mountain geography (elevation above the named
 town toward the ridges) then drive distance.
 
 Taxi / flexible-end trips: discover access geometrically from OSM —
-highway=trailhead, named parkings/huts, path∩driveable-road junctions, and
+highway=trailhead, named parkings/huts, and
 route=hiking relations (corridor center + optional from=/to=). Filter by
 elevation above the town, cluster, optionally confirm taxi reachability,
 then prefer proposals that follow a hiking-route corridor between two
@@ -29,7 +29,6 @@ from app.services.meteorology import fetch_elevations
 from app.routing.valhalla_provider import _decode_polyline6
 from app.utils.geo import haversine_km as _haversine_km
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 # Public Overpass instances are aggressively rate-limited and go busy/503 under
 # load; a single endpoint silently returning nothing is what made trail
 # discovery randomly empty. Rotate across mirrors and retry so a transient
@@ -453,60 +452,6 @@ async def _overpass_trail_access(
         if name == "Trailhead":
             name = f"Trailhead ({point[0]:.3f},{point[1]:.3f})"
         found.append((name, point[0], point[1]))
-
-    _cache_set(cache_key, found)
-    return found
-
-
-async def _overpass_trail_road_junctions(
-    south: float,
-    west: float,
-    north: float,
-    east: float,
-) -> list[tuple[str, float, float]]:
-    """Where a footpath meets a driveable mountain road (taxi drop / pickup).
-
-    Uses shared OSM nodes between path/footway/steps and
-    track|unclassified|service|tertiary — not urban sidewalk∩residential
-    (those flood city centres with thousands of crossings).
-    """
-    cache_key = (
-        "trail_road_junc_v1",
-        round(south, 3),
-        round(west, 3),
-        round(north, 3),
-        round(east, 3),
-    )
-    cached = _cache_get(cache_key)
-    if isinstance(cached, list):
-        return list(cached)
-
-    query = f"""
-    [out:json][timeout:45];
-    way["highway"~"^(path|footway|steps|bridleway)$"]({south},{west},{north},{east})->.trails;
-    way["highway"~"^(track|unclassified|service|tertiary)$"]({south},{west},{north},{east})->.roads;
-    node(w.trails)(w.roads);
-    out 250;
-    """
-    payload = await _overpass(query, timeout=30.0)
-    if payload is None:
-        return []  # unknown (throttled) — don't cache, retry next turn
-
-    found: list[tuple[str, float, float]] = []
-    seen: set[tuple[float, float]] = set()
-    for element in payload.get("elements") or []:
-        if element.get("type") != "node":
-            continue
-        try:
-            point = (float(element["lat"]), float(element["lon"]))
-        except (KeyError, TypeError, ValueError):
-            continue
-        key = (round(point[0], 4), round(point[1], 4))
-        if key in seen:
-            continue
-        seen.add(key)
-        # Placeholder — elev-aware label applied after fetch_elevations.
-        found.append(("Road end", point[0], point[1]))
 
     _cache_set(cache_key, found)
     return found
@@ -1071,10 +1016,6 @@ def _dropoff_sort_key(
     return (tier, crow > 18.0, drive, -point.elevation_m, crow)
 
 
-def _label_road_end(elev_m: float) -> str:
-    return f"Road end (~{elev_m:.0f} m)"
-
-
 async def find_trail_dropoffs(
     *,
     center: tuple[float, float] | None = None,
@@ -1087,11 +1028,11 @@ async def find_trail_dropoffs(
     """Find taxi-reachable trail starts/ends above the named town.
 
     Pipeline:
-      1. Overpass named trailheads/parkings/huts in a wide radius
-      2. Overpass path∩(track|unclassified|service|tertiary) junctions
-      3. Elevation filter — keep mountain-side (above town), drop city lots
-      4. Cluster nearby junctions; optional light Valhalla auto reachability
-      5. Rank for drop-off / pickup; start+end may differ (one-way)
+      1. Overpass hiking-route corridors + named trailheads/parkings/huts
+         in a wide radius
+      2. Elevation filter — keep mountain-side (above town), drop city lots
+      3. Cluster nearby points; optional light Valhalla auto reachability
+      4. Rank for drop-off / pickup; start+end may differ (one-way)
     """
     empty = AccessLookup([], False, town_label, None, [])
     search_center = from_town or center
@@ -1110,8 +1051,7 @@ async def find_trail_dropoffs(
     # instance only has 2 slots — a burst just gets the later queries rejected.
     corridors = await _overpass_hiking_route_geometries(south, west, north, east)
     named = await _overpass_trail_access(south, west, north, east)
-    junctions: list[tuple[str, float, float]] = []
-    spots = named + junctions
+    spots = named
     if not spots and not corridors:
         return empty
 
@@ -1133,9 +1073,7 @@ async def find_trail_dropoffs(
     for (name, lat, lon), elev in zip(spots, spot_elevs):
         elev_f = float(elev)
         label = name
-        if name == "Road end":
-            label = _label_road_end(elev_f)
-        elif name.startswith("Trailhead ("):
+        if name.startswith("Trailhead ("):
             label = f"Trailhead (~{elev_f:.0f} m)"
         raw_points.append(
             AccessPoint(
@@ -1162,10 +1100,7 @@ async def find_trail_dropoffs(
         mountain = distant[: max(limit * 3, 12)]
     pool = mountain or raw_points
 
-    # Prefer named trailheads/parkings over generic road ends when clustering.
-    named_pts = [p for p in pool if not p.name.startswith("Road end")]
-    road_pts = [p for p in pool if p.name.startswith("Road end")]
-    clustered = _cluster_access_points(named_pts + road_pts)
+    clustered = _cluster_access_points(pool)
 
     # Optional: confirm a taxi can drive from town (few Valhalla auto calls).
     measured: list[AccessPoint] = []
@@ -1338,8 +1273,8 @@ def format_dropoffs(
             lines.append(f"{start}->{end}|via:{via}")
 
     lines.append(
-        "dropoffs=name|elev_m|from_town (taxi-reachable path∩road junctions / "
-        "trailheads / parkings. Start AND end MUST be from dropoffs= or "
+        "dropoffs=name|elev_m|from_town (taxi-reachable "
+        "trailheads / parkings / huts. Start AND end MUST be from dropoffs= or "
         "route_pairs=/hiking_routes=; different ends OK for one-way)"
     )
     for point in lookup.points:

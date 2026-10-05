@@ -71,7 +71,6 @@ const DATE_START_HOVER_MS = 350;
 /** Press on the first trip day before moving to the end day. */
 const DATE_START_CLICK_MS = 190;
 
-const CHAT_USER = "What will the weather feel like on this hike?";
 /** Composer typing speed (ms / character). */
 const CHAT_TYPE_MS = 28;
 /** Assistant reveal speed (ms / character) — quick AI stream. */
@@ -104,8 +103,8 @@ const T = {
   chatType: 13000,
 } as const;
 
-function chatBeatTimes(replyCharCount: number) {
-  const typeDur = CHAT_USER.length * CHAT_TYPE_MS;
+function chatBeatTimes(userCharCount: number, replyCharCount: number) {
+  const typeDur = userCharCount * CHAT_TYPE_MS;
   const typeEnd = T.chatType + typeDur;
   const sendAt = typeEnd + CHAT_AFTER_TYPE_MS;
   const thinkAt = sendAt + 180;
@@ -387,10 +386,11 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
   }, []);
 
   // The demo trip is always the coming Sat–Sun, so day names live in the copy.
+  const displayUser = t("heroDemo.chatUser");
   const displayReply = t("heroDemo.weatherReply");
   const beats = useMemo(
-    () => chatBeatTimes(displayReply.length),
-    [displayReply.length],
+    () => chatBeatTimes(displayUser.length, displayReply.length),
+    [displayUser.length, displayReply.length],
   );
   const chatBodyRef = useRef<HTMLDivElement>(null);
 
@@ -442,7 +442,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         rangeEnd: trip.endIso,
         terrainOpen: true,
         chatPhase: "reply",
-        composerChars: CHAT_USER.length,
+        composerChars: displayUser.length,
         replyChars: displayReply.length,
         cursor: { ...INITIAL.cursor, visible: false },
       });
@@ -768,7 +768,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
         } else if (t >= T.chatType) {
           next.chatPhase = "typing";
           next.composerChars = Math.min(
-            CHAT_USER.length,
+            displayUser.length,
             Math.floor((t - T.chatType) / CHAT_TYPE_MS) + 1,
           );
         } else {
@@ -952,7 +952,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
       running = false;
       cancelAnimationFrame(raf);
     };
-  }, [active, beats, trip.endIso, trip.startIso, displayReply.length]);
+  }, [active, beats, trip.endIso, trip.startIso, displayUser.length, displayReply.length]);
 
   const liveWaypoints = WAYPOINTS.slice(0, s.waypoints).map((w, i) => ({
     ...w,
@@ -1046,7 +1046,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
                 ? s.rangeEnd && s.rangeEnd !== s.rangeStart
                   ? `${prettyDate(s.rangeStart)} – ${prettyDate(s.rangeEnd)}`
                   : prettyDate(s.rangeStart)
-                : "Select your trip days"}
+                : t("date.selectDays")}
             </div>
           </div>
           <div className="lp-map-ask">{t("map.askSonae")}</div>
@@ -1190,7 +1190,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
               s.chatPhase === "thinking" ||
               s.chatPhase === "reply" ? (
                 <div className="chat-turn chat-turn-user">
-                  <div className="chat-bubble user">{t("heroDemo.chatUser")}</div>
+                  <div className="chat-bubble user">{displayUser}</div>
                 </div>
               ) : null}
               {s.chatPhase === "thinking" ? (
@@ -1217,7 +1217,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
               <div className="lp-map-chat-input">
                 {s.chatPhase === "typing" || s.chatPhase === "open" ? (
                   <>
-                    {t("heroDemo.chatUser").slice(0, s.composerChars) || (
+                    {displayUser.slice(0, s.composerChars) || (
                       <span className="lp-map-chat-placeholder">
                         {t("chat.placeholder.compose")}
                       </span>

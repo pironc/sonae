@@ -100,7 +100,13 @@ export async function saveRoute(payload: SaveRouteRequest): Promise<SavedRouteDe
   return response.json();
 }
 
+// One-shot cache fed by prefetchSavedRoutes() (e.g. on hover over "My routes").
+// `_routesGeneration` is bumped whenever the cache is invalidated or an
+// in-flight prefetch is claimed by listSavedRoutes(), so a prefetch that
+// resolves afterwards can never write a stale (or already-served) list.
 let _routesCache: SavedRouteSummary[] | null = null;
+let _routesInflight: Promise<SavedRouteSummary[]> | null = null;
+let _routesGeneration = 0;
 
 async function _fetchRoutes(): Promise<SavedRouteSummary[]> {
   const response = await fetch("/api/routes", { credentials: "include" });
@@ -109,13 +115,24 @@ async function _fetchRoutes(): Promise<SavedRouteSummary[]> {
 }
 
 export function prefetchSavedRoutes(): void {
-  if (!_routesCache) {
-    _fetchRoutes().then((r) => { _routesCache = r; }).catch(() => {});
-  }
+  if (_routesCache || _routesInflight) return;
+  const generation = _routesGeneration;
+  const request = _fetchRoutes();
+  _routesInflight = request;
+  request
+    .then((r) => {
+      if (generation === _routesGeneration) _routesCache = r;
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (_routesInflight === request) _routesInflight = null;
+    });
 }
 
-export function invalidateRoutesCache(): void {
+function invalidateRoutesCache(): void {
+  _routesGeneration += 1;
   _routesCache = null;
+  _routesInflight = null;
 }
 
 export async function listSavedRoutes(): Promise<SavedRouteSummary[]> {
@@ -123,6 +140,18 @@ export async function listSavedRoutes(): Promise<SavedRouteSummary[]> {
     const r = _routesCache;
     _routesCache = null; // serve once, re-fetch next time
     return r;
+  }
+  if (_routesInflight) {
+    // Reuse the in-flight prefetch instead of firing a duplicate request, and
+    // claim it so it is served once rather than also landing in the cache.
+    const request = _routesInflight;
+    _routesInflight = null;
+    _routesGeneration += 1;
+    try {
+      return await request;
+    } catch {
+      return _fetchRoutes();
+    }
   }
   return _fetchRoutes();
 }
@@ -248,16 +277,12 @@ export async function apiMe(): Promise<AuthUser | null> {
   return response.json();
 }
 
-export async function apiRegister(
-  email: string,
-  password: string,
-  displayName?: string,
-): Promise<AuthUser> {
+export async function apiRegister(email: string, password: string): Promise<AuthUser> {
   const response = await fetch("/api/auth/register", {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, display_name: displayName ?? null }),
+    body: JSON.stringify({ email, password }),
   });
   if (!response.ok) throw new AuthError(await detailCode(response), response.status);
   return response.json();
@@ -338,21 +363,9 @@ export interface EmailChangeResult {
   email_sent: boolean;
 }
 
-/** Starts an email change: the backend emails a confirmation link to the new
- *  address. The email only changes once that link is opened (apiVerifyEmailChange). */
-/** Start an email change (no password re-auth needed — session cookie suffices).
- *  Rate-limited to 1 per 10 minutes. Sends a verification link to the new address. */
-export async function apiUpdateEmail(email: string): Promise<EmailChangeResult> {
-  const response = await fetch("/api/auth/email", {
-    method: "PATCH",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
-  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
-  return response.json();
-}
-
+/** Starts an email change (requires the current password): the backend emails a
+ *  confirmation link to the new address, and the email only changes once that
+ *  link is opened (apiVerifyEmailChange). */
 export async function apiChangeEmail(
   email: string,
   currentPassword: string,
@@ -412,9 +425,6 @@ export interface AdminStats {
   routes: number;
   route_permissions: number;
   sessions: number;
-  activities: number;
-  follows: number;
-  photos: number;
 }
 
 export interface AdminWipeResult {
@@ -422,9 +432,6 @@ export interface AdminWipeResult {
   deleted_users: number;
   deleted_routes: number;
   deleted_sessions: number;
-  deleted_activities: number;
-  deleted_follows: number;
-  deleted_photos: number;
 }
 
 export async function apiAdminStats(): Promise<AdminStats> {

@@ -11,8 +11,6 @@ from app.routing.base import RoutingProvider
 ROUTE_PATH = "/route"
 TRACE_ATTRIBUTES_PATH = "/trace_attributes"
 
-# Road classes that make a "hike" feel like highway verges — reject long shares.
-_MAJOR_ROAD_CLASSES = frozenset({"motorway", "trunk", "primary", "secondary"})
 # Any carriageway / street the hiker should not spend hours on.
 _STREET_ROAD_CLASSES = frozenset(
     {
@@ -244,29 +242,6 @@ class ValhallaRoutingProvider(RoutingProvider):
         if road_class in _STREET_ROAD_CLASSES:
             return True
         return use in {"road", "ramp", "turn_channel"}
-
-    async def major_road_km(
-        self,
-        path: list[tuple[float, float]],
-    ) -> float | None:
-        """Km of motorway/trunk/primary/secondary along a pedestrian path."""
-        edges = await self._trace_edges(path)
-        if edges is None:
-            return None
-        major_km = 0.0
-        for edge in edges:
-            road_class = str(edge.get("road_class") or "")
-            use = str(edge.get("use") or "")
-            try:
-                length = float(edge.get("length") or 0.0)
-            except (TypeError, ValueError):
-                continue
-            if road_class not in _MAJOR_ROAD_CLASSES:
-                continue
-            if use in _TRAIL_USES:
-                continue
-            major_km += length
-        return round(major_km, 2)
 
     async def surface_stats(
         self,

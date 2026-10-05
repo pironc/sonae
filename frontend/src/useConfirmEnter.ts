@@ -25,9 +25,6 @@ export default function useConfirmEnter(open: boolean) {
   }, [open]);
 
   return {
-    entering,
-    rootClassName: "confirm-root",
-    backdropClassName: "confirm-backdrop",
     dialogClassName: entering
       ? "confirm-dialog account-modal is-entering"
       : "confirm-dialog account-modal",

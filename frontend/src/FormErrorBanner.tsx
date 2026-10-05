@@ -19,16 +19,12 @@ export function useFormErrorBanner() {
     setErrorGen((g) => g + 1);
   }, []);
 
-  const clearError = useCallback(() => {
-    setError(null);
-  }, []);
-
   const resetError = useCallback(() => {
     setError(null);
     setErrorGen(0);
   }, []);
 
-  return { error, errorGen, showError, clearError, resetError };
+  return { error, errorGen, showError, resetError };
 }
 
 /** The animated error banner used across auth forms and account dialogs.

@@ -72,9 +72,9 @@ export default function AccountPage() {
     google: t("errors.linkGoogleFailed"),
     google_state: t("errors.linkGoogleFailed"),
     google_email: t("errors.linkGoogleFailed"),
-    link_expired: "That link request expired — try again.",
-    google_taken: "That Google account is already linked to another Sonae user.",
-    email_taken: "That Google email is already used by another Sonae account.",
+    link_expired: t("errors.linkExpired"),
+    google_taken: t("account.connections.googleTaken"),
+    email_taken: t("errors.googleEmailTaken"),
   };
 
   const hasAvatar = user ? !!user.has_avatar : false;
@@ -96,7 +96,7 @@ export default function AccountPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      toast("Image too large — max 2 MB.");
+      toast(t("errors.avatarTooLarge"));
       return;
     }
     setAvatarBusy(true);
@@ -183,7 +183,7 @@ export default function AccountPage() {
       setEmailLinkSent(false);
       emailLinkSentTimer.current = null;
     }, ROW_FLASH_MS);
-    if (emailSent) toast("Verification link sent", "success");
+    if (emailSent) toast(t("account.email.verificationSent"), "success");
   }
 
   useEffect(() => {

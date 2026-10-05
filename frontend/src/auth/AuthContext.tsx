@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -24,7 +25,7 @@ interface AuthContextValue {
   /** True only until the initial /me check resolves. */
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName?: string) => Promise<void>;
+  register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   /** Persist distance/elevation units on the profile (Settings). */
@@ -33,23 +34,11 @@ interface AuthContextValue {
   setLanguage: (lang: string) => Promise<void>;
 }
 
-export const AuthContext = createContext<AuthContextValue | null>(null);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Sync language from server profile → i18n on initial load & refresh.
-  // If server has no preference but browser detected one, persist it upward.
-  useEffect(() => {
-    if (user?.language_pref && user.language_pref !== i18n.language) {
-      void i18n.changeLanguage(user.language_pref);
-    } else if (user && user.language_pref === "en" && i18n.language !== "en") {
-      // User has default "en" on server but browser chose something else.
-      // Persist the browser-detected language to the profile (one-time sync).
-      void setLanguage(i18n.language);
-    }
-  }, [user?.language_pref]);
 
   const refresh = useCallback(async () => {
     try {
@@ -81,12 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await apiLogin(email, password));
   }, []);
 
-  const register = useCallback(
-    async (email: string, password: string, displayName?: string) => {
-      setUser(await apiRegister(email, password, displayName));
-    },
-    [],
-  );
+  const register = useCallback(async (email: string, password: string) => {
+    setUser(await apiRegister(email, password));
+  }, []);
 
   const logout = useCallback(async () => {
     await apiLogout();
@@ -117,6 +103,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void refresh();
     }
   }, [refresh]);
+
+  // Reconcile the profile's language_pref with the UI language once per user.
+  // The column defaults to "en" (NOT NULL), so the server cannot tell "never
+  // chose" apart from "explicitly chose English":
+  //  - a non-"en" pref can only come from an explicit PATCH /language → it wins;
+  //  - an "en" pref is treated as the default → keep the current UI language
+  //    (the user's own pick cached in localStorage, else browser detection) and
+  //    persist it upward.
+  // The ref makes this a one-shot per signed-in user, so a failing PATCH (which
+  // refreshes the user back to "en") cannot retrigger it in a loop.
+  const languageSyncedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user) {
+      languageSyncedFor.current = null;
+      return;
+    }
+    if (languageSyncedFor.current === user.id || !user.language_pref) return;
+    languageSyncedFor.current = user.id;
+    const uiLanguage = i18n.resolvedLanguage ?? i18n.language;
+    if (user.language_pref === uiLanguage) return;
+    if (user.language_pref !== "en") {
+      void i18n.changeLanguage(user.language_pref);
+    } else {
+      void setLanguage(uiLanguage);
+    }
+  }, [user, setLanguage]);
 
   const value = useMemo(
     () => ({ user, loading, login, register, logout, refresh, setUnits, setLanguage }),

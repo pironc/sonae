@@ -3,9 +3,6 @@
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
-    "close": "Close",
-    "done": "Done",
-    "back": "Back",
     "edit": "Edit",
     "remove": "Remove",
     "add": "Add",
@@ -13,26 +10,20 @@
     "copied": "Copied",
     "share": "Share",
     "print": "Print",
-    "exportGpx": "Export GPX",
     "duplicate": "Duplicate",
-    "loading": "Loading…",
     "retry": "Retry",
     "search": "Search",
     "expand": "Expand",
     "collapse": "Collapse",
-    "dismiss": "Dismiss",
     "confirm": "Confirm",
     "working": "Working…",
     "updated": "Updated",
     "notSet": "Not set",
     "unavailable": "Unavailable",
-    "optional": "Optional",
-    "continue": "Continue",
-    "emailSent": "Link sent"
+    "continue": "Continue"
   },
   "brand": {
     "name": "Sonae",
-    "tagline": "Plan smarter. Hike safer.",
     "openApp": "Open Sonae",
     "launchApp": "Launch App",
     "startPlanning": "Start Planning",
@@ -41,9 +32,9 @@
   "nav": {
     "map": "Map",
     "routes": "Routes",
-    "profile": "Profile",
     "admin": "Admin",
-    "primary": "Primary"
+    "primary": "Primary",
+    "accountFor": "Account settings for {{email}}"
   },
   "hero": {
     "title": "Know the weather that's actually up there",
@@ -61,11 +52,11 @@
   "widgets": {
     "weather": {
       "title": "Weather",
-      "hoverText": "Sun and clouds with a light northwesterly breeze. No rain expected. Clear visibility above 2000 m"
+      "hoverText": "Sun and clouds, light northwest breeze. No rain, clear above 2,000 m"
     },
     "elevation": {
       "title": "Elevation",
-      "hoverText": "A steady climb over 12.4 km. The steepest pitch hits 22% at the col approach"
+      "hoverText": "Steady 12.4 km climb, steepest at 22% on the col approach"
     },
     "gear": {
       "title": "Gear",
@@ -76,23 +67,23 @@
         "incomplete": "Incomplete"
       },
       "hoverText": {
-        "suitable": "Your Forclaz 900 down jacket and Salomon Quest boots are built for this. Rated to handle snow and cold down to −5 °C",
-        "limited": "Your MH500 shell blocks the wind but has no insulation. The col may drop to 2 °C. Pack a warm mid layer",
-        "notSuitable": "The MH100 fleece is too light for this route. Rated to 3 °C without wind protection, but the pass can dip below −2 °C",
-        "incomplete": "We need more gear data to assess this route. Add an insulating jacket and a sleeping bag to get a full reading"
+        "suitable": "Your down jacket and boots are rated for snow down to −5 °C",
+        "limited": "Your shell blocks the wind but won't keep you warm at 2 °C. Pack a mid layer",
+        "notSuitable": "Your fleece is rated to 3 °C, but the pass can drop below −2 °C",
+        "incomplete": "Add an insulating jacket and a sleeping bag for a full gear check"
       }
     },
     "refuges": {
       "title": "Refuges",
-      "hoverText": "Refuge des Conscrits at km 18 and Refuge de la Balme at km 32. Both open for the season. Book early, weekends fill up fast"
+      "hoverText": "Conscrits at km 18 and La Balme at km 32. Book early for weekends"
     },
     "daylight": {
       "title": "Daylight",
-      "hoverText": "14h33m of daylight\nCivil twilight until 21:20"
+      "hoverText": "14 h 33 min of daylight\nCivil twilight until 21:20"
     },
     "moonPhase": {
       "title": "Moon Phase",
-      "hoverText": "Bright moonlight extends safe hiking past sunset\nGood for pre-dawn alpine starts\nMoonrise at 16:22, sets at 04:08"
+      "hoverText": "Bright moonlight after sunset\nMoonrise 16:22, moonset 04:08"
     },
     "data": {
       "windSpeed": "12 km/h",
@@ -121,8 +112,7 @@
       "checking": "Checking the forecast",
       "weighing": "Weighing the hazards",
       "checkingShort": "Checking",
-      "readingShort": "Reading",
-      "finding": "Finding a route…"
+      "readingShort": "Reading"
     },
     "error": {
       "generic": "Something went wrong. Try again.",
@@ -136,7 +126,14 @@
       "Find me a moderate day hike near Chamonix.",
       "What are the conditions on the Matterhorn right now?",
       "Any thunderstorm risk on the Eiger trail tomorrow?"
-    ]
+    ],
+    "startFromApproach": "Start from {{label}} ({{color}} route).",
+    "safetyStatus": {
+      "CLEAR": "Clear",
+      "WARNING": "Warning",
+      "CRITICAL": "Critical"
+    },
+    "peakChill": "Peak chill: {{temp}}°C ({{risk}})"
   },
   "errors": {
     "invalidCredentials": "Invalid email or password.",
@@ -151,7 +148,6 @@
     "emailTaken": "That email is already in use.",
     "emailUnchanged": "That's already your email.",
     "tooManyNameChanges": "Too fast, please try again in a bit.",
-    "tooManyEmailChanges": "Too many email change requests.",
     "googleLinked": "Unlink Google before changing your email.",
     "avatarTooLarge": "Image too large, max 2 MB.",
     "uploadFailed": "Couldn't upload picture. Please try again.",
@@ -159,7 +155,6 @@
     "linkGoogleFailed": "Couldn't link Google. Please try again.",
     "nameUpdateFailed": "Couldn't update name. Please try again.",
     "passwordUpdateFailed": "Couldn't update password. Please try again.",
-    "confirmFailed": "Couldn't confirm. Please try again.",
     "passwordBeforeGoogle": "Set a password before continuing.",
     "dateTooFar": "Your start date is beyond the 16-day weather forecast window. Pick a closer date and try again.",
     "rateLimited": "Sonae is getting too many requests right now. Wait a few seconds, then retry.",
@@ -179,7 +174,10 @@
     "wipeFailed": "Couldn't wipe the database. Please try again.",
     "routingFailed": "Couldn't connect those points on the trail network. Try moving a pin or picking closer places.",
     "unlinkGoogleFailed": "Couldn't unlink Google. Please try again.",
-    "googleLinkedToast": "Unlink Google to change your email."
+    "googleLinkedToast": "Unlink Google to change your email.",
+    "planFailed": "Couldn't plan this route. Please try again.",
+    "linkExpired": "That link request expired. Please try again.",
+    "googleEmailTaken": "That Google email is already used by another Sonae account."
   },
   "auth": {
     "login": {
@@ -207,7 +205,6 @@
       "confirmPlaceholder": "Re-enter password",
       "currentPassword": "Current password",
       "newPassword": "New password",
-      "name": "Name",
       "required": "*"
     },
     "google": {
@@ -223,7 +220,12 @@
       "goToAccount": "Go to account",
       "failed": "Couldn't confirm email",
       "backToAccount": "Back to account",
-      "tokenMissing": "This link is missing its confirmation token."
+      "tokenMissing": "This link is missing its confirmation token.",
+      "errors": {
+        "invalid_token": "This link is invalid or has expired. Request a new one from your account settings.",
+        "email_taken": "This email is already used by another account.",
+        "google_linked": "Your account is linked to Google, so its email can't be changed here."
+      }
     },
     "oauth": {
       "finishing": "Finishing up…",
@@ -252,7 +254,8 @@
       "update": "Update email",
       "saving": "Saving…",
       "sentFailed": "Couldn't send the confirmation email. Please try again.",
-      "updated": "Link sent"
+      "updated": "Link sent",
+      "verificationSent": "Verification link sent"
     },
     "password": {
       "label": "Password",
@@ -268,9 +271,6 @@
       "hint": "Distance and elevation across the map, My Routes, and route pages.",
       "metric": "Metric",
       "imperial": "Imperial"
-    },
-    "language": {
-      "title": "Language"
     },
     "connections": {
       "title": "Connections",
@@ -319,9 +319,7 @@
     "modifyRoute": "Modify your route",
     "closeRoute": "Close route tools",
     "loadingRoute": "Loading route",
-    "loadingMap": "Loading map",
     "searchHint": "Click the map or enter a start point",
-    "searchHintAlt": "Search a place…",
     "searchPlaceholder": "Search for a location",
     "waypoints": "Waypoints",
     "waypoint": "Waypoint",
@@ -335,7 +333,6 @@
     "preferences": "Preferences",
     "askSonae": "Ask Sonae",
     "tripDates": "Trip dates",
-    "selectDays": "Select your trip days",
     "distance": "Distance",
     "elevationGain": "Elevation gain",
     "elevationLoss": "Elevation loss",
@@ -354,12 +351,6 @@
     "minimizeChat": "Minimize chat",
     "suggestedCamps": "Suggested camps",
     "startFrom": "Start from",
-    "closeCalendar": "Close calendar",
-    "openCalendar": "Open calendar",
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month",
-    "productPreview": "Product preview",
-    "upperRidge": "Upper ridge",
     "surfacePreferences": {
       "any": "Any surface",
       "preferDirt": "Prefer dirt",
@@ -373,7 +364,15 @@
     "searchHintCreate": "Click the map or enter a start point",
     "searchHintPlace": "Search a place…",
     "emptyHint": "Drop a start on the map, then keep clicking to add the next points.",
-    "noElevation": "No elevation profile for this route."
+    "noElevation": "No elevation profile for this route.",
+    "campEtaMinutes": "≈{{value}} min in",
+    "campEtaHours": "≈{{value}} h in",
+    "approachColors": {
+      "terracotta": "Terracotta",
+      "teal": "Teal",
+      "ochre": "Ochre",
+      "forest": "Forest"
+    }
   },
   "routes": {
     "title": "My Routes",
@@ -431,7 +430,6 @@
         "invalidEmail": "Enter a valid email address.",
         "userNotFound": "No user found with that email.",
         "selfShare": "You can't share a route with yourself.",
-        "duplicate": "This person already has access.",
         "addFailed": "Couldn't add this person.",
         "removeFailed": "Couldn't remove this person.",
         "changeFailed": "Couldn't change who can see this route.",
@@ -458,7 +456,8 @@
     "export": {
       "gpx": "Export GPX",
       "downloadTitle": "Download this route as a GPX file"
-    }
+    },
+    "copyTitle": "{{title}} (copy)"
   },
   "admin": {
     "title": "Admin",
@@ -469,90 +468,38 @@
       "routes": "Routes",
       "routePermissions": "Route permissions",
       "sessions": "Sessions",
-      "activities": "Activities",
-      "follows": "Follows",
-      "photos": "Photos",
       "loading": "Loading counts…"
     },
     "wipe": {
       "title": "Wipe database",
-      "description": "Deletes all routes, profiles, sessions, and shared access. Your admin account is preserved.",
+      "description": "Deletes <strong>all routes</strong> (including yours) and <strong>every user except</strong> {{email}}. Your login stays so you can keep working.",
       "button": "Wipe all data…",
       "confirmTitle": "Wipe all data?",
-      "confirmBody": "This permanently deletes every route and every user except your admin account. This cannot be undone.",
+      "confirmBody": "This permanently deletes every route and every user except your admin account. Re-enter your password to confirm.",
       "submit": "Wipe everything",
       "wiping": "Wiping…",
       "result": "Last wipe removed {{users}} users, {{routes}} routes, {{other}} other sessions."
     }
   },
   "aria": {
-    "closeCalendar": "Close calendar",
-    "openCalendar": "Open calendar",
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month",
     "dismiss": "Dismiss",
     "undoShortcut": "Undo (⌘Z / Ctrl+Z)",
     "redoShortcut": "Redo (⌘⇧Z / Ctrl+Shift+Z)",
-    "saveRoute": "Save",
-    "moreActions": "More actions",
-    "shareLink": "Share link",
     "loadingRoute": "Loading route",
-    "loadingRoutes": "Loading routes",
     "loadingMap": "Loading map",
-    "productPreview": "Product preview"
+    "productPreview": "Product preview",
+    "selectLanguage": "Select language",
+    "routeEditing": "Route editing",
+    "mapControls": "Map controls",
+    "breadcrumb": "Breadcrumb",
+    "routeMapElevation": "Route map and elevation"
   },
   "date": {
     "selectDays": "Select your trip days",
     "closeCalendar": "Close calendar",
     "openCalendar": "Open calendar",
     "prevMonth": "Previous month",
-    "nextMonth": "Next month",
-    "weekdays": [
-      "S",
-      "M",
-      "T",
-      "W",
-      "T",
-      "F",
-      "S"
-    ],
-    "weekdaysShort": [
-      "Sun",
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat"
-    ],
-    "months": [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December"
-    ],
-    "monthsShort": [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec"
-    ]
+    "nextMonth": "Next month"
   },
   "units": {
     "km": "km",
@@ -601,7 +548,7 @@
         "price": "Free",
         "blurb": "Every feature is available while Sonae is in beta",
         "features": [
-          "Unlimited route planning — draw it or just ask",
+          "Unlimited route planning, draw it or just ask",
           "Altitude-adjusted weather along your route",
           "Ask Sonae: hazards, gear, refuges and campsites",
           "Elevation profile and terrain view for every route",
@@ -623,7 +570,7 @@
         },
         {
           "q": "Where do Sonae's answers come from?",
-          "a": "From real data, not from what an AI imagines. Forecasts come from Open-Meteo, trails, huts and refuges from OpenStreetMap, and elevations from terrain data along your exact route. The AI's role is to bring all of it together and lay it out clearly — the weather on each section, the climbs ahead, where to stop — so you get the full picture in one place instead of cross-checking a dozen websites. Mountain conditions can still change quickly, so take a last look at the official forecast and avalanche bulletin before you set off. In an emergency in Europe, call 112"
+          "a": "From real data, not from what an AI imagines. Forecasts come from Open-Meteo, trails, huts and refuges from OpenStreetMap, and elevations from terrain data along your exact route. The AI's role is to bring all of it together and lay it out clearly: the weather on each section, the climbs ahead and where to stop. That way you get the full picture in one place instead of cross-checking a dozen websites. Mountain conditions can still change quickly, so take a last look at the official forecast and avalanche bulletin before you set off. In an emergency in Europe, call 112"
         },
         {
           "q": "Can I export my routes?",
@@ -933,5 +880,49 @@
         }
       ]
     }
-  }
+  },
+  "marquee": [
+    "Mont Blanc",
+    "Matterhorn",
+    "Monte Rosa",
+    "Eiger",
+    "Jungfrau",
+    "Grossglockner",
+    "Gran Paradiso",
+    "Ortler",
+    "Triglav",
+    "Zugspitze",
+    "Tre Cime",
+    "Aneto",
+    "Monte Perdido",
+    "Vignemale",
+    "Posets",
+    "Pic du Midi d'Ossau",
+    "Pedraforca",
+    "Elbrus",
+    "Kazbek",
+    "Khan Tengri",
+    "Belukha",
+    "Ismoil Somoni",
+    "Kilimanjaro",
+    "Mount Kenya",
+    "Toubkal",
+    "Ras Dashen",
+    "Aconcagua",
+    "Chimborazo",
+    "Cotopaxi",
+    "Huayna Potosí",
+    "Fitz Roy",
+    "Cerro Torre",
+    "Denali",
+    "Mount Rainier",
+    "Grand Teton",
+    "Mount Whitney",
+    "Longs Peak",
+    "Everest",
+    "K2",
+    "Annapurna",
+    "Fuji",
+    "Aoraki"
+  ]
 }

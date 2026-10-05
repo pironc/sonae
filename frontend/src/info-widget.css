@@ -1,12 +1,12 @@
 /* =============================================================================
-   InfoWidget — reusable card-based micro-dashboard widget. Unit-grid sizing.
+   InfoWidget — reusable card-based micro-dashboard widget (fixed 300×150).
 
    Design:
    - Top row: title (left) + solid-colour circular badge (right)
    - Top-right corner: dot-matrix pattern, masked diagonally — dense top-right,
      fading to 0% toward bottom-left
    - Card background: gradient tinted with the accent colour
-   - Body pinned to bottom: large data value + optional viz
+   - Body pinned to bottom: large data value
    - Hover: dark overlay (40%) + explanation text fades in; cursor pointer
 
    Namespaced `iw`.
@@ -122,6 +122,7 @@
   margin: 0;
   opacity: 0;
   white-space: pre-line;
+  text-wrap: balance; /* even line lengths, no one-word last line */
   transition: opacity 0.25s ease;
 }
 
@@ -325,18 +326,6 @@
   color: var(--iw-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.iw-unit {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--iw-muted);
-  letter-spacing: 0;
-}
-
-/* Viz slot */
-.iw-viz {
-  margin-top: 10px;
 }
 
 .iw-moon .iw-badge {

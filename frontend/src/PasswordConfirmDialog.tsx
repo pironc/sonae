@@ -20,20 +20,20 @@ export default function PasswordConfirmDialog({
   open,
   title,
   body,
-  confirmLabel = "Confirm",
+  confirmLabel,
   busyLabel,
-  failedMessage = "Couldn't confirm. Please try again.",
-  passwordRequiredMessage = "Set a password before continuing.",
+  failedMessage,
+  passwordRequiredMessage,
   onConfirm,
   onClose,
 }: {
   open: boolean;
   title: string;
-  body?: ReactNode;
-  confirmLabel?: string;
-  busyLabel?: string;
-  failedMessage?: string;
-  passwordRequiredMessage?: string;
+  body: ReactNode;
+  confirmLabel: string;
+  busyLabel: string;
+  failedMessage: string;
+  passwordRequiredMessage: string;
   onConfirm: (password: string) => void | Promise<void>;
   onClose: () => void;
 }) {
@@ -43,7 +43,6 @@ export default function PasswordConfirmDialog({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const { t } = useTranslation();
-  const resolvedBusyLabel = busyLabel ?? t("common.working");
   const enter = useConfirmEnter(open);
 
   const [password, setPassword] = useState("");
@@ -110,10 +109,10 @@ export default function PasswordConfirmDialog({
   }
 
   return createPortal(
-    <div className={enter.rootClassName} role="presentation">
+    <div className="confirm-root" role="presentation">
       <button
         type="button"
-        className={enter.backdropClassName}
+        className="confirm-backdrop"
         aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();
@@ -159,8 +158,8 @@ export default function PasswordConfirmDialog({
           </button>
           <button type="submit" className="confirm-btn account-modal-save" disabled={busy}>
             {busy ? <Spinner /> : null}
-            <WipeCopy morphKey={busy ? resolvedBusyLabel : confirmLabel} animateInitial={false} as="span">
-              {busy ? resolvedBusyLabel : confirmLabel}
+            <WipeCopy morphKey={busy ? busyLabel : confirmLabel} animateInitial={false} as="span">
+              {busy ? busyLabel : confirmLabel}
             </WipeCopy>
           </button>
         </div>

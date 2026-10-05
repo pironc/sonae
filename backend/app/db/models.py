@@ -10,9 +10,8 @@ Design notes
   token is stored, never the token itself.
 * `routes` is wired to the UI (save / list / load / delete / share via
   `routers/saved_routes.py`), with private / public / shared visibility live.
-  `route_permissions` backs the sharing feature. The rest of the social
-  foundation (`activities`, `follows`, `photos`) is schema-only until later
-  phases.
+  `route_permissions` backs the sharing feature. The unused social tables
+  (`activities`, `follows`, `photos`) were dropped in migration 0009.
 """
 
 from __future__ import annotations
@@ -24,18 +23,15 @@ from datetime import datetime
 from geoalchemy2 import Geometry
 from sqlalchemy import (
     Boolean,
-    CheckConstraint,
     DateTime,
     Enum as SAEnum,
     Float,
     ForeignKey,
-    Index,
     Integer,
     LargeBinary,
     String,
     Text,
     UniqueConstraint,
-    desc,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -240,67 +236,6 @@ class RoutePermission(Base):
     role: Mapped[PermissionRole] = mapped_column(
         SAEnum(PermissionRole, name="permission_role", create_type=False), nullable=False
     )
-    created_at: Mapped[datetime] = _created()
-
-
-class Activity(Base):
-    __tablename__ = "activities"
-    # Feed query: recent activities for a set of users, newest first.
-    __table_args__ = (Index("ix_activities_user_created", "user_id", desc("created_at")),)
-
-    id: Mapped[uuid.UUID] = _pk()
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
-    )
-    # Keep the activity log even if the referenced route is deleted.
-    route_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("routes.id", ondelete="SET NULL"), nullable=True
-    )
-    # Recorded track with elevation + time (M dimension).
-    track = mapped_column(
-        Geometry(geometry_type="LINESTRINGZM", srid=4326, spatial_index=False), nullable=True
-    )
-    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    duration_s: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    meta: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    created_at: Mapped[datetime] = _created()
-    updated_at: Mapped[datetime] = _updated()
-
-
-class Follow(Base):
-    __tablename__ = "follows"
-    __table_args__ = (CheckConstraint("follower_id <> followee_id", name="ck_follow_not_self"),)
-
-    follower_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
-    followee_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
-    created_at: Mapped[datetime] = _created()
-
-
-class Photo(Base):
-    __tablename__ = "photos"
-
-    id: Mapped[uuid.UUID] = _pk()
-    owner_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
-    )
-    activity_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("activities.id", ondelete="SET NULL"), nullable=True
-    )
-    route_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("routes.id", ondelete="SET NULL"), nullable=True
-    )
-    # Object-storage key (S3/R2/MinIO); the bytes never live in Postgres.
-    object_key: Mapped[str] = mapped_column(String(512), nullable=False)
-    content_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    taken_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = _created()
 
 

@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-/** Option shape for the custom Dropdown: a value, label, leading icon, and an
- * optional honest caveat surfaced via an InfoTip. */
+/** Option shape for the custom Dropdown: a value, label and leading icon. */
 export type PrefOption<T extends string> = {
   value: T;
   label: string;
   icon: ReactNode;
-  caveat?: string;
 };
 
 /** Two-or-more mutually-exclusive choices as a hairline-bordered toggle; the
@@ -16,7 +14,7 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
 }: {
-  options: { value: T; label: string; caveat?: string }[];
+  options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -94,7 +92,6 @@ export function SegmentedControl<T extends string>({
           data-seg-value={option.value}
           className={option.value === value ? "active" : ""}
           aria-pressed={option.value === value}
-          title={option.caveat}
           onClick={() => handleClick(option.value)}
         >
           {option.label}
@@ -172,38 +169,11 @@ export function Dropdown<T extends string>({
                   <span className="dropdown-icon">{option.icon}</span>
                   <span className="dropdown-item-label">{option.label}</span>
                 </span>
-                {option.caveat && (
-                  <span
-                    className="dropdown-item-tip"
-                    onClick={(event) => event.stopPropagation()}
-                    onMouseDown={(event) => event.stopPropagation()}
-                  >
-                    <InfoTip text={option.caveat} />
-                  </span>
-                )}
               </span>
             </button>
           ))}
         </div>
       )}
     </div>
-  );
-}
-
-/** A small "i" icon whose tooltip (on hover or keyboard focus) explains a
- * per-option caveat -- keeps dropdown rows compact while the honest notes stay
- * one hover away. */
-export function InfoTip({ text }: { text: string }) {
-  return (
-    <span className="info-tip" tabIndex={0} role="img" aria-label={text}>
-      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.3" />
-        <circle cx="8" cy="4.6" r="0.95" fill="currentColor" />
-        <path d="M8 7v4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-      <span className="info-tip-bubble" role="tooltip">
-        {text}
-      </span>
-    </span>
   );
 }

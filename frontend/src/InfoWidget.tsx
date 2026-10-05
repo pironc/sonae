@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import "./info-widget.css";
 
-export interface InfoWidgetProps {
+interface InfoWidgetProps {
   /** Icon rendered inside the top-right circular badge.
    *  Ignored when `status` is set — status drives its own icon. */
   badge?: ReactNode;
@@ -9,10 +9,6 @@ export interface InfoWidgetProps {
   title: string;
   /** Large data value at the bottom-left. */
   value?: ReactNode;
-  /** Unit / qualifier after the value. */
-  unit?: string;
-  /** Slot for a micro-visualization (bar chart, gauge, dots, …). */
-  children?: ReactNode;
   /** Slot for bottom-right content (e.g. wind speed). */
   extra?: ReactNode;
   /** Card tint colour. Use `status` for preset colours instead. */
@@ -25,16 +21,11 @@ export interface InfoWidgetProps {
   variant?: "incomplete" | "daynight" | "moon";
   /** Text shown on hover overlay. */
   hoverText?: ReactNode;
-  /** Width in grid columns. Default 1 (300px). */
-  cols?: 1 | 2 | 3 | 4;
-  /** Height in grid rows. Default 1 (150px). */
-  rows?: 1 | 2 | 3 | 4;
-  className?: string;
 }
 
-/** Grid unit: 300px wide × 150px tall. */
-const UNIT_W = 300;
-const UNIT_H = 150;
+/** Fixed card size: 300px wide × 150px tall. */
+const WIDGET_W = 300;
+const WIDGET_H = 150;
 
 const STATUS_COLORS: Record<string, string> = {
   suitable: "#0fbc6d",
@@ -78,17 +69,12 @@ export default function InfoWidget({
   badge,
   title,
   value,
-  unit,
-  children,
   extra,
   color,
   status,
   badgeColor,
   variant,
   hoverText,
-  cols = 1,
-  rows = 1,
-  className = "",
 }: InfoWidgetProps) {
   const resolvedColor = status ? STATUS_COLORS[status] : color ?? "#2f6d4f";
   const isIncomplete = variant === "incomplete";
@@ -100,15 +86,15 @@ export default function InfoWidget({
   const isDaynight = variant === "daynight";
   const isMoon = variant === "moon";
   const style = {
-    width: cols * UNIT_W,
-    height: rows * UNIT_H,
+    width: WIDGET_W,
+    height: WIDGET_H,
     "--iw-color": resolvedColor,
     "--iw-badge-color": badgeColor ?? resolvedColor,
   } as React.CSSProperties;
 
   return (
     <div
-      className={`iw ${isIncomplete ? "iw-incomplete" : ""} ${isDaynight ? "iw-daynight" : ""} ${isMoon ? "iw-moon" : ""} ${className}`}
+      className={`iw ${isIncomplete ? "iw-incomplete" : ""} ${isDaynight ? "iw-daynight" : ""} ${isMoon ? "iw-moon" : ""}`}
       style={style}
     >
       {/* Dot-matrix texture — ::after on .iw, masked to top-right corner */}
@@ -121,13 +107,7 @@ export default function InfoWidget({
       </div>
       {/* Body — value pinned bottom-left, extra pinned bottom-right */}
       <div className="iw-body">
-        {value && (
-          <span className="iw-value">
-            {value}
-            {unit && <span className="iw-unit"> {unit}</span>}
-          </span>
-        )}
-        {children && <div className="iw-viz">{children}</div>}
+        {value && <span className="iw-value">{value}</span>}
       </div>
       {extra && <div className="iw-extra">{extra}</div>}
       {/* Hover overlay — darkens + shows hoverText */}

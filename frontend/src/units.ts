@@ -20,8 +20,10 @@ export function formatElevation(meters: number, unit: DistanceUnit): string {
 
 export function formatDuration(hours: number, approximate = false): string {
   const prefix = approximate ? "~" : "";
-  const wholeHours = Math.floor(hours);
-  const minutes = Math.round((hours - wholeHours) * 60);
+  // Round the total first so 59.5+ min carries into the hour ("2h 0m", not "1h 60m").
+  const totalMinutes = Math.round(hours * 60);
+  const wholeHours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   if (wholeHours === 0) return `${prefix}${minutes}m`;
   return `${prefix}${wholeHours}h ${minutes}m`;
 }

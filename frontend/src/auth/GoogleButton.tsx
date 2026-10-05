@@ -24,24 +24,14 @@ const GoogleIcon = () => (
   </svg>
 );
 
-export default function GoogleButton({
-  label,
-  href = "/api/auth/google/login",
-  showDivider = true,
-}: {
-  label: string;
-  href?: string;
-  showDivider?: boolean;
-}) {
+export default function GoogleButton({ label }: { label: string }) {
   const { t } = useTranslation();
   return (
     <>
-      {showDivider ? (
-        <div className="auth-divider">
-          <span>{t("auth.google.divider")}</span>
-        </div>
-      ) : null}
-      <a className="auth-google" href={href}>
+      <div className="auth-divider">
+        <span>{t("auth.google.divider")}</span>
+      </div>
+      <a className="auth-google" href="/api/auth/google/login">
         <GoogleIcon />
         {label}
       </a>

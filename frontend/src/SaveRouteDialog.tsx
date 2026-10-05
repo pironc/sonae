@@ -116,10 +116,10 @@ export default function SaveRouteDialog({
   }
 
   return createPortal(
-    <div className={enter.rootClassName}>
+    <div className="confirm-root">
       <button
         type="button"
-        className={enter.backdropClassName}
+        className="confirm-backdrop"
         aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onClose();

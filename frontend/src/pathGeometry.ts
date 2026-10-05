@@ -9,7 +9,8 @@ export function haversineKm(a: [number, number], b: [number, number]): number {
   const h =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
+  // Clamp: float error can push sqrt(h) just past 1 for near-antipodal points.
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 export function pathDistanceKm(path: [number, number][]): number {

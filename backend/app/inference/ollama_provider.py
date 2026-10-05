@@ -4,8 +4,8 @@ from app.inference.base import (
     TRIP_ASSISTANT_SYSTEM_PROMPT,
     InferenceProvider,
     build_message_history,
+    localized_system_prompt,
 )
-from app.i18n import get_llm_prefix
 from app.models.schemas import ChatMessage, ChatTurn, RouteContext
 
 
@@ -29,8 +29,7 @@ class OllamaProvider(InferenceProvider):
         access_note: str | None = None,
         deliberate: bool = False,
     ) -> ChatTurn:
-        prefix = get_llm_prefix(lang)
-        system = f"{prefix}\n\n{TRIP_ASSISTANT_SYSTEM_PROMPT}" if prefix else TRIP_ASSISTANT_SYSTEM_PROMPT
+        system = localized_system_prompt(TRIP_ASSISTANT_SYSTEM_PROMPT, lang)
         payload = {
             "model": self._model,
             "messages": [
@@ -56,8 +55,7 @@ class OllamaProvider(InferenceProvider):
     async def simple_chat(
         self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
     ) -> str:
-        prefix = get_llm_prefix(lang)
-        full_prompt = f"{prefix}\n\n{system_prompt}" if prefix else system_prompt
+        full_prompt = localized_system_prompt(system_prompt, lang)
         payload = {
             "model": self._model,
             "messages": [

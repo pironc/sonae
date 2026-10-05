@@ -51,10 +51,10 @@ export default function ConfirmDialog({
   const actionLabel = busy ? resolvedBusy : resolvedConfirm;
 
   return createPortal(
-    <div className={enter.rootClassName} role="presentation">
+    <div className="confirm-root" role="presentation">
       <button
         type="button"
-        className={enter.backdropClassName}
+        className="confirm-backdrop"
         aria-label={t("aria.dismiss")}
         onClick={() => {
           if (!busy) onCancel();

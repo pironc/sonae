@@ -17,13 +17,6 @@ export function appOrigin(): string {
   return `${protocol}//${host}${port ? `:${port}` : ""}`;
 }
 
-/** Origin of the landing (root) domain, preserving protocol + port. */
-export function landingOrigin(): string {
-  const { protocol, hostname, port } = window.location;
-  const host = hostname.startsWith(APP_PREFIX) ? hostname.slice(APP_PREFIX.length) : hostname;
-  return `${protocol}//${host}${port ? `:${port}` : ""}`;
-}
-
 /** Reads the non-HttpOnly presence hint the backend sets beside the session, so
  *  the static landing can choose a link target synchronously (no round-trip).
  *  The real session is always re-verified by the app's gate — a stale hint at
