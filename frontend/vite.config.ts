@@ -1,8 +1,35 @@
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { buildTitleBootScript } from "./src/pageTitles";
+
+/** Injects an inline <head> script that sets the translated page title before
+ *  first paint, so a refresh never flashes the landing title (see pageTitles.ts). */
+function titleBoot(): Plugin {
+  return {
+    name: "sonae-title-boot",
+    transformIndexHtml(html) {
+      const dir = fileURLToPath(new URL("./src/locales", import.meta.url));
+      const locales = Object.fromEntries(
+        fs
+          .readdirSync(dir)
+          .filter((lang) => fs.existsSync(`${dir}/${lang}/translation.json`))
+          .map((lang) => [
+            lang,
+            JSON.parse(fs.readFileSync(`${dir}/${lang}/translation.json`, "utf8")),
+          ]),
+      );
+      return html.replace(
+        "</title>",
+        `</title>\n    <script>${buildTitleBootScript(locales)}</script>`,
+      );
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), titleBoot()],
   server: {
     host: true,
     port: 5173,

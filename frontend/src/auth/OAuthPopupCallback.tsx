@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { pageTitle, usePageTitle } from "../usePageTitle";
 import { useSearchParams } from "react-router-dom";
 
 /** Finisher page for the Google-link **popup**. The OAuth round-trip lands here
@@ -8,6 +9,7 @@ import { useSearchParams } from "react-router-dom";
  *  this loaded in the main tab), fall back to navigating to the account page. */
 export default function OAuthPopupCallback() {
   const { t } = useTranslation();
+  usePageTitle(pageTitle(t("auth.login.busy")));
   const [params] = useSearchParams();
 
   useEffect(() => {

@@ -8,8 +8,6 @@
     "add": "添加",
     "copy": "复制",
     "copied": "已复制",
-    "share": "分享",
-    "print": "打印",
     "duplicate": "复制",
     "retry": "重试",
     "search": "搜索",
@@ -457,7 +455,15 @@
       "gpx": "导出 GPX",
       "downloadTitle": "将此路线下载为 GPX 文件"
     },
-    "copyTitle": "{{title}}（副本）"
+    "copyTitle": "{{title}}（副本）",
+    "menu": {
+      "copyLink": "复制链接",
+      "visibility": "可见性",
+      "rename": "重命名"
+    },
+    "rename": {
+      "title": "重命名路线"
+    }
   },
   "admin": {
     "title": "管理",
@@ -924,5 +930,12 @@
         }
       ]
     }
+  },
+  "pageTitle": {
+    "home": "Sonae：山地路线规划",
+    "editing": "编辑 {{name}}",
+    "confirmEmail": "确认邮箱",
+    "sharedRoute": "共享路线",
+    "register": "注册"
   }
 }

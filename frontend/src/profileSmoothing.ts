@@ -1,0 +1,56 @@
+import type { ElevationSample } from "./types";
+
+// Display-only smoothing for the elevation profile chart. Raw DEM samples are
+// quantised (flat steps then sudden jumps), which reads as violent changes in
+// steepness. We Gaussian-smooth elevation over distance, then resample evenly
+// so the drawn line is smooth and hover interpolation stays on the curve.
+// Gain/loss stats should keep using the raw profile.
+
+/** Smoothing window (Gaussian sigma) scales with route length: ~60 m on short
+ *  walks, up to ~450 m on long routes. */
+export function smoothingSigmaKm(totalKm: number): number {
+  return Math.min(0.45, Math.max(0.06, totalKm * 0.012));
+}
+
+export function smoothProfile(
+  profile: ElevationSample[],
+  { points = 400, sigmaKm }: { points?: number; sigmaKm?: number } = {},
+): ElevationSample[] {
+  if (profile.length < 3) return profile;
+  const start = profile[0].distance_km;
+  const end = profile[profile.length - 1].distance_km;
+  const span = end - start;
+  if (!(span > 0)) return profile;
+  const sigma = sigmaKm ?? smoothingSigmaKm(span);
+  const reach = sigma * 3; // weights beyond 3σ are negligible
+  const n = Math.max(2, points);
+
+  const out: ElevationSample[] = [];
+  let lo = 0; // first raw index inside the window (monotone two-pointer)
+  let near = 0; // raw index nearest the output distance (for `surface`)
+  for (let k = 0; k < n; k++) {
+    const d = start + (span * k) / (n - 1);
+    while (lo < profile.length - 1 && profile[lo].distance_km < d - reach) lo++;
+    let wSum = 0;
+    let eSum = 0;
+    for (let i = lo; i < profile.length && profile[i].distance_km <= d + reach; i++) {
+      const dx = (profile[i].distance_km - d) / sigma;
+      const w = Math.exp(-0.5 * dx * dx);
+      wSum += w;
+      eSum += w * profile[i].elevation_m;
+    }
+    while (
+      near < profile.length - 1 &&
+      Math.abs(profile[near + 1].distance_km - d) <= Math.abs(profile[near].distance_km - d)
+    ) {
+      near++;
+    }
+    out.push({
+      distance_km: d,
+      // Sparse profiles can leave a window empty — fall back to the nearest sample.
+      elevation_m: wSum > 0 ? eSum / wSum : profile[near].elevation_m,
+      surface: profile[near].surface,
+    });
+  }
+  return out;
+}

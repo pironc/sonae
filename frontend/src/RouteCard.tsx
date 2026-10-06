@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { deleteSavedRoute, getSavedRoute } from "./api";
 import ConfirmDialog from "./ConfirmDialog";
+import RenameRouteDialog from "./RenameRouteDialog";
+import { IconMore } from "./menuIcons";
+import RouteActionsMenu from "./RouteActionsMenu";
+import { canDuplicateRoute, duplicateRoute, exportRouteGpx, routeLinkUrl } from "./routeActions";
 import RouteThumb from "./RouteThumb";
 import ShareDialog from "./ShareDialog";
 import type { DistanceUnit, SavedRouteDetail, SavedRouteSummary } from "./types";
@@ -28,18 +32,38 @@ function formatCreatedAt(iso: string, lang: string): string {
 /** One route tile on the My Routes grid — thumbnail, title, stats, share/delete. */
 export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  /** True when opening rightwards would run past the screen's right edge. */
+  const [menuFlipped, setMenuFlipped] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [shareDetail, setShareDetail] = useState<SavedRouteDetail | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Opens centred below the ⋮ button like the route page's menu (over the
+  // neighbouring cards); right-aligns only if it would leave the screen.
+  useLayoutEffect(() => {
+    if (!menuOpen) {
+      setMenuFlipped(false);
+      return;
+    }
+    const wrap = wrapRef.current;
+    const menu = menuRef.current;
+    if (wrap && menu) {
+      // Menu is centred under the button (see .route-detail-dropdown).
+      const r = wrap.getBoundingClientRect();
+      setMenuFlipped(r.left + r.width / 2 + menu.offsetWidth / 2 > window.innerWidth - 8);
+    }
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
     function onPointerDown(e: PointerEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
+      if (!wrapRef.current?.contains(e.target as Node)) setMenuOpen(false);
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setMenuOpen(false);
@@ -52,16 +76,28 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
     };
   }, [menuOpen]);
 
-  async function handleShare() {
+  /** Actions that need the full route (the card only has the summary). */
+  async function withDetail(action: (detail: SavedRouteDetail) => void | Promise<void>) {
     setMenuOpen(false);
     setBusy(true);
     try {
-      setShareDetail(await getSavedRoute(route.hash));
+      await action(await getSavedRoute(route.hash));
     } catch (err) {
       console.error(err);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleCopyLink() {
+    try {
+      await navigator.clipboard.writeText(routeLinkUrl(route.hash, route.visibility));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch (err) {
+      console.error(err);
+    }
+    // Menu stays open so the "Copied" confirmation is visible in place.
   }
 
   function openDeleteConfirm() {
@@ -106,7 +142,7 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
                   {route.visibility === "public" ? t("routes.public") : t("routes.shared")}
                 </span>
               ) : null}
-              <div className="route-card-menu" ref={menuRef}>
+              <div className="route-card-menu" ref={wrapRef}>
                 <button
                   type="button"
                   className="route-card-menu-btn"
@@ -116,26 +152,30 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
                   disabled={busy}
                   onClick={() => setMenuOpen((o) => !o)}
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                    <circle cx="8" cy="3.5" r="1.25" fill="currentColor" />
-                    <circle cx="8" cy="8" r="1.25" fill="currentColor" />
-                    <circle cx="8" cy="12.5" r="1.25" fill="currentColor" />
-                  </svg>
+                  <IconMore />
                 </button>
                 {menuOpen ? (
-                  <div className="route-card-dropdown" role="menu">
-                    <button type="button" role="menuitem" onClick={handleShare}>
-                      {t("common.share")}
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="is-danger"
-                      onClick={openDeleteConfirm}
-                    >
-                      {t("common.delete")}
-                    </button>
-                  </div>
+                  <RouteActionsMenu
+                    ref={menuRef}
+                    isOwner
+                    copied={copied}
+                    className={menuFlipped ? "is-flipped" : undefined}
+                    onRename={() => {
+                      setMenuOpen(false);
+                      setRenameOpen(true);
+                    }}
+                    onDuplicate={() =>
+                      withDetail(async (d) => {
+                        if (!canDuplicateRoute(d)) return;
+                        const copy = await duplicateRoute(d, t);
+                        navigate(`/route/${copy.hash}`);
+                      })
+                    }
+                    onCopyLink={handleCopyLink}
+                    onVisibility={() => withDetail((d) => setShareDetail(d))}
+                    onExport={() => withDetail((d) => exportRouteGpx(d, t))}
+                    onDelete={openDeleteConfirm}
+                  />
                 ) : null}
               </div>
             </div>
@@ -167,6 +207,12 @@ export default function RouteCard({ route, unit, onDeleted, onUpdated }: Props) 
           </ul>
         </div>
       </article>
+      <RenameRouteDialog
+        open={renameOpen}
+        route={renameOpen ? route : null}
+        onClose={() => setRenameOpen(false)}
+        onRenamed={onUpdated}
+      />
       <ShareDialog
         open={shareDetail !== null}
         route={shareDetail}

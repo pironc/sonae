@@ -8,8 +8,6 @@
     "add": "Add",
     "copy": "Copy",
     "copied": "Copied",
-    "share": "Share",
-    "print": "Print",
     "duplicate": "Duplicate",
     "retry": "Retry",
     "search": "Search",
@@ -457,7 +455,15 @@
       "gpx": "Export GPX",
       "downloadTitle": "Download this route as a GPX file"
     },
-    "copyTitle": "{{title}} (copy)"
+    "copyTitle": "{{title}} (copy)",
+    "menu": {
+      "copyLink": "Copy link",
+      "visibility": "Visibility",
+      "rename": "Rename"
+    },
+    "rename": {
+      "title": "Rename route"
+    }
   },
   "admin": {
     "title": "Admin",
@@ -924,5 +930,12 @@
     "Annapurna",
     "Fuji",
     "Aoraki"
-  ]
+  ],
+  "pageTitle": {
+    "home": "Sonae: Mountain Route Planner",
+    "editing": "Editing {{name}}",
+    "confirmEmail": "Confirm email",
+    "sharedRoute": "Shared route",
+    "register": "Register"
+  }
 }

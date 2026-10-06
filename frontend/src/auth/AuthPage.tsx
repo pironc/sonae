@@ -22,6 +22,7 @@ type Mode = "login" | "register";
 const TYPE_TO_EMAIL_ARM_MS = 450;
 
 import { useTranslation } from "react-i18next";
+import { pageTitle, usePageTitle } from "../usePageTitle";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -44,6 +45,7 @@ export default function AuthPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const mode: Mode = location.pathname.startsWith("/register") ? "register" : "login";
+  usePageTitle(pageTitle(t(mode === "register" ? "pageTitle.register" : "auth.login.submit")));
   const from = (location.state as { from?: string } | null)?.from ?? "/";
 
   const FRIENDLY: Record<string, string> = {

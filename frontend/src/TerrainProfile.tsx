@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { smoothProfile } from "./profileSmoothing";
 import { useTranslation } from "react-i18next";
 import type { DistanceUnit, ElevationSample } from "./types";
 import { formatDistance, formatElevation } from "./units";
@@ -181,12 +182,16 @@ export default function TerrainProfile({
     // Re-bind when the chart mounts after an empty profile fills in.
   }, [profile.length]);
 
+  // Display-only smoothing (even curve, no stair-steps). Selection gain/loss
+  // below still uses the raw `profile` so the numbers stay accurate.
+  const shown = useMemo(() => smoothProfile(profile), [profile]);
+
   const chart = useMemo(() => {
-    if (profile.length < 2) return null;
+    if (shown.length < 2) return null;
     const viewW = size.w;
     const viewH = size.h;
-    const maxDist = Math.max(...profile.map((p) => p.distance_km), 0.001);
-    const elevs = profile.map((p) => p.elevation_m);
+    const maxDist = Math.max(...shown.map((p) => p.distance_km), 0.001);
+    const elevs = shown.map((p) => p.elevation_m);
     const minElev = Math.min(...elevs);
     const maxElev = Math.max(...elevs);
     const { yMin, yMax, ticks } = niceElevationAxis(minElev, maxElev);
@@ -200,17 +205,17 @@ export default function TerrainProfile({
     const pointCmd = (p: ElevationSample, first: boolean) =>
       `${first ? "M" : "L"}${xAt(p.distance_km).toFixed(1)},${yAt(p.elevation_m).toFixed(1)}`;
 
-    const line = profile.map((p, i) => pointCmd(p, i === 0)).join(" ");
+    const line = shown.map((p, i) => pointCmd(p, i === 0)).join(" ");
     const area = `${line} L${xAt(maxDist).toFixed(1)},${(PAD.top + innerH).toFixed(1)} L${xAt(0).toFixed(1)},${(PAD.top + innerH).toFixed(1)} Z`;
 
     // Split into trail (dotted) vs road (solid) runs for the stroke overlay.
     type SurfaceSeg = { surface: "trail" | "road"; d: string };
     const surfaceSegments: SurfaceSeg[] = [];
-    const hasSurface = profile.some((p) => p.surface === "trail" || p.surface === "road");
+    const hasSurface = shown.some((p) => p.surface === "trail" || p.surface === "road");
     if (hasSurface) {
-      let run: ElevationSample[] = [profile[0]];
+      let run: ElevationSample[] = [shown[0]];
       let runSurface: "trail" | "road" =
-        profile[0].surface === "road" ? "road" : "trail";
+        shown[0].surface === "road" ? "road" : "trail";
       const flush = () => {
         if (run.length < 2) return;
         surfaceSegments.push({
@@ -218,17 +223,17 @@ export default function TerrainProfile({
           d: run.map((p, i) => pointCmd(p, i === 0)).join(" "),
         });
       };
-      for (let i = 1; i < profile.length; i++) {
+      for (let i = 1; i < shown.length; i++) {
         const kind: "trail" | "road" =
-          profile[i].surface === "road" ? "road" : "trail";
+          shown[i].surface === "road" ? "road" : "trail";
         if (kind !== runSurface) {
           // Include the boundary point on both segments so the stroke meets.
-          run.push(profile[i]);
+          run.push(shown[i]);
           flush();
-          run = [profile[i]];
+          run = [shown[i]];
           runSurface = kind;
         } else {
-          run.push(profile[i]);
+          run.push(shown[i]);
         }
       }
       flush();
@@ -251,7 +256,7 @@ export default function TerrainProfile({
       innerW,
       innerH,
     };
-  }, [profile, size]);
+  }, [shown, size]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -353,7 +358,7 @@ export default function TerrainProfile({
   }
 
   function updateHover(distanceKm: number) {
-    const sample = sampleAtDistance(profile, distanceKm);
+    const sample = sampleAtDistance(shown, distanceKm);
     setHover({
       distanceKm: sample.distance_km,
       elevationM: sample.elevation_m,

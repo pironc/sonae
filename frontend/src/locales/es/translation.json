@@ -8,8 +8,6 @@
     "add": "Añadir",
     "copy": "Copiar",
     "copied": "Copiado",
-    "share": "Compartir",
-    "print": "Imprimir",
     "duplicate": "Duplicar",
     "retry": "Reintentar",
     "search": "Buscar",
@@ -457,7 +455,15 @@
       "gpx": "Exportar GPX",
       "downloadTitle": "Descargar esta ruta como archivo GPX"
     },
-    "copyTitle": "{{title}} (copia)"
+    "copyTitle": "{{title}} (copia)",
+    "menu": {
+      "copyLink": "Copiar enlace",
+      "visibility": "Visibilidad",
+      "rename": "Renombrar"
+    },
+    "rename": {
+      "title": "Renombrar ruta"
+    }
   },
   "admin": {
     "title": "Administración",
@@ -924,5 +930,12 @@
         }
       ]
     }
+  },
+  "pageTitle": {
+    "home": "Sonae: planificador de rutas de montaña",
+    "editing": "Editando {{name}}",
+    "confirmEmail": "Confirmar correo",
+    "sharedRoute": "Ruta compartida",
+    "register": "Registrarse"
   }
 }

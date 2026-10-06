@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { pageTitle, usePageTitle } from "./usePageTitle";
 import { Link } from "react-router-dom";
 import { SiteFooter, SiteNav } from "./SiteChrome";
 import { useSiteCopy, withEmailLink } from "./siteCopy";
@@ -94,6 +95,7 @@ function Sections({ sections, numbered }: { sections: DocSection[]; numbered?: b
 function LegalPage({ kind }: { kind: LegalKey }) {
   const { t, i18n } = useTranslation();
   const copy = useSiteCopy<DocCopy>(`pages.${kind}`);
+  usePageTitle(pageTitle(t(`footer.links.${kind}`)));
   const updated = new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(
     new Date(`${SITE_INFO.updated}T12:00:00`),
   );
@@ -139,7 +141,9 @@ function LegalPage({ kind }: { kind: LegalKey }) {
 }
 
 function AboutPage() {
+  const { t } = useTranslation();
   const copy = useSiteCopy<DocCopy>("pages.about");
+  usePageTitle(pageTitle(t("footer.links.about")));
   return (
     <Shell>
       <div className="lp-about">
@@ -159,7 +163,9 @@ type ContactCopy = {
 };
 
 function ContactPage() {
+  const { t } = useTranslation();
   const copy = useSiteCopy<ContactCopy>("pages.contact");
+  usePageTitle(pageTitle(t("footer.links.contact")));
   return (
     <Shell>
       <PageHead title={copy.title} lede={copy.lede} />

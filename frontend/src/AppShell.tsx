@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import { prefetchSavedRoutes } from "./api";
 import AdminPage from "./AdminPage";
@@ -8,6 +9,7 @@ import MyRoutesPage from "./MyRoutesPage";
 import RouteDetailPage, { viewRouteHashFromPath } from "./RouteDetailPage";
 import AccountPage from "./auth/AccountPage";
 import { useAuth } from "./auth/AuthContext";
+import { pageTitle, usePageTitle } from "./usePageTitle";
 
 function isEditorPath(pathname: string): boolean {
   return pathname === "/" || /^\/route\/[^/]+\/edit\/?$/.test(pathname);
@@ -23,6 +25,16 @@ export default function AppShell() {
   const onRouteView = viewRouteHashFromPath(pathname) != null;
   const onAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const onMap = isEditorPath(pathname);
+  const { t } = useTranslation();
+  // Map and route-view panes set their own titles (they know the route name).
+  const shellTitle = onRoutes
+    ? t("map.myRoutes")
+    : onAccount
+      ? t("account.title")
+      : onAdmin
+        ? t("nav.admin")
+        : null;
+  usePageTitle(pageTitle(shellTitle ?? ""), shellTitle != null);
   const [accountMounted, setAccountMounted] = useState(onAccount);
   const [routesMounted, setRoutesMounted] = useState(onRoutes);
   const [routeViewMounted, setRouteViewMounted] = useState(onRouteView);

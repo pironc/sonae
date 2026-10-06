@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { usePageTitle } from "./usePageTitle";
 import { SiteFooter, SiteNav } from "./SiteChrome";
 import { useInView } from "./useInView";
 import HeroStage from "./HeroStage";
@@ -252,6 +253,7 @@ function MoonPhaseIcon() {
 
 export default function Landing() {
   const { t } = useTranslation();
+  usePageTitle(t("pageTitle.home"));
   const pricing = useSiteCopy<PricingCopy>("pages.pricing");
   const faq = useSiteCopy<FaqCopy>("pages.faq");
 

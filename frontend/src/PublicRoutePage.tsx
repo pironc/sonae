@@ -1,7 +1,9 @@
 import maplibregl from "maplibre-gl";
+import { addScaleControl } from "./mapScale";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { pageTitle, usePageTitle } from "./usePageTitle";
 import { Link, useParams } from "react-router-dom";
 import { getSavedRoute } from "./api";
 import { buildRouteGpx, downloadGpx, gpxFilename, type NamedPoint } from "./gpx";
@@ -32,6 +34,13 @@ export default function PublicRoutePage() {
   const { t } = useTranslation();
   const { hash } = useParams<{ hash: string }>();
   const unit = useUnits();
+  // Map is created once; the scale bar follows later units changes via setUnit.
+  const scaleControlRef = useRef<maplibregl.ScaleControl | null>(null);
+  const unitRef = useRef(unit);
+  unitRef.current = unit;
+  useEffect(() => {
+    scaleControlRef.current?.setUnit(unit);
+  }, [unit]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [mapSettled, setMapSettled] = useState(false);
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -58,6 +67,7 @@ export default function PublicRoutePage() {
   }, [hash]);
 
   const detail = state.status === "ready" ? state.detail : null;
+  usePageTitle(pageTitle(detail?.title || t("pageTitle.sharedRoute")));
 
   useEffect(() => {
     if (!detail || !mapContainer.current) return;
@@ -71,6 +81,7 @@ export default function PublicRoutePage() {
       attributionControl: false,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    scaleControlRef.current = addScaleControl(map, unitRef.current);
 
     // The map can initialize before the flex container has its final size,
     // leaving the canvas at MapLibre's 400x300 fallback. Keep it synced.
@@ -116,6 +127,9 @@ export default function PublicRoutePage() {
       cancelled = true;
       resizeObserver.disconnect();
       setMapSettled(false);
+      // Removing the map destroys its controls — drop the stale scale bar so the
+      // units effect can't call setUnit() on it (StrictMode re-runs effects).
+      scaleControlRef.current = null;
       map.remove();
     };
   }, [detail]);

@@ -1,8 +1,10 @@
 import maplibregl from "maplibre-gl";
+import { addScaleControl } from "./mapScale";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { pageTitle, usePageTitle } from "./usePageTitle";
 import { Link, useBlocker, useLocation, useNavigate } from "react-router-dom";
 import {
   getSavedRoute,
@@ -82,6 +84,9 @@ const WAYPOINT_DRAG_THRESHOLD_PX = 4;
 // Or hold this long without moving: also starts a drag (click-and-hold to move
 // the start without needing an initial nudge).
 const WAYPOINT_DRAG_HOLD_MS = 200;
+/** The browser's click lands within a few ms of mouseup; a later click is a
+ *  genuine new one, even right after moving a pin. */
+const IGNORE_CLICK_AFTER_PRESS_MS = 300;
 /** Canvas cursor while a path-snap (insert via / close on start) is armed.
  *  White + with a thin black outline — no surrounding disc. */
 const SNAP_ADD_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
@@ -1237,9 +1242,10 @@ export default function App() {
   // Monotonic id so a stale /route/plan response can't wipe a newer route
   // (or collapse the terrain profile) after the user has already added points.
   const planRequestIdRef = useRef(0);
-  // Set on drag-release so the synthetic click that follows mouseup doesn't
-  // also append a new end point at the drop location.
-  const ignoreNextClickRef = useRef(false);
+  /** Swallow the browser click that follows releasing a pin (it would otherwise
+   *  add a waypoint). A time window, not a "next click" flag: MapLibre emits no
+   *  click after a real drag, so a flag would eat the user's next genuine click. */
+  const ignoreClicksUntilRef = useRef(0);
   // Browse vs create: map clicks only place waypoints while composing.
   const composingRef = useRef(false);
 
@@ -1259,6 +1265,13 @@ export default function App() {
   const [surfacePreference, setSurfacePreference] = useState<SurfacePreference>("any");
   const [elevationPreference, setElevationPreference] = useState<ElevationPreference>("any");
   const unitPreference = useUnits();
+  // Map is created once; the scale bar follows later units changes via setUnit.
+  const scaleControlRef = useRef<maplibregl.ScaleControl | null>(null);
+  const unitPreferenceRef = useRef(unitPreference);
+  unitPreferenceRef.current = unitPreference;
+  useEffect(() => {
+    scaleControlRef.current?.setUnit(unitPreference);
+  }, [unitPreference]);
   const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM);
   const [routeGeometry, setRouteGeometry] = useState<GeoJSON.Feature<GeoJSON.LineString> | null>(null);
   const [routePath, setRoutePath] = useState<[number, number][] | null>(null);
@@ -1287,6 +1300,16 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [assessment, setAssessment] = useState<SafetyAssessment | null>(null);
   const [routeTitle, setRouteTitle] = useState<string | null>(null);
+  // Map pane stays mounted under AppShell — own the tab title only on "/" or the editor.
+  const editingRoute = editRouteHashFromPath(location.pathname) != null;
+  usePageTitle(
+    pageTitle(
+      editingRoute
+        ? t("pageTitle.editing", { name: routeTitle || t("routes.untitled") })
+        : t("nav.map"),
+    ),
+    editingRoute || location.pathname === "/",
+  );
   // After save, leave the editor for the route view at `/route/{hash}`.
   // Editor deep-links use `/route/{hash}/edit` (My Routes lives at `/routes`).
   const [saving, setSaving] = useState(false);
@@ -1955,6 +1978,7 @@ export default function App() {
       new maplibregl.AttributionControl({ compact: true }),
       "bottom-left",
     );
+    scaleControlRef.current = addScaleControl(instance, unitPreferenceRef.current);
     instance.getCanvas().style.cursor = composingRef.current
       ? SNAP_ADD_CURSOR
       : "grabbing";
@@ -2361,14 +2385,14 @@ export default function App() {
       if (!drag.moved) {
         // Short click on any pin → Delete menu. Hold/drag still moves the pin.
         suppressPlanRef.current = false;
-        ignoreNextClickRef.current = true;
+        ignoreClicksUntilRef.current = performance.now() + IGNORE_CLICK_AFTER_PRESS_MS;
         if (waypointsRef.current.some((wp) => wp.id === drag.id)) {
           openWaypointMenuRef.current(drag.clientX, drag.clientY, drag.id);
         }
         return;
       }
 
-      ignoreNextClickRef.current = true;
+      ignoreClicksUntilRef.current = performance.now() + IGNORE_CLICK_AFTER_PRESS_MS;
       const snapshot = waypointsRef.current.map((wp) => ({ ...wp }));
       suppressPlanRef.current = false;
       // Always replan after a drag — even an on-trail snap can change the
@@ -2383,8 +2407,8 @@ export default function App() {
 
     instance.on("click", (event) => {
       if (!composingRef.current) return;
-      if (ignoreNextClickRef.current) {
-        ignoreNextClickRef.current = false;
+      if (performance.now() < ignoreClicksUntilRef.current) {
+        ignoreClicksUntilRef.current = 0;
         return;
       }
       const hits = instance.queryRenderedFeatures(event.point, { layers: WAYPOINT_HIT_LAYERS });
@@ -2443,6 +2467,9 @@ export default function App() {
       instance.off("sourcedata", collapseAttribution);
       instance.off("styledata", collapseAttribution);
       instance.getContainer().removeEventListener("click", onAttribClick, true);
+      // Removing the map destroys its controls — drop the stale scale bar so the
+      // units effect can't call setUnit() on it (StrictMode re-runs effects).
+      scaleControlRef.current = null;
       instance.remove();
       map.current = null;
       setMapSettled(false);

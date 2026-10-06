@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { pageTitle, usePageTitle } from "../usePageTitle";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthError, apiVerifyEmailChange } from "../api";
 import { useAuth } from "./AuthContext";
@@ -14,6 +15,7 @@ type Status = "verifying" | "ok" | "error";
  *  Redeems the token once, then reports the result. */
 export default function VerifyEmailPage() {
   const { t } = useTranslation();
+  usePageTitle(pageTitle(t("pageTitle.confirmEmail")));
   const [params] = useSearchParams();
   const { refresh } = useAuth();
   const [status, setStatus] = useState<Status>("verifying");

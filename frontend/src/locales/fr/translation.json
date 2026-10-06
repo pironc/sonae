@@ -8,8 +8,6 @@
     "add": "Ajouter",
     "copy": "Copier",
     "copied": "Copié",
-    "share": "Partager",
-    "print": "Imprimer",
     "duplicate": "Dupliquer",
     "retry": "Réessayer",
     "search": "Rechercher",
@@ -457,7 +455,15 @@
       "gpx": "Exporter GPX",
       "downloadTitle": "Télécharger cet itinéraire au format GPX"
     },
-    "copyTitle": "{{title}} (copie)"
+    "copyTitle": "{{title}} (copie)",
+    "menu": {
+      "copyLink": "Copier le lien",
+      "visibility": "Visibilité",
+      "rename": "Renommer"
+    },
+    "rename": {
+      "title": "Renommer l'itinéraire"
+    }
   },
   "admin": {
     "title": "Administration",
@@ -924,5 +930,12 @@
         }
       ]
     }
+  },
+  "pageTitle": {
+    "home": "Sonae : planificateur d'itinéraires en montagne",
+    "editing": "Modifier {{name}}",
+    "confirmEmail": "Confirmer l'email",
+    "sharedRoute": "Itinéraire partagé",
+    "register": "S'inscrire"
   }
 }

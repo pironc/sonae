@@ -1,11 +1,16 @@
 import maplibregl from "maplibre-gl";
+import { addScaleControl } from "./mapScale";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { pageTitle, usePageTitle } from "./usePageTitle";
+import { IconMore } from "./menuIcons";
+import RouteActionsMenu from "./RouteActionsMenu";
+import { canDuplicateRoute, duplicateRoute, exportRouteGpx, routeLinkUrl } from "./routeActions";
+import RenameRouteDialog from "./RenameRouteDialog";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { deleteSavedRoute, getSavedRoute, saveRoute, updateSavedRoute } from "./api";
+import { deleteSavedRoute, getSavedRoute, updateSavedRoute } from "./api";
 import ConfirmDialog from "./ConfirmDialog";
-import { buildRouteGpx, downloadGpx, gpxFilename, type NamedPoint } from "./gpx";
 import { mapStyleUrl } from "./mapConfig";
 import ShareDialog from "./ShareDialog";
 import TerrainProfile from "./TerrainProfile";
@@ -41,8 +46,16 @@ export default function RouteDetailPage() {
   const navigate = useNavigate();
   const hash = viewRouteHashFromPath(pathname);
   const unit = useUnits();
+  // Map is created once; the scale bar follows later units changes via setUnit.
+  const scaleControlRef = useRef<maplibregl.ScaleControl | null>(null);
+  const unitRef = useRef(unit);
+  unitRef.current = unit;
+  useEffect(() => {
+    scaleControlRef.current?.setUnit(unit);
+  }, [unit]);
   const [state, setState] = useState<LoadState>({ status: "idle" });
   const [shareOpen, setShareOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,6 +92,11 @@ export default function RouteDetailPage() {
   }, [hash, reload]);
 
   const detail = state.status === "ready" ? state.detail : null;
+  // Pane stays mounted under AppShell — only own the tab title while visible.
+  usePageTitle(
+    pageTitle(detail ? detail.title || t("routes.untitled") : t("map.myRoutes")),
+    hash != null,
+  );
   const detailRef = useRef(detail);
   detailRef.current = detail;
   /** Rebuild the map only when the route identity changes — not on metadata
@@ -103,6 +121,7 @@ export default function RouteDetailPage() {
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    scaleControlRef.current = addScaleControl(map, unitRef.current);
 
     const resizeObserver = new ResizeObserver(() => map.resize());
     resizeObserver.observe(mapContainer.current);
@@ -151,6 +170,9 @@ export default function RouteDetailPage() {
       mapRef.current = null;
       setMapReady(false);
       setMapSettled(false);
+      // Removing the map destroys its controls — drop the stale scale bar so the
+      // units effect can't call setUnit() on it (StrictMode re-runs effects).
+      scaleControlRef.current = null;
       map.remove();
     };
   }, [mapRouteKey]);
@@ -189,64 +211,29 @@ export default function RouteDetailPage() {
   }, [menuOpen]);
 
   function handleExport() {
-    if (!detail || detail.path.length < 2) return;
-    const total = detail.waypoints.length;
-    const named: NamedPoint[] = detail.waypoints.map((w, i) => ({
-      lat: w.lat,
-      lon: w.lon,
-      name:
-          w.label ||
-          (i === 0 ? t("map.start") : i === total - 1 ? t("map.end") : `${t("map.waypoint")} ${i}`),
-    }));
-    const xml = buildRouteGpx({
-      title: detail.title,
-      path: detail.path,
-      elevationProfile: detail.elevation_profile,
-      waypoints: named,
-      startTimeIso: detail.planned_start,
-    });
-    downloadGpx(gpxFilename(detail.title), xml);
+    if (!detail) return;
+    exportRouteGpx(detail, t);
     setMenuOpen(false);
   }
 
   async function handleCopyUrl() {
     if (!detail) return;
-    const url =
-      detail.visibility === "private"
-        ? `${window.location.origin}/route/${detail.hash}`
-        : `${window.location.origin}/r/${detail.hash}`;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(routeLinkUrl(detail.hash, detail.visibility));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch (err) {
       console.error(err);
     }
-    setMenuOpen(false);
+    // Menu stays open so the "Copied" confirmation is visible in place.
   }
 
   async function handleDuplicate() {
-    if (!detail?.is_owner || !detail.geometry || detail.path.length < 2) return;
+    if (!detail || !canDuplicateRoute(detail)) return;
     setMenuOpen(false);
     setBusy(true);
     try {
-      const base = detail.title?.trim() || t("routes.untitled");
-      const copy = await saveRoute({
-        title: t("routes.copyTitle", { title: base }),
-        description: detail.description,
-        visibility: "private",
-        is_favourite: false,
-        path: detail.path,
-        geometry: detail.geometry,
-        distance_km: detail.distance_km ?? 0,
-        duration_hours: detail.duration_hours,
-        elevation_gain_m: detail.elevation_gain_m,
-        elevation_loss_m: detail.elevation_loss_m,
-        elevation_profile: detail.elevation_profile,
-        waypoints: detail.waypoints,
-        planned_start: detail.planned_start,
-        planned_end: detail.planned_end,
-      });
+      const copy = await duplicateRoute(detail, t);
       navigate(`/route/${copy.hash}`);
     } catch (err) {
       console.error(err);
@@ -288,11 +275,6 @@ export default function RouteDetailPage() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function handlePrint() {
-    setMenuOpen(false);
-    window.print();
   }
 
   if (!hash || state.status === "idle") {
@@ -439,52 +421,26 @@ export default function RouteDetailPage() {
                     disabled={busy}
                     onClick={() => setMenuOpen((o) => !o)}
                   >
-                    <IconChevron />
+                    <IconMore />
                   </button>
                   {menuOpen ? (
-                    <div className="route-detail-dropdown" role="menu">
-                      {detail.is_owner ? (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          disabled={!detail.geometry || detail.path.length < 2}
-                          onClick={handleDuplicate}
-                        >
-                          {t("common.duplicate")}
-                        </button>
-                      ) : null}
-                      <button type="button" role="menuitem" onClick={handleCopyUrl}>
-                        {copied ? t("common.copied") : t("routes.share.shareLink")}
-                      </button>
-                      {detail.is_owner ? (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setMenuOpen(false);
-                            setShareOpen(true);
-                          }}
-                        >
-                          {t("common.share")}
-                        </button>
-                      ) : null}
-                      <button type="button" role="menuitem" onClick={handleExport}>
-                        {t("routes.export.gpx")}
-                      </button>
-                      <button type="button" role="menuitem" onClick={handlePrint}>
-                        {t("common.print")}
-                      </button>
-                      {detail.is_owner ? (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="is-danger"
-                          onClick={openDeleteConfirm}
-                        >
-                          {t("common.delete")}
-                        </button>
-                      ) : null}
-                    </div>
+                    <RouteActionsMenu
+                      isOwner={detail.is_owner}
+                      copied={copied}
+                      canDuplicate={canDuplicateRoute(detail)}
+                      onRename={() => {
+                        setMenuOpen(false);
+                        setRenameOpen(true);
+                      }}
+                      onDuplicate={handleDuplicate}
+                      onCopyLink={handleCopyUrl}
+                      onVisibility={() => {
+                        setMenuOpen(false);
+                        setShareOpen(true);
+                      }}
+                      onExport={handleExport}
+                      onDelete={openDeleteConfirm}
+                    />
                   ) : null}
                 </div>
               </div>
@@ -563,6 +519,12 @@ export default function RouteDetailPage() {
         </div>
       </div>
 
+      <RenameRouteDialog
+        open={renameOpen}
+        route={renameOpen && detail ? detail : null}
+        onClose={() => setRenameOpen(false)}
+        onRenamed={(next) => setState({ status: "ready", detail: next })}
+      />
       <ShareDialog
         open={shareOpen}
         route={shareOpen && detail ? detail : null}
@@ -620,21 +582,6 @@ function StarIcon({ filled }: { filled: boolean }) {
           d="M12 2.8l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.7 6.6 19.6l1-6.1L3.2 9.2l6.1-.9L12 2.8z"
         />
       )}
-    </svg>
-  );
-}
-
-function IconChevron() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-      <path
-        d="M3.5 5.5L7 9l3.5-3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
     </svg>
   );
 }
