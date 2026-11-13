@@ -3789,47 +3789,29 @@ img.route-detail-avatar {
 }
 
 /* Places along the route: a slim lane at the bottom of the plot. Water on the
-   lower row, huts on the row above; a group shows its count. Hoverable (native
-   title) — everything else in the plot stays click-through. */
+   lower row, huts on the row above; several close together draw as one wider
+   mark. Hoverable (native title) — the rest of the plot stays click-through. */
 .terrain-place {
   position: absolute;
   bottom: 5px;
-  min-width: 8px;
+  width: 8px;
   height: 8px;
   transform: translateX(-50%);
   border-radius: 999px;
   background: var(--widget-water);
   box-shadow: 0 0 0 1.5px var(--canvas);
-  box-sizing: border-box;
   cursor: default;
 }
 
 .terrain-place.is-hut,
 .terrain-place.is-shelter {
-  bottom: 22px;
+  bottom: 20px;
   border-radius: 2px;
   background: var(--widget-refuge);
 }
 
 .terrain-place.is-group {
-  bottom: 2px;
-  height: 14px;
-  min-width: 14px;
-  padding: 0 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--on-primary);
-  font-size: 9.5px;
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.terrain-place.is-hut.is-group,
-.terrain-place.is-shelter.is-group {
-  bottom: 19px;
-  border-radius: 4px;
+  width: 16px;
 }
 
 .terrain-summary {

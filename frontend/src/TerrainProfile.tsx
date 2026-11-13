@@ -8,7 +8,7 @@ const PAD = { top: 16, right: 12, bottom: 12, left: 12 };
 /** Ignore sub-pixel jitters so a plain click doesn't create a tiny selection. */
 const SELECT_MIN_KM = 0.05;
 const DEFAULT_SIZE = { w: 800, h: 180 };
-/** Markers of one kind closer than this (px) are shown as one, with a count. */
+/** Markers of one kind closer than this (px) are shown as one. */
 const MARKER_MERGE_PX = 18;
 
 interface HoverPoint {
@@ -339,7 +339,7 @@ export default function TerrainProfile({
 
   // Places sit in a slim lane along the bottom of the plot (water on one row,
   // huts on the row above) instead of pins on the curve; neighbours of the
-  // same kind closer than a marker's width merge into one counted marker.
+  // same kind closer than a marker's width merge into one wider marker.
   const markerGroups = useMemo(() => {
     if (!chart || !markers?.length) return [];
     type Placed = { marker: TerrainMarker; x: number };
@@ -625,9 +625,7 @@ export default function TerrainProfile({
                 style={{ left: group.x }}
                 title={group.labels.join("\n")}
                 aria-label={group.labels.join(", ")}
-              >
-                {group.labels.length > 1 ? group.labels.length : null}
-              </span>
+              />
             ))}
 
             {hover && (
