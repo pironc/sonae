@@ -308,3 +308,14 @@ def build_elevation_profile(
         )
         previous = point
     return profile
+
+
+# Detailed profile for the saved-route graph. The DEM is ~90 m, so finer
+# spacing adds nothing; the cap bounds elevation requests (100 points each).
+DETAILED_PROFILE_SPACING_KM = 0.075
+DETAILED_PROFILE_MAX_POINTS = 400
+
+
+def detailed_profile_points(total_km: float) -> int:
+    wanted = math.ceil(total_km / DETAILED_PROFILE_SPACING_KM) + 1
+    return max(2, min(DETAILED_PROFILE_MAX_POINTS, wanted))

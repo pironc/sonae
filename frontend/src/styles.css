@@ -1987,10 +1987,22 @@ img.route-detail-avatar {
   color: var(--ink);
 }
 
-.route-insights-sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
+/* One group per night: the date, then rain / sky for that night. */
+.route-insights-table .route-insights-night th {
+  padding: 12px 0 6px;
+  border-top: 1px solid var(--hairline);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.route-insights-table tbody:first-of-type .route-insights-night th {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.route-insights-night span {
+  margin-left: 12px;
+  font-weight: 400;
   color: var(--faint);
 }
 

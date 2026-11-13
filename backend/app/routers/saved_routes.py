@@ -24,6 +24,7 @@ import logging
 import secrets
 import uuid
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import cast, func, select, update
 from sqlalchemy.dialects.postgresql import JSONB
@@ -59,8 +60,14 @@ from app.models.schemas import (
 from app.routers.gear import list_user_gear
 from app.services.gear import check_gear, gear_check_context
 from app.services.insights import build_route_insights
+from app.services.meteorology import fetch_elevations
 from app.services.pois import find_route_pois
 from app.services.thumbnail import bake_route_thumbnail
+from app.services.vectorization import (
+    build_elevation_profile,
+    detailed_profile_points,
+    sample_evenly_with_distances,
+)
 from app.utils.geo import clean_latlon_path, downsample_even
 
 logger = logging.getLogger(__name__)
@@ -350,7 +357,8 @@ async def _viewable_route(db: AsyncSession, route_hash: str, user: User | None) 
 # - insights:   the forecast for the saved dates (cleared when dates / line change)
 # - pois:       huts + water near the line (cleared when the line changes)
 # - gear_check: the owner's verdict + a fingerprint of what it was judged on
-_DERIVED_META_KEYS = ("insights", "pois", "gear_check")
+# - profile_detailed: the elevation profile has been resampled at full detail
+_DERIVED_META_KEYS = ("insights", "pois", "gear_check", "profile_detailed")
 
 
 async def _store_meta_key(db: AsyncSession, route: Route, key: str, value: object) -> None:
@@ -371,7 +379,9 @@ async def _store_meta_key(db: AsyncSession, route: Route, key: str, value: objec
     await db.commit()
 
 
-async def _route_insights(db: AsyncSession, route: Route, *, refresh: bool = False) -> RouteInsights:
+async def _route_insights(
+    db: AsyncSession, route: Route, *, refresh: bool = False
+) -> RouteInsights:
     """The stored forecast, or a fresh one (stored when it has data)."""
     meta = route.meta or {}
     stored = meta.get("insights")
@@ -466,6 +476,40 @@ async def gear_check(
     return result
 
 
+async def _ensure_detailed_profile(db: AsyncSession, route: Route) -> None:
+    """Replace the coarse plan-time profile (100 samples whatever the length)
+    with one sampled about every 75 m, once, and store it. The route page graph
+    then shows the terrain's real shape. Best-effort: on failure the coarse
+    profile stays and the next open tries again."""
+    meta = route.meta or {}
+    coarse = meta.get("elevation_profile") or []
+    path = clean_latlon_path(meta.get("path") or [])
+    if meta.get("profile_detailed") or len(coarse) < 2 or len(path) < 2:
+        return
+    points = detailed_profile_points(coarse[-1]["distance_km"])
+    if points <= len(coarse):
+        await _store_meta_key(db, route, "profile_detailed", True)
+        return
+    try:
+        sampled, distances_km = sample_evenly_with_distances(path, points)
+        elevations = await fetch_elevations(sampled)
+    except (httpx.HTTPError, KeyError, ValueError, TypeError):
+        return
+    profile = build_elevation_profile(sampled, elevations, distances_km)
+    # Carry trail / road over from the nearest coarse sample.
+    nearest = 0
+    for sample in profile:
+        while nearest < len(coarse) - 1 and abs(
+            coarse[nearest + 1]["distance_km"] - sample["distance_km"]
+        ) <= abs(coarse[nearest]["distance_km"] - sample["distance_km"]):
+            nearest += 1
+        sample["surface"] = coarse[nearest].get("surface")
+    await _store_meta_key(db, route, "elevation_profile", profile)
+    await _store_meta_key(db, route, "profile_detailed", True)
+    # Reload rather than assign: a dirty `meta` would later be written back whole.
+    await db.refresh(route)
+
+
 @router.get("/{route_hash}", response_model=SavedRouteDetail)
 async def get_route(
     route_hash: str,
@@ -476,6 +520,7 @@ async def get_route(
     if not await _can_view(db, route, user):
         # Same 404 whether the route is private or does not exist.
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="route_not_found")
+    await _ensure_detailed_profile(db, route)
     return await _detail_for(db, route, user)
 
 

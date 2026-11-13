@@ -489,23 +489,30 @@ class WalkingConditions(BaseModel):
     rain_max_pct: float
 
 
-class NightConditions(BaseModel):
-    """One night at a suggested camp spot, arrival to next-morning departure."""
+class NightPlace(BaseModel):
+    """Overnight conditions (sunset to sunrise) at one place on the route."""
 
-    date: str = Field(..., description="Evening date at the camp, YYYY-MM-DD (local).")
+    kind: Literal["hut", "shelter", "high", "low"] = Field(
+        ..., description="A mapped hut / roofed shelter, or the route's high / low point."
+    )
+    name: str | None = None
     lat: float
     lon: float
     elevation_m: float
-    kind: Literal["hut", "shelter", "terrain"] = Field(
-        default="terrain", description="A mapped hut / shelter, or open ground on the trail."
-    )
-    name: str | None = Field(default=None, description="Hut / shelter name when mapped.")
-    near_water: bool = False
     low_c: float
     feels_low_c: float
     wind_max_kmh: float
+
+
+class NightConditions(BaseModel):
+    """One night of the trip, at each place a hiker might sleep. Where to
+    stop is the hiker's call: the high and low points bracket everything else."""
+
+    date: str = Field(..., description="Evening date, YYYY-MM-DD (local).")
     rain_max_pct: float
-    cloud_pct: float = Field(..., description="Mean total cloud cover over the dark hours.")
+    wind_max_kmh: float
+    cloud_pct: float = Field(..., description="Mean total cloud cover, sunset to sunrise.")
+    places: list[NightPlace] = Field(default_factory=list)
 
 
 class RouteInsights(BaseModel):
@@ -515,7 +522,7 @@ class RouteInsights(BaseModel):
     sunrise: str | None = Field(default=None, description="Naive local ISO time at the start.")
     sunset: str | None = Field(default=None, description="Naive local ISO time at the start.")
     with_places: bool = Field(
-        default=False, description="Camps were chosen knowing the route's huts / water."
+        default=False, description="Night places include the route's mapped huts."
     )
     fetched_at: datetime | None = Field(
         default=None, description="When this forecast was taken (stored on the route)."

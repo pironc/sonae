@@ -970,7 +970,6 @@
     "refreshing": "刷新中…",
     "title": "行程条件",
     "loading": "加载中…",
-    "campNote": "以下是建议而非计划：若当天行程中点附近有小屋或带顶的避难所则优先选择，否则选附近海拔最低、坡度平缓的地方。请在地图上确认那里确实可以扎营。",
     "state": {
       "no_dates": {
         "value": "设置日期",
@@ -1001,26 +1000,25 @@
     },
     "nights": {
       "title": "夜晚",
-      "low": "最低 {{temp}}",
       "count_other": "{{count}} 晚",
-      "hover": "最冷的一晚：{{date}}，海拔 {{elevation}}\n体感 {{feels}}",
-      "tableTitle": "营地夜晚",
-      "night": "夜晚",
-      "camp": "营地",
+      "hover": "最冷处：{{place}}，{{elevation}}\n体感 {{feels}}",
+      "tableTitle": "夜间最低温",
       "lowCol": "最低",
       "feels": "体感",
       "wind": "风",
       "rain": "降雨",
-      "sky": "天空",
       "clear": "晴朗",
       "partly": "多云",
       "overcast": "阴天",
       "place": {
         "hut": "小屋",
         "shelter": "避难所",
-        "terrain": "开阔地",
-        "water": "附近有水源"
-      }
+        "high": "最高点",
+        "low": "最低点"
+      },
+      "placeCol": "地点",
+      "elevation": "海拔",
+      "note": "日落到日出期间，路线上已标注的小屋以及路线最高点和最低点的情况。无论你在哪里过夜，都会落在这个范围之内。"
     },
     "gear": {
       "title": "装备检查",
@@ -1062,7 +1060,6 @@
       "unavailable": "暂时无法获取地图数据，请稍后再试"
     },
     "markers": {
-      "camp": "营地，第 {{night}} 晚",
       "hut": "小屋",
       "shelter": "避难所",
       "water": "水源"

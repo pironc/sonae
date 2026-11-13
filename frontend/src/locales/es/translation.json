@@ -970,7 +970,6 @@
     "refreshing": "Actualizando…",
     "title": "Condiciones de la ruta",
     "loading": "Cargando…",
-    "campNote": "Sugerencias, no un plan: un refugio o abrigo techado si hay uno cerca de la mitad de la jornada; si no, el terreno más bajo y suave de la zona. Comprueba en el mapa que realmente se puede acampar allí.",
     "state": {
       "no_dates": {
         "value": "Elegir fechas",
@@ -1001,27 +1000,26 @@
     },
     "nights": {
       "title": "Noches",
-      "low": "{{temp}} mín.",
       "count_one": "{{count}} noche",
       "count_other": "{{count}} noches",
-      "hover": "Noche más fría: {{date}} a {{elevation}}\nSensación de {{feels}}",
-      "tableTitle": "Noches en el campamento",
-      "night": "Noche",
-      "camp": "Campamento",
+      "hover": "Lo más frío: {{place}}, {{elevation}}\nSensación de {{feels}}",
+      "tableTitle": "Mínimas nocturnas",
       "lowCol": "Mín.",
       "feels": "Sensación",
       "wind": "Viento",
       "rain": "Lluvia",
-      "sky": "Cielo",
       "clear": "Despejado",
       "partly": "Parcialmente nublado",
       "overcast": "Cubierto",
       "place": {
         "hut": "Refugio",
         "shelter": "Abrigo",
-        "terrain": "Terreno abierto",
-        "water": "agua cerca"
-      }
+        "high": "Punto más alto",
+        "low": "Punto más bajo"
+      },
+      "placeCol": "Lugar",
+      "elevation": "Altitud",
+      "note": "Del atardecer al amanecer, en los refugios cartografiados de la ruta y en sus puntos más alto y más bajo. Pares donde pares a dormir, la noche quedará entre estos valores."
     },
     "gear": {
       "title": "Revisión del equipo",
@@ -1065,7 +1063,6 @@
       "unavailable": "Los datos del mapa no están disponibles ahora. Inténtalo más tarde"
     },
     "markers": {
-      "camp": "Campamento, noche {{night}}",
       "hut": "Refugio",
       "shelter": "Abrigo",
       "water": "Agua"

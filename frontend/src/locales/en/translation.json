@@ -970,7 +970,6 @@
     "refreshing": "Refreshing…",
     "title": "Trip conditions",
     "loading": "Loading…",
-    "campNote": "Suggested spots, not a plan: a hut or roofed shelter if one is near the day's halfway point, otherwise the lowest gentle ground around it. Check on the map that you can actually pitch there.",
     "state": {
       "no_dates": {
         "value": "Set dates",
@@ -1001,27 +1000,26 @@
     },
     "nights": {
       "title": "Nights",
-      "low": "{{temp}} low",
       "count_one": "{{count}} night",
       "count_other": "{{count}} nights",
-      "hover": "Coldest night: {{date}} at {{elevation}}\nFeels like {{feels}}",
-      "tableTitle": "Nights at camp",
-      "night": "Night",
-      "camp": "Camp",
+      "hover": "Coldest at {{place}}, {{elevation}}\nFeels like {{feels}}",
+      "tableTitle": "Overnight lows",
       "lowCol": "Low",
       "feels": "Feels like",
       "wind": "Wind",
       "rain": "Rain",
-      "sky": "Sky",
       "clear": "Clear",
       "partly": "Partly cloudy",
       "overcast": "Overcast",
       "place": {
         "hut": "Hut",
         "shelter": "Shelter",
-        "terrain": "Open ground",
-        "water": "water nearby"
-      }
+        "high": "High point",
+        "low": "Low point"
+      },
+      "placeCol": "Place",
+      "elevation": "Elevation",
+      "note": "Sunset to sunrise at the route's mapped huts and at its high and low points. Wherever you stop for the night, it falls between these."
     },
     "gear": {
       "title": "Gear check",
@@ -1065,7 +1063,6 @@
       "unavailable": "Map data isn't available right now. Try again later"
     },
     "markers": {
-      "camp": "Camp, night {{night}}",
       "hut": "Hut",
       "shelter": "Shelter",
       "water": "Water"

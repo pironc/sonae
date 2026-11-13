@@ -970,7 +970,6 @@
     "refreshing": "Actualisation…",
     "title": "Conditions du trek",
     "loading": "Chargement…",
-    "campNote": "Des suggestions, pas un plan : un refuge ou un abri couvert s'il y en a un près de la mi-parcours du jour, sinon le terrain le plus bas et le moins pentu autour. Vérifiez sur la carte que l'on peut vraiment y planter la tente.",
     "state": {
       "no_dates": {
         "value": "Choisir les dates",
@@ -1001,27 +1000,26 @@
     },
     "nights": {
       "title": "Nuits",
-      "low": "{{temp}} min",
       "count_one": "{{count}} nuit",
       "count_other": "{{count}} nuits",
-      "hover": "Nuit la plus froide : {{date}} à {{elevation}}\nRessenti {{feels}}",
-      "tableTitle": "Nuits au bivouac",
-      "night": "Nuit",
-      "camp": "Bivouac",
+      "hover": "Le plus froid : {{place}}, {{elevation}}\nRessenti {{feels}}",
+      "tableTitle": "Minimales nocturnes",
       "lowCol": "Min",
       "feels": "Ressenti",
       "wind": "Vent",
       "rain": "Pluie",
-      "sky": "Ciel",
       "clear": "Dégagé",
       "partly": "Partiellement nuageux",
       "overcast": "Couvert",
       "place": {
         "hut": "Refuge",
         "shelter": "Abri",
-        "terrain": "Terrain dégagé",
-        "water": "eau à proximité"
-      }
+        "high": "Point haut",
+        "low": "Point bas"
+      },
+      "placeCol": "Lieu",
+      "elevation": "Altitude",
+      "note": "Du coucher au lever du soleil, aux refuges cartographiés de l'itinéraire et à ses points haut et bas. Où que vous vous arrêtiez pour la nuit, elle se situera entre ces valeurs."
     },
     "gear": {
       "title": "Vérification du matériel",
@@ -1065,7 +1063,6 @@
       "unavailable": "Les données cartographiques ne sont pas disponibles pour le moment. Réessayez plus tard"
     },
     "markers": {
-      "camp": "Bivouac, nuit {{night}}",
       "hut": "Refuge",
       "shelter": "Abri",
       "water": "Eau"

@@ -163,22 +163,28 @@ export interface WalkingConditions {
   rain_max_pct: number;
 }
 
-/** One night at a suggested camp spot (arrival → next-morning departure). */
-export interface NightConditions {
-  date: string;
+/** Overnight conditions (sunset to sunrise) at one place on the route. */
+export interface NightPlace {
+  /** A mapped hut / roofed shelter, or the route's high / low point. */
+  kind: "hut" | "shelter" | "high" | "low";
+  name: string | null;
   lat: number;
   lon: number;
   elevation_m: number;
-  /** A mapped hut / roofed shelter, or open ground on the trail. */
-  kind: "hut" | "shelter" | "terrain";
-  name: string | null;
-  near_water: boolean;
   low_c: number;
   feels_low_c: number;
   wind_max_kmh: number;
+}
+
+/** One night of the trip at each place a hiker might sleep (highest first).
+ *  Where to stop is the hiker's call; the high and low points bracket the rest. */
+export interface NightConditions {
+  date: string;
   rain_max_pct: number;
-  /** Mean total cloud cover over the dark hours. */
+  wind_max_kmh: number;
+  /** Mean total cloud cover, sunset to sunrise. */
   cloud_pct: number;
+  places: NightPlace[];
 }
 
 export interface RouteInsights {
@@ -187,7 +193,7 @@ export interface RouteInsights {
   nights: NightConditions[];
   sunrise: string | null;
   sunset: string | null;
-  /** Camps were chosen knowing the route's huts / water. */
+  /** Night places include the route's mapped huts. */
   with_places?: boolean;
   /** When the stored forecast was taken. */
   fetched_at?: string | null;

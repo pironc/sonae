@@ -22,10 +22,10 @@ interface RangeSelection {
   endKm: number;
 }
 
-/** A place pinned on the curve (night camp, hut, water…). `km` is profile distance. */
+/** A place pinned on the curve (hut, shelter, water). `km` is profile distance. */
 export interface TerrainMarker {
   km: number;
-  kind: "camp" | "hut" | "shelter" | "water";
+  kind: "hut" | "shelter" | "water";
   label: string;
 }
 
@@ -100,7 +100,9 @@ function niceElevationAxis(minElev: number, maxElev: number): {
   ticks: number[];
 } {
   const span = Math.max(maxElev - minElev, 40);
-  const rough = span / 3;
+  // ~4-5 intervals: the curve fills the plot instead of floating over empty
+  // space down to 0 m.
+  const rough = span / 4.5;
   const pow = Math.pow(10, Math.floor(Math.log10(Math.max(rough, 1))));
   const n = rough / pow;
   const nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
@@ -176,7 +178,7 @@ export default function TerrainProfile({
 }: {
   profile: ElevationSample[];
   unit: DistanceUnit;
-  /** Places pinned on the curve (route page: camps, huts, water). */
+  /** Places pinned on the curve (route page: huts, water). */
   markers?: TerrainMarker[];
   /** Show high point / low point / steepest grade beside the legend. */
   summary?: boolean;
@@ -273,8 +275,8 @@ export default function TerrainProfile({
     }
 
     return {
-      minElev,
-      maxElev,
+      minElev: Math.min(minElev, ...profile.map((p) => p.elevation_m)),
+      maxElev: Math.max(maxElev, ...profile.map((p) => p.elevation_m)),
       gradeWindowKm,
       steepest,
       viewW,
@@ -293,7 +295,7 @@ export default function TerrainProfile({
       innerW,
       innerH,
     };
-  }, [shown, size]);
+  }, [shown, profile, size]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -587,7 +589,7 @@ export default function TerrainProfile({
                   className={`terrain-marker is-${marker.kind}`}
                   style={{
                     left: layout.xAt(km),
-                    // Keep the pin head inside the plot when the camp is near the top.
+                    // Keep the pin head inside the plot when the place is near the top.
                     top: Math.max(28, layout.yAt(sampleAtDistance(shown, km).elevation_m)),
                   }}
                   title={marker.label}

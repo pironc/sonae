@@ -34,7 +34,27 @@ _ROOFED_SHELTER_TYPES = {"basic_hut", "lean_to", "weather_shelter"}
 
 
 def _roofed(kind: str, tags: dict) -> bool:
-    return kind == "hut" or (kind == "shelter" and tags.get("shelter_type") in _ROOFED_SHELTER_TYPES)
+    if kind == "hut":
+        return True
+    return kind == "shelter" and tags.get("shelter_type") in _ROOFED_SHELTER_TYPES
+
+
+# OSM often maps one hut twice (a node and its building outline).
+_SAME_PLACE_KM = 0.1
+
+
+def _dedupe(pois: list[RoutePoi]) -> list[RoutePoi]:
+    """Drop huts / shelters within 100 m of one already kept; named ones win."""
+    kept: list[RoutePoi] = []
+    for poi in sorted(pois, key=lambda p: p.name is None):  # stable: named first
+        if poi.kind != "water" and any(
+            other.kind != "water"
+            and haversine_km((poi.lat, poi.lon), (other.lat, other.lon)) < _SAME_PLACE_KM
+            for other in kept
+        ):
+            continue
+        kept.append(poi)
+    return sorted(kept, key=lambda p: p.off_route_m)
 
 
 async def find_route_pois(
@@ -90,6 +110,7 @@ async def find_route_pois(
             )
         )
     pois.sort(key=lambda poi: poi.off_route_m)
+    pois = _dedupe(pois)
     _cache_set(("route_pois", cache_key), pois)
     return pois
 
@@ -100,6 +121,13 @@ def _self_check() -> None:
     assert _kind({"amenity": "shelter", "shelter_type": "public_transport"}) is None
     assert _kind({"natural": "spring"}) == "water"
     assert _kind({"amenity": "parking"}) is None
+    hut = RoutePoi(kind="hut", name="Refuge", lat=42.0, lon=2.0, off_route_m=40)
+    twin = hut.model_copy(
+        update={"kind": "shelter", "name": None, "lat": 42.0002, "off_route_m": 20}
+    )
+    far = twin.model_copy(update={"lat": 42.01})
+    tap = twin.model_copy(update={"kind": "water"})
+    assert _dedupe([twin, hut, far, tap]) == [far, tap, hut]
     assert _roofed("hut", {}) and _roofed("shelter", {"shelter_type": "basic_hut"})
     assert not _roofed("shelter", {}) and not _roofed("shelter", {"shelter_type": "rock_shelter"})
 

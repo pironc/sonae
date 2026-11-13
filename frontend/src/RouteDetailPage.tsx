@@ -33,6 +33,8 @@ import {
 import MapLoadCover from "./MapLoadCover";
 
 const ROUTE_LINE_COLOR = "#2563eb";
+const PLACES_SOURCE_ID = "sonae-route-places";
+const PLACES_LAYER = "sonae-route-places-layer";
 
 type LoadState =
   | { status: "idle" }
@@ -100,32 +102,24 @@ export default function RouteDetailPage() {
     hash != null,
   );
   const conditions = useRouteConditions(detail);
-  // Night camps, huts and water pinned on the elevation graph. Places are
-  // located on the full path, then scaled to the (downsampled) profile's km.
+  // Huts (roofed) and water near the line, pinned on the elevation graph and
+  // marked on the map: where to stop is the hiker's call.
+  const places = useMemo(
+    () => (conditions.pois?.pois ?? []).filter((poi) => poi.roofed || poi.kind === "water"),
+    [conditions.pois],
+  );
+  // Located on the full path, then scaled to the (resampled) profile's km.
   const terrainMarkers = useMemo<TerrainMarker[]>(() => {
     if (!detail || detail.path.length < 2 || detail.elevation_profile.length < 2) return [];
     const pathKm = pathDistanceKm(detail.path);
     const profileKm = detail.elevation_profile[detail.elevation_profile.length - 1].distance_km;
     const scale = pathKm > 0 ? profileKm / pathKm : 1;
-    const at = (lat: number, lon: number) => nearestPathKm(detail.path, [lat, lon]) * scale;
-    const nights = conditions.insights?.nights ?? [];
-    return [
-      ...(conditions.pois?.pois ?? [])
-        .filter((poi) => poi.roofed || poi.kind === "water")
-        .map((poi) => ({
-          km: at(poi.lat, poi.lon),
-          kind: poi.kind,
-          label: poi.name ?? t(`insights.markers.${poi.kind}`),
-        })),
-      ...nights.map((night, index) => ({
-        km: at(night.lat, night.lon),
-        kind: "camp" as const,
-        label: [t("insights.markers.camp", { night: index + 1 }), night.name]
-          .filter(Boolean)
-          .join(" · "),
-      })),
-    ];
-  }, [detail, conditions.insights, conditions.pois, t]);
+    return places.map((poi) => ({
+      km: nearestPathKm(detail.path, [poi.lat, poi.lon]) * scale,
+      kind: poi.kind,
+      label: poi.name ?? t(`insights.markers.${poi.kind}`),
+    }));
+  }, [detail, places, t]);
   const detailRef = useRef(detail);
   detailRef.current = detail;
   /** Rebuild the map only when the route identity changes — not on metadata
@@ -169,6 +163,43 @@ export default function RouteDetailPage() {
         });
       }
       addTerrainOverlayLayers(map);
+      // Huts / shelters and water near the line (filled in when the lookup lands).
+      const token = (name: string) =>
+        getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      map.addSource(PLACES_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: PLACES_LAYER,
+        type: "circle",
+        source: PLACES_SOURCE_ID,
+        paint: {
+          "circle-radius": ["case", ["==", ["get", "kind"], "water"], 4, 6],
+          "circle-color": [
+            "case",
+            ["==", ["get", "kind"], "water"],
+            token("--widget-water"),
+            token("--widget-refuge"),
+          ],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": token("--canvas"),
+        },
+      });
+      const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+      map.on("mouseenter", PLACES_LAYER, (event) => {
+        const feature = event.features?.[0];
+        if (!feature || feature.geometry.type !== "Point") return;
+        map.getCanvas().style.cursor = "pointer";
+        popup
+          .setLngLat(feature.geometry.coordinates as [number, number])
+          .setText(String(feature.properties?.label ?? ""))
+          .addTo(map);
+      });
+      map.on("mouseleave", PLACES_LAYER, () => {
+        map.getCanvas().style.cursor = "";
+        popup.remove();
+      });
       if (route.waypoints.length > 0) {
         map.addSource(WAYPOINTS_SOURCE_ID, {
           type: "geojson",
@@ -205,6 +236,22 @@ export default function RouteDetailPage() {
       map.remove();
     };
   }, [mapRouteKey]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    const source = mapRef.current?.getSource(PLACES_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    source?.setData({
+      type: "FeatureCollection",
+      features: places.map((poi) => ({
+        type: "Feature",
+        properties: { kind: poi.kind, label: poi.name ?? t(`insights.markers.${poi.kind}`) },
+        // MapLibre is [lng, lat]; the API is [lat, lon].
+        geometry: { type: "Point", coordinates: [poi.lon, poi.lat] },
+      })),
+    });
+  }, [mapReady, places, t]);
 
   useEffect(() => {
     if (!detail || !mapReady) return;

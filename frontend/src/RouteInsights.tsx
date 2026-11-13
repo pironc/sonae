@@ -10,6 +10,7 @@ import type {
   DistanceUnit,
   GearCheck,
   NightConditions,
+  NightPlace,
   RouteInsights as Insights,
   RoutePois,
   SavedRouteDetail,
@@ -132,7 +133,7 @@ export function useRouteConditions(detail: SavedRouteDetail | null): RouteCondit
   }, [hash]);
 
   // The first forecast doesn't wait for the (slow) huts / water lookup, so its
-  // camps were picked without them: once places are in, ask again — once.
+  // nights have no hut rows: once places are in, ask again — once.
   const repickedFor = useRef<string | null>(null);
   useEffect(() => {
     if (!hash || repickedFor.current === hash) return;
@@ -254,10 +255,18 @@ export default function RouteInsights({
   const ok = insights?.status === "ok" ? insights : null;
   const walking = ok?.walking ?? null;
   const nights: NightConditions[] = ok?.nights ?? [];
-  const coldest = nights.reduce<NightConditions | null>(
-    (min, n) => (min === null || n.feels_low_c < min.feels_low_c ? n : min),
+  // Coldest and mildest place over all nights: whatever the hiker's pace or
+  // stopping point, the night falls between the two.
+  const nightPlaces = nights.flatMap((night) => night.places);
+  const coldest = nightPlaces.reduce<NightPlace | null>(
+    (min, place) => (min === null || place.low_c < min.low_c ? place : min),
     null,
   );
+  const mildest = nightPlaces.reduce<NightPlace | null>(
+    (max, place) => (max === null || place.low_c > max.low_c ? place : max),
+    null,
+  );
+  const placeName = (place: NightPlace) => place.name ?? t(`insights.nights.place.${place.kind}`);
 
   // Shared "no forecast" presentation for the weather card.
   const stateKey = insights && !ok ? insights.status : null;
@@ -433,14 +442,14 @@ export default function RouteInsights({
           />
         ) : null}
 
-        {coldest ? (
+        {coldest && mildest ? (
           <InfoWidget
             fluid
             badge={<TentIcon />}
             title={t("insights.nights.title")}
             value={
               <span className="iw-weather-value">
-                {t("insights.nights.low", { temp: formatTemp(coldest.low_c, unit, true) })}{" "}
+                {formatTemp(coldest.low_c, unit)} – {formatTemp(mildest.low_c, unit, true)}{" "}
                 <span>{t("insights.nights.count", { count: nights.length })}</span>
               </span>
             }
@@ -449,7 +458,7 @@ export default function RouteInsights({
               nightsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
             }
             hoverText={t("insights.nights.hover", {
-              date: day(coldest.date),
+              place: placeName(coldest),
               elevation: formatElevation(coldest.elevation_m, unit),
               feels: formatTemp(coldest.feels_low_c, unit, true),
             })}
@@ -546,44 +555,46 @@ export default function RouteInsights({
         />
       </div>
 
-      {nights.length > 0 ? (
+      {nightPlaces.length > 0 ? (
         <div className="route-insights-card" ref={nightsRef}>
           <h3 className="route-insights-card-title">{t("insights.nights.tableTitle")}</h3>
           <div className="route-insights-table-wrap">
             <table className="route-insights-table">
               <thead>
                 <tr>
-                  <th>{t("insights.nights.night")}</th>
-                  <th>{t("insights.nights.camp")}</th>
+                  <th>{t("insights.nights.placeCol")}</th>
+                  <th>{t("insights.nights.elevation")}</th>
                   <th>{t("insights.nights.lowCol")}</th>
                   <th>{t("insights.nights.feels")}</th>
                   <th>{t("insights.nights.wind")}</th>
-                  <th>{t("insights.nights.rain")}</th>
-                  <th>{t("insights.nights.sky")}</th>
                 </tr>
               </thead>
-              <tbody>
-                {nights.map((n) => (
-                  <tr key={n.date}>
-                    <td>{day(n.date)}</td>
-                    <td>
-                      {n.name ?? t(`insights.nights.place.${n.kind}`)}
-                      <span className="route-insights-sub">
-                        {formatElevation(n.elevation_m, unit)}
-                        {n.near_water ? ` · ${t("insights.nights.place.water")}` : ""}
+              {nights.map((night) => (
+                <tbody key={night.date}>
+                  <tr className="route-insights-night">
+                    <th colSpan={5} scope="rowgroup">
+                      {day(night.date)}
+                      <span>
+                        {t("insights.nights.rain")} {Math.round(night.rain_max_pct)}%
+                        {" · "}
+                        {t(`insights.nights.${skyKey(night.cloud_pct)}`)}
                       </span>
-                    </td>
-                    <td>{formatTemp(n.low_c, unit, true)}</td>
-                    <td>{formatTemp(n.feels_low_c, unit, true)}</td>
-                    <td>{formatWind(n.wind_max_kmh, unit)}</td>
-                    <td>{Math.round(n.rain_max_pct)}%</td>
-                    <td>{t(`insights.nights.${skyKey(n.cloud_pct)}`)}</td>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
+                  {night.places.map((place) => (
+                    <tr key={`${place.kind}-${place.lat}-${place.lon}`}>
+                      <td>{placeName(place)}</td>
+                      <td>{formatElevation(place.elevation_m, unit)}</td>
+                      <td>{formatTemp(place.low_c, unit, true)}</td>
+                      <td>{formatTemp(place.feels_low_c, unit, true)}</td>
+                      <td>{formatWind(place.wind_max_kmh, unit)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
           </div>
-          <p className="route-insights-note">{t("insights.campNote")}</p>
+          <p className="route-insights-note">{t("insights.nights.note")}</p>
         </div>
       ) : null}
 
