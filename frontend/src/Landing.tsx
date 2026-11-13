@@ -87,7 +87,12 @@ function FitPane({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const pane = ref.current?.parentElement;
     if (!pane) return;
-    const fit = () => setK(pane.clientWidth >= 480 ? Math.min(1, pane.clientWidth / FIT_DESIGN_W) : 1);
+    const fit = () => {
+      const next = pane.clientWidth >= 480 ? Math.min(1, pane.clientWidth / FIT_DESIGN_W) : 1;
+      setK(next);
+      // Window chrome (title bar) scales with the UI it frames.
+      pane.parentElement?.style.setProperty("--fit", String(next));
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(pane);

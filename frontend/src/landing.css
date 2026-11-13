@@ -1759,7 +1759,7 @@ html.lp-restoring .lp-reveal {
     white-space: nowrap;
   }
 }
-/* macOS-style window: a 28px title bar with the traffic lights, no side or
+/* macOS-style window: a title bar (28px at full scale) with the traffic lights, no side or
    bottom frame; the content runs edge to edge under the bar. */
 .lp-feature-row.plan-bigger .lp-media {
   aspect-ratio: 16 / 11.5;
@@ -1769,17 +1769,18 @@ html.lp-restoring .lp-reveal {
   background: #ffffff;
   box-shadow: 0 24px 56px -28px rgba(16, 19, 26, 0.3);
 }
+/* Sizes × --fit (set by FitPane) so the bar matches the scaled UI below it. */
 .lp-feature-row .lp-media-chrome {
-  gap: 8px;
-  height: 28px;
-  padding: 0 12px;
+  gap: calc(8px * var(--fit, 1));
+  height: calc(28px * var(--fit, 1));
+  padding: 0 calc(12px * var(--fit, 1));
   box-sizing: border-box;
   background: #ececec;
   border-bottom: 1px solid rgba(16, 19, 26, 0.08);
 }
 .lp-feature-row .lp-media-chrome i {
-  width: 12px;
-  height: 12px;
+  width: calc(12px * var(--fit, 1));
+  height: calc(12px * var(--fit, 1));
 }
 .lp-feature-row .lp-media-pane {
   margin: 0;
