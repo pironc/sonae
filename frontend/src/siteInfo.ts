@@ -9,5 +9,5 @@ export const SITE_INFO = {
 } as const;
 
 /** Landing-host pages linked from the footer (same SPA, landing router). */
-export const SITE_PAGES = ["about", "contact", "privacy", "terms", "cookies"] as const;
+export const SITE_PAGES = ["about", "contact", "faq", "privacy", "terms", "cookies"] as const;
 export type SitePageKey = (typeof SITE_PAGES)[number];

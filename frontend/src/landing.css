@@ -10,26 +10,44 @@
    Namespaced `lp-` (landing page) so it never collides with app classes.
    ========================================================================== */
 
-.lp {
+/* Page palette. Re-applied on the chat window so it keeps the neutral greys
+   inside the coloured band (the band overrides these for its own copy). */
+.lp,
+.lp-chat-shell {
   --lp-bg: #ffffff;
   --lp-bg-soft: #f6f7f9;
   --lp-ink: #10131a;
   --lp-body: #3d434e;
   --lp-muted: #6b7280;
   --lp-hairline: #e6e8ec;
-  --lp-accent: #2f6d4f; /* alpine green — placeholder, swap freely */
-  /* Dark footer (ReadyLaunch-style block) */
-  --lp-footer-bg: var(--lp-ink);
-  --lp-footer-ink: #ffffff;
-  --lp-footer-body: #b4bac4;
-  --lp-footer-muted: #8a919c;
-  --lp-footer-hairline: #2a2f38;
+}
+
+.lp {
+  /* Theme (glacier, from :root --theme in styles.css) drives the navbar logo,
+     primary buttons, contour lines, the user's chat bubble and the footer.
+     The "Chat with a mountain guide" band is a deep night navy on purpose. */
+  --lp-theme: var(--theme);
+  --lp-band-bg: #16212f;
+  /* Copy inside the band: light-on-dark. */
+  /* Light-on-dark text is off-white, not #fff: pure white on near-black
+     "bleeds" (halation), most visibly on big, heavy type. */
+  --lp-on-dark: #e6eaef;
+  --lp-band-ink: var(--lp-on-dark);
+  --lp-band-body: color-mix(in srgb, var(--lp-on-dark) 86%, var(--lp-band-bg));
+  --lp-band-muted: color-mix(in srgb, var(--lp-on-dark) 70%, var(--lp-band-bg));
+  --lp-band-hairline: color-mix(in srgb, #ffffff 24%, var(--lp-band-bg));
+  --lp-band-check: var(--lp-band-bg);
+  --lp-accent: var(--lp-theme);
+  --lp-primary: var(--lp-theme);
+  /* Dark footer, a shade deeper than the theme */
+  --lp-footer-bg: color-mix(in srgb, var(--lp-theme) 78%, #05070a);
+  --lp-footer-ink: var(--lp-on-dark);
+  --lp-footer-body: color-mix(in srgb, var(--lp-on-dark) 76%, var(--lp-footer-bg));
+  --lp-footer-muted: color-mix(in srgb, var(--lp-on-dark) 58%, var(--lp-footer-bg));
+  --lp-footer-hairline: color-mix(in srgb, #ffffff 14%, var(--lp-footer-bg));
   --lp-radius: 14px;
   --lp-ease: cubic-bezier(0.22, 0.61, 0.36, 1); /* soft "settle" easing */
   --lp-shell: min(1120px, 100% - 40px);
-  /* Hero stage: main window is a fixed share of the stage width. */
-  --lp-stage-w: min(1320px, 100% - 16px);
-  --lp-main-w: 78%;
 
   color: var(--lp-body);
   background: var(--lp-bg);
@@ -56,9 +74,17 @@
   transition-delay: calc(var(--lp-i, 0) * 90ms);
   will-change: opacity, transform;
 }
+/* After a reload restores the scroll position, on-screen sections appear in
+   place instead of replaying their reveal (SiteScrollManager). */
+html.lp-restoring .lp-reveal {
+  transition: none;
+}
 .lp-reveal.is-in {
   opacity: 1;
   transform: none;
+  /* Drop the layer hint once revealed: text left on a promoted GPU layer is
+     rasterised without normal antialiasing and looks soft/haloed. */
+  will-change: auto;
 }
 
 /* Hero cascade: parent `.lp-hero.is-in` fires one clock. Each step uses
@@ -74,15 +100,12 @@
   /* `both` = hold "from" during delay, then hold "to" after end. */
   animation:
     lp-hero-fade-opacity 1045ms linear both,
-    lp-hero-fade-blur 522ms linear both;
+    lp-hero-fade-blur 522ms linear backwards;
   animation-delay: var(--lp-hero-delay, 0ms);
-}
-/* Product window: same curve, slower + its own delay (set in Landing). */
-.lp-stage.is-in .lp-hero-reveal {
-  animation:
-    lp-hero-fade-opacity 1650ms linear both,
-    lp-hero-fade-blur 825ms linear both;
-  animation-delay: var(--lp-hero-delay, 0ms);
+  /* Blur only holds its start frame (backwards), then lets go: a held
+     blur(0) still keeps the text on its own layer. */
+  filter: none;
+  will-change: auto;
 }
 /* Opacity only — first 40% at 1×, then ~2.5× slower for the rest. */
 @keyframes lp-hero-fade-opacity {
@@ -102,7 +125,7 @@
     filter: blur(2.5px);
   }
   100% {
-    filter: blur(0);
+    filter: none;
   }
 }
 
@@ -111,8 +134,6 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  /* Equal side tracks keep the section links centred on the page, whatever
-     the widths of the brand and the right-hand controls. */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -153,26 +174,6 @@
   gap: 10px;
 }
 
-.lp-nav-links {
-  grid-column: 2;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-}
-.lp-nav-links a {
-  color: var(--lp-body);
-  text-decoration: none;
-  font-size: 14px;
-  transition: color 0.15s ease;
-}
-.lp-nav-links a:hover {
-  color: var(--lp-ink);
-}
-@media (max-width: 720px) {
-  .lp-nav-links {
-    display: none;
-  }
-}
 
 /* ============================ Buttons =====================================
    Sized to match attio.com: h-9 / px-3 / rounded-[10px] / text-sm. */
@@ -199,13 +200,13 @@
     box-shadow 0.2s ease;
 }
 .lp-btn.primary {
-  background: var(--lp-ink);
+  background: var(--lp-primary);
   color: #fff;
   box-shadow: none;
 }
 .lp-btn.primary:hover {
   transform: none;
-  background: color-mix(in srgb, var(--lp-ink) 88%, #fff);
+  background: color-mix(in srgb, var(--lp-primary) 86%, #fff);
 }
 /* Hero CTAs use the same compact Attio size — no inflated "lg". */
 .lp-btn.lg {
@@ -217,146 +218,50 @@
 /* ============================== Hero ====================================== */
 .lp-hero {
   position: relative;
-  z-index: 2; /* keep CTAs / titles above the stage stripe field */
   width: 100%;
+  /* Fill the window under the sticky nav (65px), so the marquee only shows
+     after a scroll. Content is centred vertically. */
+  min-height: calc(100vh - 65px);
+  min-height: calc(100svh - 65px);
   margin: 0 auto;
-  /* Attio-like airy top — generous gap under the nav before the title. */
-  padding: clamp(72px, 12vh, 128px) max(20px, (100% - 1120px) / 2) clamp(28px, 4vh, 48px);
+  padding: clamp(40px, 8vh, 96px) max(20px, (100% - 1120px) / 2);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   text-align: center;
-  /* Soft exit so the raised stripe field can show under the CTAs. */
-  background: linear-gradient(
-    180deg,
-    var(--lp-bg) 0%,
-    var(--lp-bg) 65%,
-    transparent 100%
-  );
+  background: var(--lp-bg);
 }
+/* Hero type (iter0-sized): a big title on up to two balanced lines, a large
+   two-line description, equal generous gaps; the prompt grows less. */
 .lp-hero h1 {
-  margin: 0 auto 18px;
-  max-width: none;
-  font-size: clamp(28px, 4.6vw, 52px);
-  line-height: 1.1;
+  /* Same gap above the description as below it (see .lp-hero-visual). */
+  margin: 0 auto clamp(36px, 5.5vh, 52px);
+  max-width: 1000px;
+  font-size: clamp(40px, 5.6vw, 68px);
+  line-height: 1.04;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   color: var(--lp-ink);
-  white-space: nowrap;
+  text-wrap: balance;
 }
 .lp-lede {
-  margin: 0 auto 28px;
-  max-width: 72ch;
-  font-size: clamp(15px, 1.7vw, 18px);
-  line-height: 1.45;
+  margin: 0 auto;
+  /* Narrow enough that the description always takes two lines, balanced. */
+  max-width: 640px;
+  font-size: clamp(19px, 1.9vw, 22px);
+  line-height: 1.55;
   color: var(--lp-muted);
   text-wrap: balance;
 }
 @media (max-width: 720px) {
+  /* Phones: a touch smaller, narrower measure. */
   .lp-hero h1 {
-    white-space: normal;
-    max-width: 16ch;
-    font-size: clamp(28px, 8vw, 40px);
+    max-width: 14ch;
+    font-size: clamp(34px, 9vw, 44px);
   }
   .lp-lede {
-    max-width: 36ch;
+    max-width: 34ch;
   }
-}
-
-/* ===================== Hero stage (draggable video cards) =================
-   One main card over an Attio-style depth field: bottom color wash, fine
-   pinstripes, then a large white radial from the top that cuts a deep crater. */
-.lp-stage {
-  position: relative;
-  width: var(--lp-stage-w);
-  margin: clamp(36px, 5vh, 64px) auto 0;
-  /* Slightly taller than 16/10 so the bigger main window + satellites fit. */
-  aspect-ratio: 16 / 11;
-  z-index: 0; /* below .lp-hero — stripe must never paint over CTAs */
-}
-.lp-stage-bg {
-  position: absolute;
-  left: 50%;
-  /* Pull the field up behind the hero / CTAs. */
-  top: -48%;
-  bottom: 0;
-  transform: translateX(-50%);
-  width: 100vw;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  /* Page white — Attio’s field is mostly empty white, not a full color wash. */
-  background: var(--lp-bg);
-}
-/* Layer 1 — soft alpine glow only near the floor (keeps the upper half airy). */
-.lp-stage-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    95% 70% at 50% 100%,
-    #d7ebe0 0%,
-    #c5ddcf 40%,
-    color-mix(in srgb, #a8c9b6 55%, transparent) 70%,
-    transparent 100%
-  );
-}
-/* Layer 2 — thin COLORED bars on transparent gaps (Attio: pigment lines, not
-   white scratches on a solid field). 1px every 8px. */
-.lp-stage-stripes {
-  position: absolute;
-  inset: 0;
-  opacity: 0.385; /* was 0.55; 30% more transparent */
-  /* Thin in-between lines at 50% green; wider bands keep the field tint. */
-  background-image: repeating-linear-gradient(
-    90deg,
-    color-mix(in srgb, #6f9a82 50%, #ffffff) 0 1px,
-    color-mix(in srgb, #6f9a82 50%, transparent) 1px 8px
-  );
-}
-/* Layer 3 — deep white crater from the top. Attio uses ~70% × 107% at 50% 0%
-   with solid white through ~32% then soft to transparent — that deep U is the
-   whole look. Ours was too small/weak, so green filled the frame. */
-.lp-stage-crater {
-  position: absolute;
-  top: 0;
-  left: -150%;
-  width: 400%;
-  height: 150%;
-  background: radial-gradient(
-    70% 78% at 50% 0%,
-    var(--lp-bg) 28%,
-    color-mix(in srgb, var(--lp-bg) 70%, transparent) 46%,
-    transparent 62%
-  );
-}
-.lp-cards {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.lp-card {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  /* JS writes: translate(calc(-50% + Xpx), calc(-50% + Ypx)) — no rotation */
-  transform: translate(-50%, -50%);
-  cursor: default;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-user-drag: none; /* block native element drag */
-  will-change: transform;
-}
-/* Hit-testing stays on the card itself; children must not start a native drag. */
-.lp-card > * {
-  pointer-events: none;
-}
-.lp-card * {
-  -webkit-user-drag: none;
-  user-select: none;
-}
-.lp-card.main {
-  width: var(--lp-main-w);
-  max-width: 100%;
-}
-.lp-card .lp-media {
-  width: 100%;
 }
 
 /* ========================= Media / window chrome ==========================
@@ -429,22 +334,6 @@
   background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.92));
 }
 
-/* Feature-row maps: full-bleed basemap, no elevation footer / terrain. */
-.lp-map.is-feature {
-  --lp-map-footer-h: 0px;
-  --lp-map-terrain-h: 0px;
-  --lp-map-panel-w: min(168px, 36%);
-}
-.lp-map.is-feature .lp-map-panel-scroll {
-  padding-bottom: 10px;
-}
-
-/* Routing feature demo: no compose panel — edit chrome stays map-left. */
-.lp-map.is-feature.is-routing.is-composing .lp-map-edit,
-.lp-map.is-feature.is-routing.is-composing .lp-map-controls {
-  left: 8px;
-}
-
 /* --- Live mini map editor (inert timeline demo of `/`) -------------------- */
 .lp-map {
   --lp-map-ink: #181d26;
@@ -454,7 +343,7 @@
   --lp-map-hairline: #dddddd;
   --lp-map-canvas: #ffffff;
   --lp-map-soft: #f8fafc;
-  --lp-map-primary: #181d26;
+  --lp-map-primary: var(--theme);
   --lp-map-on-primary: #ffffff;
   --lp-map-panel-w: min(200px, 34%);
   --lp-map-footer-h: 44px;
@@ -939,7 +828,7 @@
 }
 .lp-map-create.is-pressed {
   transform: scale(0.94);
-  background: #0d1218;
+  background: color-mix(in srgb, var(--theme) 82%, #000000);
 }
 .lp-map-edit {
   position: absolute;
@@ -988,7 +877,7 @@
 }
 .lp-map-save.is-pressed {
   transform: scale(0.94);
-  background: #0d1218;
+  background: color-mix(in srgb, var(--theme) 82%, #000000);
 }
 .lp-map-float-right {
   position: absolute;
@@ -1254,10 +1143,11 @@
 /* ============================ Logo marquee ================================ */
 .lp-marquee {
   position: relative;
-  z-index: 2; /* above drifting cards */
+  z-index: 2;
   width: 100%;
-  /* Flush to the stage stripe field — no gap under the green bars. */
-  margin: 0 0 clamp(40px, 8vh, 88px);
+  /* No margin: the next section's own padding sets the gap, like everywhere
+     else, so space above and below each block is even. */
+  margin: 0;
   padding: 20px 0;
   border-top: 1px solid var(--lp-hairline);
   border-bottom: 1px solid var(--lp-hairline);
@@ -1294,6 +1184,29 @@
   margin: 0 auto;
   padding: clamp(64px, 12vh, 140px) 0;
 }
+/* Inset colour block behind a centred section (iter0-style): the shadow paints
+   the colour outwards, clip-path trims it to 16px from the window edges with
+   large rounded corners (.lp clips the horizontal overflow). */
+.lp-band {
+  --lp-band-inset: 16px;
+  --lp-band-radius: clamp(24px, 3vw, 40px);
+  background: var(--lp-band-bg);
+  box-shadow: 0 0 0 100vmax var(--lp-band-bg);
+  clip-path: inset(0 calc((100% - 100vw) / 2 + var(--lp-band-inset)) round var(--lp-band-radius));
+  --lp-ink: var(--lp-band-ink);
+  --lp-body: var(--lp-band-body);
+  --lp-muted: var(--lp-band-muted);
+  --lp-hairline: var(--lp-band-hairline);
+  --lp-check-ink: var(--lp-band-check);
+}
+
+@media (max-width: 720px) {
+  .lp-section.lp-band {
+    --lp-band-inset: 10px;
+    width: calc(100% - 64px);
+  }
+}
+
 .lp-section-head {
   max-width: none;
   margin: 0 auto clamp(32px, 6vh, 64px);
@@ -1527,7 +1440,7 @@
 }
 
 /* ============================ Footer pages ================================
-   Pricing / FAQ / About / Contact / Privacy / Terms / Cookies. */
+   FAQ / About / Contact / Privacy / Terms / Cookies. */
 .lp-page {
   width: var(--lp-shell);
   margin: 0 auto;
@@ -1699,77 +1612,6 @@
   }
 }
 
-/* Pricing (landing section) — one plan while in beta */
-.lp-pricing {
-  max-width: 460px;
-  margin: 0 auto;
-}
-.lp-plan {
-  padding: 28px;
-  border: 1px solid var(--lp-hairline);
-  border-radius: var(--lp-radius);
-  background: var(--lp-bg);
-  box-shadow: 0 24px 48px -36px rgba(16, 19, 26, 0.35);
-}
-.lp-plan-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.lp-plan-head h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--lp-ink);
-}
-.lp-plan-badge {
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--lp-bg-soft);
-  border: 1px solid var(--lp-hairline);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--lp-body);
-}
-.lp-plan-price {
-  margin: 18px 0 6px;
-  color: var(--lp-muted);
-}
-.lp-plan-price span {
-  font-size: 44px;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-  color: var(--lp-ink);
-}
-.lp-plan-blurb {
-  margin: 0 0 20px;
-  line-height: 1.55;
-}
-.lp-btn.lp-plan-cta {
-  width: 100%;
-}
-.lp-plan-features {
-  margin: 24px 0 0;
-  padding: 20px 0 0;
-  border-top: 1px solid var(--lp-hairline);
-  list-style: none;
-  display: grid;
-  gap: 12px;
-  font-size: 14.5px;
-}
-.lp-plan-features li {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  line-height: 1.45;
-}
-.lp-plan-features svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  color: var(--lp-accent);
-}
 .lp-pricing-note {
   margin: 24px 0 0;
   font-size: 14px;
@@ -1780,7 +1622,7 @@
 /* FAQ (landing section) — rows morph open (grid rows 0fr → 1fr), no pop */
 .lp-faq {
   max-width: 760px;
-  margin: 0 auto;
+  margin: 0;
   border-top: 1px solid var(--lp-hairline);
 }
 .lp-faq-item {
@@ -1901,30 +1743,345 @@
 
 /* Feature row "plan-bigger" — 30% larger demo. */
 .lp-feature-row.plan-bigger {
-  gap: clamp(40px, 8vw, 96px);
-  grid-template-columns: 1.15fr 0.85fr;
+  /* Window on the left edge of the page shell, copy flush to the right edge,
+     so the margins match; the copy column is wide enough for a one-line title.
+     The map UI inside scales to the window (FitPane). */
+  gap: clamp(32px, 5vw, 64px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(320px, 34vw, 440px));
   align-items: center;
 }
 .lp-feature-row.plan-bigger .lp-feature-copy {
   padding-top: 0;
 }
+/* One-line title once the copy column is at its full 440px. */
+@media (min-width: 1200px) {
+  .lp-feature-row.plan-bigger .lp-feature-copy h3 {
+    white-space: nowrap;
+  }
+}
+/* Even 14px frame on all four sides: the three dots live inside the 14px top
+   bar instead of making the top thicker than the rest. */
 .lp-feature-row.plan-bigger .lp-media {
   aspect-ratio: 16 / 11.5;
+  padding-bottom: 14px;
+  border-radius: 22px;
 }
-
-/* ---- Centered chat wrapper (below section head) ---- */
-
-.lp-chat-centered {
-  display: flex;
-  justify-content: center;
-  max-width: 466px;
-  margin: 0 auto;
+.lp-feature-row .lp-media-chrome {
+  gap: 5px;
+  height: 14px;
+  padding: 0 14px;
+  box-sizing: content-box;
 }
-
-.lp-chat-centered .lp-chat-shell {
+.lp-feature-row .lp-media-chrome i {
+  width: 6px;
+  height: 6px;
+}
+.lp-feature-row .lp-media-pane {
+  margin: 0 14px;
+  border-radius: 9px;
+}
+/* The scaled canvas (FitPane): fills the pane at 100% when not scaled. */
+.lp-fit {
+  position: absolute;
+  inset: 0 auto auto 0;
   width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+}
+
+@media (max-width: 860px) {
+  /* Stack (after the generic feature-row + frame rules, so these win). */
+  .lp-feature-row.plan-bigger {
+    grid-template-columns: 1fr;
+  }
+  /* Taller window on phones so the map UI has room to breathe. */
+  .lp-feature-row.plan-bigger .lp-media {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+/* ---- Ask section: copy left, scripted chat right ---- */
+.lp-ask {
+  --lp-out: cubic-bezier(0.23, 1, 0.32, 1); /* strong ease-out */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  align-items: center;
+  gap: clamp(28px, 6vw, 72px);
+}
+.lp-ask-copy h2 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 4.5vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.lp-ask-copy > p {
+  margin: 0;
+  font-size: clamp(16px, 2.2vw, 18px);
+  line-height: 1.55;
+  color: var(--lp-muted);
+}
+/* Revolut-style geometry: soft 24px card corners, rounder bubbles and input,
+   one 24px inset all round. */
+.lp-ask .lp-chat-shell {
+  width: 100%;
+  max-width: none;
+  height: 540px;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: none;
+}
+/* Header height comes from the logo, not the title's line box, so the
+   24px above and below is measured from the mark itself. */
+.lp-ask .chat-panel-header {
+  gap: 10px;
+  padding: 24px 24px 20px;
+  border-bottom: 0;
+  background: transparent;
+  line-height: 1;
+}
+.lp-ask .chat-panel-header .logo-dot {
+  width: 32px;
+  height: 24px;
+}
+.lp-ask .chat-panel-title {
+  font-size: 18px;
+}
+.lp-ask .chat-panel-body {
+  padding: 4px 24px;
+}
+.lp-ask .chat-panel-composer {
+  padding: 16px 24px 24px;
+  border-top: 0;
+  background: transparent;
+}
+.lp-ask .lp-chat-bubble.user {
+  padding: 10px 16px;
+  border-radius: 20px 20px 6px 20px;
+}
+
+/* Scripted conversation motion: lines rise in from their own corner, words
+   unblur as they stream, the thread blurs away between questions. */
+.lp-chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition:
+    opacity 0.42s ease,
+    filter 0.42s ease,
+    transform 0.42s var(--lp-out);
+}
+.lp-chat-thread.is-fading {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(-6px);
+}
+.lp-chat-thread > * {
+  transform-origin: bottom left;
+  animation: lp-chat-line-in 0.4s var(--lp-out) both;
+}
+.lp-chat-thread > .lp-chat-turn-user {
+  transform-origin: bottom right;
+}
+.lp-ask .lp-chat-bubble.user {
+  background: var(--lp-theme);
+}
+/* Dark band: heading one weight lighter, since heavy light-on-dark type
+   halates most. */
+.lp-band .lp-ask-copy h2 {
+  font-weight: 500;
+}
+
+/* Text selection: the global rule (styles.css) keeps each text's own colour.
+   On the dark band / footer / user bubble, force off-white on a light veil;
+   inside the white chat card on the band, back to dark text. */
+.lp .lp-band ::selection,
+.lp .lp-footer ::selection,
+.lp .lp-chat-bubble.user::selection {
+  background: rgba(255, 255, 255, 0.24);
+  color: var(--lp-on-dark);
+}
+.lp .lp-band .lp-chat-shell ::selection {
+  background: color-mix(in srgb, var(--lp-theme) 18%, transparent);
+  color: #10131a;
+}
+.lp .lp-band .lp-chat-bubble.user::selection {
+  background: rgba(255, 255, 255, 0.24);
+  color: var(--lp-on-dark);
+}
+
+/* Sonae's replies are plain text, not bubbles: a bubble growing line by line
+   as the answer streams looks odd. Only the user's messages are bubbles. */
+.lp-ask .lp-chat-bubble.assistant,
+.lp-ask .lp-chat-bubble-thinking {
   max-width: 100%;
-  height: 550px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+@keyframes lp-chat-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+.lp-ask .lp-w {
+  animation: lp-word-in 0.32s ease-out both;
+}
+@keyframes lp-word-in {
+  from {
+    opacity: 0;
+  }
+}
+.lp-ask .lp-chat-thinking-text {
+  font-size: 13px;
+  animation:
+    lp-think-in 0.3s var(--lp-out) both,
+    lp-chat-shimmer 1.6s linear infinite;
+}
+@keyframes lp-think-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(3px);
+  }
+}
+.lp-chat-fake-input {
+  padding: 14px 18px;
+  border: 1px solid var(--lp-hairline);
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--lp-ink);
+  min-height: calc(2 * 1.4em + 28px + 2px); /* two lines, like the old textarea */
+}
+.lp-chat-fake-input.is-empty {
+  color: var(--lp-muted);
+}
+.lp-chat-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--lp-ink);
+  animation: lp-chat-caret 1s steps(1) infinite;
+}
+@keyframes lp-chat-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Checklist: what Sonae looks at for the current question, ticking as it thinks. */
+.lp-ask-checks {
+  margin-top: clamp(28px, 5vh, 44px);
+}
+.lp-ask-label {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lp-ink);
+}
+.lp-ask-checks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  transition:
+    opacity 0.42s ease,
+    filter 0.42s ease;
+}
+.lp-ask-checks ul.is-fading {
+  opacity: 0;
+  filter: blur(4px);
+}
+.lp-ask-checks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--lp-muted);
+  transition: color 0.3s ease;
+  animation: lp-chat-line-in 0.4s var(--lp-out) both;
+}
+.lp-ask-checks li:nth-child(2) {
+  animation-delay: 60ms;
+}
+.lp-ask-checks li:nth-child(3) {
+  animation-delay: 120ms;
+}
+.lp-ask-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--lp-hairline);
+  color: var(--lp-check-ink, #ffffff);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+.lp-ask-check svg {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.2s ease,
+    transform 0.35s var(--lp-out);
+}
+.lp-ask-checks li.is-done {
+  color: var(--lp-ink);
+}
+.lp-ask-checks li.is-done .lp-ask-check {
+  background: var(--lp-ink);
+  border-color: var(--lp-ink);
+}
+.lp-ask-checks li.is-done .lp-ask-check svg {
+  opacity: 1;
+  transform: none;
+}
+/* Title on one line on desktop; the size tracks the viewport so it fits. */
+@media (min-width: 1000px) {
+  .lp-ask-copy h2 {
+    white-space: nowrap;
+    font-size: clamp(32px, 3.3vw, 44px);
+  }
+}
+@media (max-width: 860px) {
+  .lp-ask {
+    grid-template-columns: 1fr;
+  }
+  .lp-ask .lp-chat-shell {
+    max-width: 420px;
+    height: 480px;
+    margin: 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-chat-thread,
+  .lp-ask-checks ul,
+  .lp-ask-checks li,
+  .lp-ask-check,
+  .lp-ask-check svg {
+    transition: none;
+  }
+  .lp-chat-thread > *,
+  .lp-ask .lp-w,
+  .lp-ask .lp-chat-thinking-text,
+  .lp-ask-checks li,
+  .lp-chat-caret {
+    animation: none;
+  }
+  .lp-chat-thread.is-fading {
+    filter: none;
+    transform: none;
+  }
 }
 
 /* ---- Landing chat widget (matches in-app chat panel) ---- */
@@ -1951,30 +2108,6 @@
   overflow: hidden;
 }
 
-/* No scrollbars in idle state. */
-.lp-chat-shell .chat-panel-body.idle {
-  overflow: hidden;
-  padding: 0;
-}
-
-/* --- Empty state: centered logo --- */
-.lp-chat-empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-}
-
-.lp-chat-hint {
-  margin: 0;
-  padding: 14px 14px 0;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--lp-muted);
-}
-
 /* --- Chat turns & bubbles (landing-palette variants) --- */
 .lp-chat-turn {
   display: flex;
@@ -1994,10 +2127,10 @@
 .lp-chat-bubble {
   width: fit-content;
   max-width: 90%;
-  padding: 7px 10px;
+  padding: 9px 12px;
   border-radius: 10px;
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   white-space: pre-wrap;
 }
 
@@ -2040,69 +2173,6 @@
   -webkit-text-fill-color: transparent;
   color: transparent;
   animation: lp-chat-shimmer 1.6s linear infinite;
-}
-
-/* --- Chat error --- */
-.lp-chat-error {
-  padding: 8px 10px;
-  border: 1px solid rgba(185, 28, 28, 0.3);
-  border-radius: 8px;
-  background: rgba(185, 28, 28, 0.06);
-}
-
-.lp-chat-error p {
-  margin: 0 0 6px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #b91c1c;
-}
-
-.lp-chat-error button {
-  padding: 4px 12px;
-  border: 1px solid #b91c1c;
-  border-radius: 6px;
-  background: var(--lp-bg);
-  color: #b91c1c;
-  font-size: 12px;
-  font-weight: 500;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-/* --- Composer custom placeholder overlay --- */
-.lp-chat-composer-input {
-  position: relative;
-}
-
-/* Sits exactly over the textarea content area, hidden when input is non-empty
-   (the overlay is conditionally rendered in React, so no state CSS needed). */
-.lp-chat-placeholder-overlay {
-  position: absolute;
-  inset: 0;
-  padding: 10px 11px; /* match textarea padding */
-  font-size: 13px;
-  line-height: 1.4;
-  font-family: inherit;
-  pointer-events: none;
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow: hidden;
-  border: 1px solid transparent; /* same as unfocused textarea border thickness */
-}
-
-.lp-chat-question {
-  /* Inherits .chat-wipe-text animations from styles.css. */
-  display: inline-block;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: transparent;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lp-muted) 55%, var(--lp-bg)) 0%, color-mix(in srgb, var(--lp-muted) 55%, var(--lp-bg)) 35%, var(--lp-ink) 50%, color-mix(in srgb, var(--lp-muted) 55%, var(--lp-bg)) 65%, color-mix(in srgb, var(--lp-muted) 55%, var(--lp-bg)) 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: chat-placeholder-wipe 280ms ease-out both, chat-placeholder-shimmer 1.6s linear 280ms infinite;
 }
 
 /* ========================= Keyframes ================================= */
@@ -2160,5 +2230,103 @@
   }
   .lp-map-cursor {
     display: none !important;
+  }
+}
+
+
+
+/* ---- Hero: prompt box over a full-bleed contour background (HeroAsk.tsx) ---- */
+.lp-hero-body {
+  position: relative;
+  z-index: 2;
+}
+.lp-hero-contours {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--lp-theme) 11%, transparent);
+  stroke-width: 1;
+  stroke-linecap: round;
+  pointer-events: none;
+  /* Edge to edge. Two masks, intersected: lines dim to ~1/3 in an oval behind
+     the headline + prompt (readability), and fade out softly under the nav at
+     the top and into the marquee at the bottom. */
+  -webkit-mask-image:
+    radial-gradient(ellipse 42% 38% at 50% 48%, rgba(0, 0, 0, 0.32), #000 100%),
+    linear-gradient(180deg, transparent, #000 16%, #000 82%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(ellipse 42% 38% at 50% 48%, rgba(0, 0, 0, 0.32), #000 100%),
+    linear-gradient(180deg, transparent, #000 16%, #000 82%, transparent);
+  mask-composite: intersect;
+}
+.lp-hero-visual {
+  margin-top: clamp(36px, 5.5vh, 52px);
+}
+.lp-hero-ask {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.lp-hero-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 10px 10px 10px 24px;
+  border: 1px solid var(--lp-hairline);
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(16, 19, 26, 0.04),
+    0 22px 50px -28px color-mix(in srgb, var(--lp-theme) 55%, transparent);
+  color: var(--lp-ink);
+  font-size: 19px;
+  text-align: left;
+  text-decoration: none;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.16s ease-out;
+}
+.lp-hero-prompt:hover {
+  box-shadow:
+    0 1px 2px rgba(16, 19, 26, 0.05),
+    0 26px 56px -26px color-mix(in srgb, var(--lp-theme) 65%, transparent);
+}
+.lp-hero-prompt:active {
+  transform: scale(0.99);
+}
+.lp-hero-prompt-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lp-hero-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--lp-theme);
+  animation: lp-chat-caret 1s steps(1) infinite;
+}
+.lp-hero-prompt-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--lp-primary);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero-caret {
+    animation: none;
   }
 }

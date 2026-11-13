@@ -303,6 +303,14 @@ function mapToStage(wx: number, wy: number, basemap: DOMRect, stage: DOMRect): P
   };
 }
 
+/** On-screen size ÷ layout size: >1/<1 when an ancestor is CSS-scaled (the
+ *  landing feature window scales this canvas to fit). Cursor positions are
+ *  measured in screen px, so they're divided by this before being applied. */
+function cssScale(el: HTMLElement | null): number {
+  if (!el || !el.offsetWidth) return 1;
+  return el.getBoundingClientRect().width / el.offsetWidth || 1;
+}
+
 function elCenter(el: Element | null, stage: DOMRect): Pt {
   if (!el) return { x: 0, y: 0 };
   const r = el.getBoundingClientRect();
@@ -1297,7 +1305,7 @@ export default function HeroMapCanvas({ active = false }: { active?: boolean }) 
 
         <div
           className={`lp-map-cursor is-${s.cursor.kind}${s.cursor.visible ? " is-on" : ""}${s.cursor.click ? " is-click" : ""}`}
-          style={{ left: s.cursor.x, top: s.cursor.y }}
+          style={{ left: s.cursor.x / cssScale(stageRef.current), top: s.cursor.y / cssScale(stageRef.current) }}
         >
           {s.cursor.kind === "arrow" && <CursorArrow />}
           {s.cursor.kind === "pointer" && <CursorPointer />}

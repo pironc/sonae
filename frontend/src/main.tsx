@@ -63,7 +63,7 @@ const appRouter = createBrowserRouter([
   },
 ]);
 
-// Footer pages (pricing, FAQ, legal…) share the landing nav + footer.
+// Footer pages (about, legal…) share the landing nav + footer.
 const landingRoutes = (
   <>
     <SiteScrollManager />

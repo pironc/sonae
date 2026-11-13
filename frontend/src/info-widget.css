@@ -187,7 +187,9 @@
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: center;
+  /* Title starts right at the top padding (it used to be centred against the
+     32px badge, which made the top inset ~6px bigger than the bottom one). */
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }

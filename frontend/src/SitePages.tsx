@@ -5,10 +5,10 @@ import { Link } from "react-router-dom";
 import { SiteFooter, SiteNav } from "./SiteChrome";
 import { useSiteCopy, withEmailLink } from "./siteCopy";
 import { SITE_INFO, type SitePageKey } from "./siteInfo";
+import { FaqList, type FaqCopy } from "./Faq";
 import "./landing.css";
 
-// Footer pages on the landing host (about, contact, legal). Pricing and FAQ
-// are landing sections (PricingFaq.tsx).
+// Footer pages on the landing host (about, contact, FAQ, legal).
 // All copy lives in `pages.*` of each locale; operator details are
 // interpolated from SITE_INFO so they're edited in one place.
 
@@ -182,9 +182,21 @@ function ContactPage() {
           ))}
         </div>
         <p className="lp-pricing-note">
-          <Trans i18nKey="pages.contact.faqHint" components={{ faq: <Link to="/#faq" /> }} />
+          <Trans i18nKey="pages.contact.faqHint" components={{ faq: <Link to="/faq" /> }} />
         </p>
       </div>
+    </Shell>
+  );
+}
+
+function FaqPage() {
+  const { t } = useTranslation();
+  const copy = useSiteCopy<FaqCopy>("pages.faq");
+  usePageTitle(pageTitle(t("footer.links.faq")));
+  return (
+    <Shell>
+      <PageHead title={copy.title} lede={copy.lede} />
+      <FaqList />
     </Shell>
   );
 }
@@ -195,6 +207,8 @@ export default function SitePage({ page }: { page: SitePageKey }) {
       return <AboutPage />;
     case "contact":
       return <ContactPage />;
+    case "faq":
+      return <FaqPage />;
     default:
       return <LegalPage kind={page} />;
   }

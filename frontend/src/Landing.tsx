@@ -1,14 +1,12 @@
-import { useEffect, useState, useRef, useCallback, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, useRef, useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { usePageTitle } from "./usePageTitle";
 import { SiteFooter, SiteNav } from "./SiteChrome";
 import { useInView } from "./useInView";
-import HeroStage from "./HeroStage";
-import FeatureMapCanvas from "./FeatureMapCanvas";
+import { HeroAsk, HeroContours } from "./HeroAsk";
+import HeroMapCanvas from "./HeroMapCanvas";
 import LandingChat from "./LandingChat";
 import InfoWidget from "./InfoWidget";
-import { FaqList, PricingPlan, type FaqCopy, type PricingCopy } from "./PricingFaq";
-import { useSiteCopy, withEmailLink } from "./siteCopy";
 import "./landing.css";
 
 // The landing is intentionally STATIC — no auth state, no session check, so it
@@ -51,8 +49,6 @@ const HERO_START_DELAY_MS = 333; // was 500; cut by 1/3
 const HERO_FADE_MS = 1045; // 220ms @1× to 40% + 825ms @2.5× for the rest
 /** Time to reach 20% visual progress under the keyframe curve. */
 const HERO_STAGGER_MS = Math.round(HERO_FADE_MS * 0.21 * (0.2 / 0.4)); // ~110ms
-/** Extra pause after the lede starts before the product window fades in. */
-const HERO_STAGE_AFTER_LEDE_MS = 320;
 
 function HeroReveal({
   children,
@@ -81,6 +77,34 @@ const FEATURE_DEMO_IO: IntersectionObserverInit = {
   rootMargin: "0px 0px -8% 0px",
 };
 
+/** Renders children at a fixed design width and scales them to fit the pane,
+ *  so the hero's map UI keeps its original proportions instead of squeezing.
+ *  Below 480px (phones) the scaled UI would be unreadable: render natively. */
+const FIT_DESIGN_W = 960;
+function FitPane({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    const pane = ref.current?.parentElement;
+    if (!pane) return;
+    const fit = () => setK(pane.clientWidth >= 480 ? Math.min(1, pane.clientWidth / FIT_DESIGN_W) : 1);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(pane);
+    return () => ro.disconnect();
+  }, []);
+  const scaled = k < 1;
+  return (
+    <div
+      ref={ref}
+      className="lp-fit"
+      style={scaled ? { width: FIT_DESIGN_W, height: `${100 / k}%`, transform: `scale(${k})` } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Media frame. Optional live map demo fills the pane (hero-style loop). */
 function Media({
   src,
@@ -107,7 +131,9 @@ function Media({
       </div>
       <div className="lp-media-pane">
         {demo === "routing" ? (
-          <FeatureMapCanvas active={inView} />
+          <FitPane>
+            <HeroMapCanvas active={inView} />
+          </FitPane>
         ) : src ? (
           <img src={src} alt={alt ?? ""} />
         ) : (
@@ -254,8 +280,6 @@ function MoonPhaseIcon() {
 export default function Landing() {
   const { t } = useTranslation();
   usePageTitle(t("pageTitle.home"));
-  const pricing = useSiteCopy<PricingCopy>("pages.pricing");
-  const faq = useSiteCopy<FaqCopy>("pages.faq");
 
   // Localised mountain marquee (names live in the locale files, en is the fallback).
   const raw = t("marquee", { returnObjects: true });
@@ -273,22 +297,20 @@ export default function Landing() {
         ref={heroRef}
         className={`lp-hero ${heroIn ? "is-in" : ""}`}
       >
-        {/* i=0 title → i=1 lede at 20% of title */}
-        <HeroReveal delay={0}>
-          <h1>{t("hero.title")}</h1>
-        </HeroReveal>
-        <HeroReveal delay={1}>
-          <p className="lp-lede">{t("hero.lede")}</p>
-        </HeroReveal>
+        <HeroContours />
+        <div className="lp-hero-body">
+          {/* i=0 title → i=1 lede at 20% of title */}
+          <HeroReveal delay={0}>
+            <h1>{t("hero.title")}</h1>
+          </HeroReveal>
+          <HeroReveal delay={1}>
+            <p className="lp-lede">{t("hero.lede")}</p>
+          </HeroReveal>
+          <HeroReveal delay={2} className="lp-hero-visual">
+            <HeroAsk />
+          </HeroReveal>
+        </div>
       </section>
-
-      {/* Window starts well after the lede, with a slower fade of its own */}
-      <HeroStage
-        reveal={heroIn}
-        revealDelayMs={
-          HERO_START_DELAY_MS + HERO_STAGGER_MS + HERO_STAGE_AFTER_LEDE_MS
-        }
-      />
 
       {/* ---------------- Marquee (two identical sets → seamless −50% loop) ---------------- */}
       <div className="lp-marquee" aria-hidden="true">
@@ -315,6 +337,16 @@ export default function Landing() {
             <Media demo="routing" />
           </Reveal>
         </div>
+      </section>
+
+      {/* ---------------- Chat ---------------- */}
+      <section className="lp-section lp-band" id="ask">
+        <Reveal>
+          <LandingChat>
+            <h2>{t("chat.title")}</h2>
+            <p>{t("chat.subtitle")}</p>
+          </LandingChat>
+        </Reveal>
       </section>
 
       {/* ---------------- Snapshots ---------------- */}
@@ -409,47 +441,6 @@ export default function Landing() {
             />
           </Reveal>
         </div>
-      </section>
-
-      {/* ---------------- Chat ---------------- */}
-      <section className="lp-section" id="ask">
-        <Reveal>
-          <div className="lp-section-head">
-            <h2>{t("chat.title")}</h2>
-            <p>{t("chat.subtitle")}</p>
-          </div>
-        </Reveal>
-        <Reveal delay={1}>
-          <div className="lp-chat-centered">
-            <LandingChat />
-          </div>
-        </Reveal>
-      </section>
-
-      {/* ---------------- Pricing ---------------- */}
-      <section className="lp-section" id="pricing">
-        <Reveal>
-          <div className="lp-section-head">
-            <h2>{pricing.title}</h2>
-            <p>{pricing.lede}</p>
-          </div>
-        </Reveal>
-        <Reveal delay={1}>
-          <PricingPlan />
-        </Reveal>
-      </section>
-
-      {/* ---------------- FAQ ---------------- */}
-      <section className="lp-section" id="faq">
-        <Reveal>
-          <div className="lp-section-head">
-            <h2>{faq.title}</h2>
-            <p>{withEmailLink(faq.lede)}</p>
-          </div>
-        </Reveal>
-        <Reveal delay={1}>
-          <FaqList />
-        </Reveal>
       </section>
 
       <SiteFooter />

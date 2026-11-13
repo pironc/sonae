@@ -4,7 +4,7 @@
 Usage:
   python3 scripts/bake-hero-map.py              # all routes
   python3 scripts/bake-hero-map.py noria        # Núria hero only
-  python3 scripts/bake-hero-map.py almaty       # Medeu → Big Almaty Peak
+  python3 scripts/bake-hero-map.py almaty       # Terra glade → Big Almaty Peak
 
 Writes into public/landing and src/assets/landing:
   {name}-map.jpg
@@ -79,27 +79,32 @@ ROUTES: dict[str, Route] = {
             },
         ],
     },
-    # One-day Almaty hike for feature-row demos (chat + routing).
-    # Via sits mid-ascent so pins stay visually spaced (lake sits too close to the peak).
+    # Feature-row card (~520 css px wide): a short route baked at a fixed
+    # zoom so map labels read at roughly app scale next to the UI chrome.
     "almaty": {
         "slug": "almaty",
-        "label": "Medeu → Kim-Asar → Big Almaty Peak",
+        "label": "Prokhodnoe gorge: Terra glade camp → Big Almaty Peak",
+        "zoom": 14,
+        # Extra room above/below sets the framing (~4 x 2.5 km) and keeps the
+        # start pin clear of the card's top toolbar; BAO stays out of frame.
+        "pad_top": 0.5,
+        "pad_bottom": 0.3,
         "waypoints": [
             {
-                "lat": 43.1575,
-                "lon": 77.0585,
+                "lat": 43.0460,
+                "lon": 76.9133,
                 "kind": "start",
-                "label": "Medeu",
+                "label": "Terra glade",
             },
             {
-                "lat": 43.0998,
-                "lon": 77.0151,
+                "lat": 43.0454,
+                "lon": 76.9302,
                 "kind": "via",
-                "label": "Kim-Asar",
+                "label": "Ridge",
             },
             {
-                "lat": 43.0462,
-                "lon": 76.9780,
+                "lat": 43.0553,
+                "lon": 76.9336,
                 "kind": "end",
                 "label": "Big Almaty Peak",
             },
@@ -225,7 +230,13 @@ def remap_index(old_i: int, old_n: int, new_n: int) -> int:
 
 
 def padded_box(
-    min_lat: float, max_lat: float, min_lon: float, max_lon: float, zoom: int
+    min_lat: float,
+    max_lat: float,
+    min_lon: float,
+    max_lon: float,
+    zoom: int,
+    pad_top: float = PAD,
+    pad_bottom: float = PAD + PAD_BOTTOM,
 ) -> tuple[float, float, float, float]:
     x_nw, y_nw = latlon_to_world(max_lat, min_lon, zoom)
     x_se, y_se = latlon_to_world(min_lat, max_lon, zoom)
@@ -234,8 +245,8 @@ def padded_box(
     w, h = max(right - left, 1.0), max(bottom - top, 1.0)
     left -= w * PAD
     right += w * PAD
-    top -= h * PAD
-    bottom += h * (PAD + PAD_BOTTOM)
+    top -= h * pad_top
+    bottom += h * pad_bottom
     w, h = right - left, bottom - top
     if w / h < OUT_ASPECT:
         extra = (h * OUT_ASPECT - w) / 2
@@ -382,8 +393,9 @@ def bake_route(key: str, route_key: str, route: Route) -> None:
     lons = [p[1] for p in path_ll]
     min_lat, max_lat = min(lats), max(lats)
     min_lon, max_lon = min(lons), max(lons)
-    zoom = choose_zoom(min_lat, max_lat, min_lon, max_lon)
-    left, right, top, bottom = padded_box(min_lat, max_lat, min_lon, max_lon, zoom)
+    zoom = route.get("zoom") or choose_zoom(min_lat, max_lat, min_lon, max_lon)
+    pads = {k: route[k] for k in ("pad_top", "pad_bottom") if k in route}
+    left, right, top, bottom = padded_box(min_lat, max_lat, min_lon, max_lon, zoom, **pads)
 
     world_w = right - left
     world_h = bottom - top

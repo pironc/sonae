@@ -60,17 +60,66 @@ export function OpenSonae({
   );
 }
 
-/** Landing-router scroll handling: `/#faq` lands on the section, any other
- *  navigation starts at the top. Arriving from another page (or a fresh load)
- *  jumps straight there before paint; in-page section links scroll smoothly. */
+/** Landing-router scroll handling.
+ *  - Reload / back-forward: back to where you were, instantly, before the first
+ *    paint. We own this (scrollRestoration = "manual") because the browser's
+ *    own restore lands *after* our first render: the page flashed the hero,
+ *    then crept back down as content settled.
+ *  - `/#faq`-style links land on the section (smooth within the same page).
+ *  - Any other navigation starts at the top. */
+const SCROLL_KEY = "sonae.landing.scroll";
+
+function savedScroll(pathname: string): number | null {
+  try {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type !== "reload" && nav?.type !== "back_forward") return null;
+    const raw = sessionStorage.getItem(SCROLL_KEY);
+    const saved = raw ? (JSON.parse(raw) as { path: string; y: number }) : null;
+    return saved && saved.path === pathname ? saved.y : null;
+  } catch {
+    return null; // storage blocked: fall back to the default behaviour
+  }
+}
+
 export function SiteScrollManager() {
   const { pathname, hash } = useLocation();
   const prevPath = useRef<string | null>(null);
+
+  // Remember the position on the way out (reload, close, navigate away).
+  useEffect(() => {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    const save = () => {
+      try {
+        sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ path: window.location.pathname, y: window.scrollY }));
+      } catch {
+        /* storage blocked: nothing to remember */
+      }
+    };
+    window.addEventListener("pagehide", save);
+    return () => window.removeEventListener("pagehide", save);
+  }, []);
+
   useLayoutEffect(() => {
+    const firstRender = prevPath.current === null;
     const samePage = prevPath.current === pathname;
     prevPath.current = pathname;
+    if (firstRender) {
+      const y = savedScroll(pathname);
+      if (y !== null) {
+        // Sections already on screen should just *be* there, not replay their
+        // reveal; lift this once the observers have fired.
+        const root = document.documentElement;
+        root.classList.add("lp-restoring");
+        window.scrollTo({ top: y, behavior: "instant" });
+        const t = window.setTimeout(() => root.classList.remove("lp-restoring"), 800);
+        return () => window.clearTimeout(t);
+      }
+      if (!hash) return; // fresh visit: already at the top, don't touch it
+    }
     if (!hash) {
-      window.scrollTo(0, 0);
+      // Same path, no hash (e.g. React StrictMode re-running this effect, or a
+      // hash being cleared): leave the scroll where it is.
+      if (!samePage) window.scrollTo(0, 0);
       return;
     }
     const id = decodeURIComponent(hash.slice(1));
@@ -113,12 +162,6 @@ export function SiteNav() {
         <LogoMark />
         <span>Sonae</span>
       </Link>
-      <nav className="lp-nav-links" aria-label={t("footer.groups.product")}>
-        <Link to="/#plan">{t("footer.links.features")}</Link>
-        <Link to="/#ask">{t("footer.links.askSonae")}</Link>
-        <Link to="/#pricing">{t("footer.links.pricing")}</Link>
-        <Link to="/#faq">{t("footer.links.faq")}</Link>
-      </nav>
       <div className="lp-nav-end">
         <OpenSonae className="lp-btn primary" href={appTarget()} label={t("brand.launchApp")} />
         <LanguageSelector />
@@ -135,8 +178,7 @@ const FOOTER_GROUPS: { key: string; links: FooterLink[] }[] = [
     links: [
       { key: "features", to: "/#plan" },
       { key: "askSonae", to: "/#ask" },
-      { key: "pricing", to: "/#pricing" },
-      { key: "faq", to: "/#faq" },
+      { key: "faq", to: "/faq" },
     ],
   },
   {

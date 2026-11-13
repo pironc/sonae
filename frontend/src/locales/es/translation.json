@@ -35,8 +35,8 @@
     "accountFor": "Ajustes de la cuenta de {{email}}"
   },
   "hero": {
-    "title": "Conoce el clima que hay realmente allá arriba",
-    "lede": "Sonae mapea tu ruta y cronología con microclimas ajustados a la altitud y un análisis de riesgos con IA. Para que entiendas las condiciones antes de salir, no después"
+    "title": "El pronóstico de donde realmente vas",
+    "lede": "Un tiempo ajustado a la altitud y una lectura de riesgos con IA en tu ruta exacta, antes de salir"
   },
   "plan": {
     "title": "Ajusta cualquier línea a senderos reales",
@@ -98,6 +98,47 @@
   "chat": {
     "title": "Charlar con un guía de montaña",
     "subtitle": "Sonae lee datos reales de previsión y terreno, para darte una respuesta informada, no genérica",
+    "greeting": "¿Adónde vas y cuándo?",
+    "tryAsking": "Prueba a preguntar",
+    "checksLabel": "Lo que Sonae revisa",
+    "demo": [
+      {
+        "q": "¿Cómo estará el tiempo este fin de semana en el Puigmal?",
+        "a": "El sábado pinta bien: cielo despejado hasta media tarde y unos 4 °C en la cima (2.913 m), con viento del norte a 25 km/h que da una sensación cercana a −2 °C. Las nubes crecen a partir de las 15:00 y el domingo llueve, así que intenta bajar de la cumbre a primera hora de la tarde",
+        "c": [
+          "Pronóstico a 2.913 m",
+          "Sensación térmica en la cima",
+          "Cuándo llegan las nubes"
+        ]
+      },
+      {
+        "q": "¿Qué equipo necesito para una ascensión invernal al Mont Blanc?",
+        "a": "Cuenta con −15 a −25 °C por encima de 4.000 m y viento fuerte. Lleva un plumífero cálido, botas dobles, crampones de 12 puntas, piolet, arnés y cuerda para el glaciar, gafas de ventisca y guantes de repuesto. Reserva el refugio del Goûter y lee el boletín de aludes el día antes",
+        "c": [
+          "Temperaturas sobre 4.000 m",
+          "Glaciar y grietas",
+          "Refugio y boletín de aludes"
+        ]
+      },
+      {
+        "q": "Planifica una travesía de 3 días por los Pirineos",
+        "a": "Día 1: de Núria al refugio de Ulldeter por el Coll de la Marrana (12 km, +900 m). Día 2: por la cresta hasta Coma de Vaca (15 km, +1.000 m). Día 3: bajada por las gargantas del Freser hasta Queralbs (11 km, −1.100 m). Ambos refugios abren de junio a septiembre: reserva con antelación",
+        "c": [
+          "Senderos entre refugios",
+          "Distancia y desnivel diarios",
+          "Fechas de apertura de refugios"
+        ]
+      },
+      {
+        "q": "¿Es seguro hacer el GR20 en octubre?",
+        "a": "Sí, con cuidado. Los días son más cortos (unas 11 h de luz) y muchos refugios dejan de estar guardados a principios de octubre, así que lleva comida y hornillo. Espera heladas por encima de 1.800 m y alguna tormenta: revisa el pronóstico de cada etapa y ten una vía de escape en mente",
+        "c": [
+          "Horas de luz en octubre",
+          "Refugios guardados",
+          "Riesgo de helada y tormenta"
+        ]
+      }
+    ],
     "assistant": "Sonae",
     "placeholder": {
       "ask": "Pregunta sobre rutas, clima, equipo o planificación de viajes.",
@@ -526,7 +567,6 @@
     "links": {
       "features": "Funciones",
       "askSonae": "Ask Sonae",
-      "pricing": "Precios",
       "faq": "Preguntas frecuentes",
       "about": "Acerca de",
       "contact": "Contacto",
@@ -588,23 +628,6 @@
       "updated": "Última actualización: {{date}}",
       "contents": "En esta página",
       "translationNote": "Esto es una traducción. Si difiere de la versión en inglés, prevalece la versión en inglés."
-    },
-    "pricing": {
-      "title": "Precios sencillos",
-      "lede": "Sonae es gratis mientras esté en beta. Sin tarjeta, sin periodo de prueba, solo planifica",
-      "plan": {
-        "name": "Beta",
-        "badge": "Todo incluido",
-        "price": "Gratis",
-        "blurb": "Todas las funciones están disponibles mientras Sonae esté en beta",
-        "features": [
-          "Planificación de rutas ilimitada: trázala o simplemente pídela",
-          "Clima ajustado a la altitud a lo largo de tu ruta",
-          "Ask Sonae: riesgos, equipo, refugios y zonas de acampada",
-          "Perfil de altitud y vista del relieve para cada ruta",
-          "Guarda rutas, comparte enlaces públicos y exporta a GPX"
-        ]
-      }
     },
     "faq": {
       "title": "Preguntas frecuentes",

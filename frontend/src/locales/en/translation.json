@@ -35,8 +35,8 @@
     "accountFor": "Account settings for {{email}}"
   },
   "hero": {
-    "title": "Know the weather that's actually up there",
-    "lede": "Sonae maps your trail and timeline to altitude-adjusted microclimates and an AI hazard read. So you understand the conditions before you set out, not after"
+    "title": "The forecast for where you're actually going",
+    "lede": "Altitude-adjusted weather and an AI hazard read along your exact route, before you set out"
   },
   "plan": {
     "title": "Snap any line to real trails",
@@ -98,6 +98,47 @@
   "chat": {
     "title": "Chat with a mountain guide",
     "subtitle": "Sonae reads real forecast data and terrain, so you get an informed answer, not a generic one",
+    "greeting": "Where are you heading, and when?",
+    "tryAsking": "Try asking",
+    "checksLabel": "What Sonae checks",
+    "demo": [
+      {
+        "q": "How's the weather this weekend on Puigmal?",
+        "a": "Saturday looks good: clear skies until mid-afternoon and about 4°C on the summit (2,913 m), with a 25 km/h north wind making it feel closer to −2°C. Clouds build after 15:00 and Sunday brings showers, so aim to be off the top by early afternoon",
+        "c": [
+          "Forecast at 2,913 m",
+          "Wind chill on the summit",
+          "When the clouds build"
+        ]
+      },
+      {
+        "q": "What gear do I need for a winter ascent of Mont Blanc?",
+        "a": "Expect −15 to −25°C above 4,000 m with strong wind. Bring a warm down jacket, double boots, 12-point crampons, an ice axe, a harness and rope for the glacier, goggles and spare gloves. Book the Goûter refuge and read the avalanche bulletin the day before",
+        "c": [
+          "Temperatures above 4,000 m",
+          "Glacier and crevasse risk",
+          "Refuge and avalanche bulletin"
+        ]
+      },
+      {
+        "q": "Plan a 3-day trek in the Pyrenees for me",
+        "a": "Day 1: Núria to the Ulldeter refuge over the Coll de la Marrana (12 km, +900 m). Day 2: along the ridge to Coma de Vaca (15 km, +1,000 m). Day 3: down the Freser gorges to Queralbs (11 km, −1,100 m). Both huts open June to September, so book ahead",
+        "c": [
+          "Trails between the huts",
+          "Daily distance and climb",
+          "Refuge opening dates"
+        ]
+      },
+      {
+        "q": "Is it safe to hike the GR20 in October?",
+        "a": "Yes, with care. Days are shorter (about 11 h of light) and many refuges stop being staffed in early October, so carry food and a stove. Expect frost above 1,800 m and the odd storm: check the forecast for each stage and keep an exit route in mind",
+        "c": [
+          "Daylight in October",
+          "Staffed refuges",
+          "Frost and storm risk"
+        ]
+      }
+    ],
     "assistant": "Sonae",
     "placeholder": {
       "ask": "Ask about routes, weather, gear, or trip planning.",
@@ -526,7 +567,6 @@
     "links": {
       "features": "Features",
       "askSonae": "Ask Sonae",
-      "pricing": "Pricing",
       "faq": "FAQ",
       "about": "About",
       "contact": "Contact",
@@ -544,23 +584,6 @@
       "updated": "Last updated: {{date}}",
       "contents": "On this page",
       "translationNote": "This is a translation. If it differs from the English version, the English version prevails."
-    },
-    "pricing": {
-      "title": "Simple pricing",
-      "lede": "Sonae is free while it's in beta. No card, no trial clock, just plan",
-      "plan": {
-        "name": "Beta",
-        "badge": "Everything included",
-        "price": "Free",
-        "blurb": "Every feature is available while Sonae is in beta",
-        "features": [
-          "Unlimited route planning, draw it or just ask",
-          "Altitude-adjusted weather along your route",
-          "Ask Sonae: hazards, gear, refuges and campsites",
-          "Elevation profile and terrain view for every route",
-          "Save routes, share public links, export GPX"
-        ]
-      }
     },
     "faq": {
       "title": "Frequently asked questions",

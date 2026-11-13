@@ -35,8 +35,8 @@
     "accountFor": "Paramètres du compte de {{email}}"
   },
   "hero": {
-    "title": "Connaissez la météo qui est vraiment là-haut",
-    "lede": "Sonae cartographie votre itinéraire et votre chronologie avec des microclimats ajustés à l'altitude et une analyse des risques par IA. Pour comprendre les conditions avant de partir, pas après"
+    "title": "La météo de là où vous allez vraiment",
+    "lede": "Une météo ajustée à l'altitude et une lecture des risques par IA sur votre itinéraire, avant de partir"
   },
   "plan": {
     "title": "Alignez n'importe quel tracé sur de vrais sentiers",
@@ -98,6 +98,47 @@
   "chat": {
     "title": "Discutez avec un guide de montagne",
     "subtitle": "Sonae lit les vraies prévisions météo et le terrain, pour vous donner une réponse informée, pas générique",
+    "greeting": "Où partez-vous, et quand ?",
+    "tryAsking": "Essayez de demander",
+    "checksLabel": "Ce que Sonae vérifie",
+    "demo": [
+      {
+        "q": "Quel temps fait-il ce week-end sur le Puigmal ?",
+        "a": "Samedi s'annonce bien : grand ciel bleu jusqu'en milieu d'après-midi et environ 4 °C au sommet (2 913 m), avec un vent du nord à 25 km/h qui donne un ressenti proche de −2 °C. Les nuages montent après 15 h et dimanche sera pluvieux : visez une descente en début d'après-midi",
+        "c": [
+          "Prévisions à 2 913 m",
+          "Vent ressenti au sommet",
+          "Arrivée des nuages"
+        ]
+      },
+      {
+        "q": "Quel équipement pour une ascension hivernale du Mont Blanc ?",
+        "a": "Comptez −15 à −25 °C au-dessus de 4 000 m avec un vent fort. Prenez une doudoune chaude, des chaussures doubles, des crampons 12 pointes, un piolet, baudrier et corde pour le glacier, un masque et des gants de rechange. Réservez le refuge du Goûter et lisez le bulletin avalanche la veille",
+        "c": [
+          "Températures au-dessus de 4 000 m",
+          "Glacier et crevasses",
+          "Refuge et bulletin avalanche"
+        ]
+      },
+      {
+        "q": "Organise un trek de 3 jours dans les Pyrénées",
+        "a": "Jour 1 : de Núria au refuge d'Ulldeter par le Coll de la Marrana (12 km, +900 m). Jour 2 : par la crête jusqu'à Coma de Vaca (15 km, +1 000 m). Jour 3 : descente des gorges du Freser jusqu'à Queralbs (11 km, −1 100 m). Les deux refuges ouvrent de juin à septembre : réservez",
+        "c": [
+          "Sentiers entre les refuges",
+          "Distance et dénivelé par jour",
+          "Dates d'ouverture des refuges"
+        ]
+      },
+      {
+        "q": "Est-il prudent de faire le GR20 en octobre ?",
+        "a": "Oui, avec prudence. Les jours raccourcissent (environ 11 h de lumière) et beaucoup de refuges ne sont plus gardés début octobre : emportez de quoi manger et un réchaud. Attendez-vous à du gel au-dessus de 1 800 m et à quelques orages : vérifiez la météo de chaque étape et gardez une échappatoire en tête",
+        "c": [
+          "Durée du jour en octobre",
+          "Refuges gardés",
+          "Risque de gel et d'orage"
+        ]
+      }
+    ],
     "assistant": "Sonae",
     "placeholder": {
       "ask": "Posez des questions sur les itinéraires, la météo, l'équipement ou la planification.",
@@ -526,7 +567,6 @@
     "links": {
       "features": "Fonctionnalités",
       "askSonae": "Ask Sonae",
-      "pricing": "Tarifs",
       "faq": "FAQ",
       "about": "À propos",
       "contact": "Contact",
@@ -588,23 +628,6 @@
       "updated": "Dernière mise à jour : {{date}}",
       "contents": "Sur cette page",
       "translationNote": "Ceci est une traduction. En cas de divergence avec la version anglaise, la version anglaise prévaut."
-    },
-    "pricing": {
-      "title": "Des tarifs simples",
-      "lede": "Sonae est gratuit pendant la bêta. Pas de carte bancaire, pas de période d'essai, planifiez tout simplement",
-      "plan": {
-        "name": "Bêta",
-        "badge": "Tout inclus",
-        "price": "Gratuit",
-        "blurb": "Toutes les fonctionnalités sont accessibles tant que Sonae est en bêta",
-        "features": [
-          "Planification d'itinéraires illimitée, tracez-les ou demandez simplement",
-          "Météo ajustée à l'altitude le long de votre itinéraire",
-          "Ask Sonae : dangers, équipement, refuges et bivouacs",
-          "Profil altimétrique et vue du relief pour chaque itinéraire",
-          "Enregistrez vos itinéraires, partagez des liens publics, exportez en GPX"
-        ]
-      }
     },
     "faq": {
       "title": "Questions fréquentes",
