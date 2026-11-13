@@ -1177,6 +1177,11 @@ function editDirtyKey(
   ].join("|");
 }
 
+/** Map editor paths: the fresh map and `/route/{hash}/edit`. */
+export function isEditorPath(pathname: string): boolean {
+  return pathname === "/" || /^\/route\/[^/]+\/edit\/?$/.test(pathname);
+}
+
 export default function App() {
   const { t, i18n } = useTranslation();
   const waypointLabel = useCallback(
@@ -2476,6 +2481,27 @@ export default function App() {
     };
   }, []);
 
+  // Same action as the toolbar's Save button.
+  const openSaveDialog = useCallback(() => {
+    if (!canSaveRoute || saving) return;
+    setSaveError(null);
+    setSaveDialogOpen(true);
+  }, [canSaveRoute, saving]);
+
+  // Cmd/Ctrl+S on the map saves the route instead of the browser's "Save page
+  // as…". Only while the map is the visible pane (AppShell keeps it mounted
+  // under My Routes / Profile); swallowed even when there's nothing to save.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "s") return;
+      if (!isEditorPath(window.location.pathname)) return;
+      event.preventDefault();
+      if (!saveDialogOpen) openSaveDialog();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openSaveDialog, saveDialogOpen]);
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const mod = event.metaKey || event.ctrlKey;
@@ -3168,11 +3194,7 @@ export default function App() {
           <button
             type="button"
             className="map-edit-save"
-            onClick={() => {
-              if (!canSaveRoute || saving) return;
-              setSaveError(null);
-              setSaveDialogOpen(true);
-            }}
+            onClick={openSaveDialog}
             disabled={!canSaveRoute || saving}
             title={
               isEditing && !isDirty

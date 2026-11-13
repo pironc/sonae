@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import { prefetchSavedRoutes } from "./api";
 import AdminPage from "./AdminPage";
-import App from "./App";
+import App, { isEditorPath } from "./App";
 import AppNav from "./AppNav";
 import MyRoutesPage from "./MyRoutesPage";
 import RouteDetailPage, { viewRouteHashFromPath } from "./RouteDetailPage";
@@ -11,9 +11,6 @@ import AccountPage from "./auth/AccountPage";
 import { useAuth } from "./auth/AuthContext";
 import { pageTitle, usePageTitle } from "./usePageTitle";
 
-function isEditorPath(pathname: string): boolean {
-  return pathname === "/" || /^\/route\/[^/]+\/edit\/?$/.test(pathname);
-}
 
 /** Persistent chrome + panes so Map stays mounted across Profile / My Routes /
  *  route view (MapLibre state survives tab switches). */
