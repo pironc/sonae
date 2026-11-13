@@ -1002,12 +1002,7 @@
       "title": "Nights",
       "count_one": "{{count}} night",
       "count_other": "{{count}} nights",
-      "hover": "Coldest at {{place}}, {{elevation}}\nFeels like {{feels}}",
-      "tableTitle": "Overnight lows",
-      "lowCol": "Low",
-      "feels": "Feels like",
-      "wind": "Wind",
-      "rain": "Rain",
+      "hover": "Coldest: {{cold}}, {{coldElevation}} (feels like {{feels}})\nMildest: {{mild}}, {{mildElevation}}",
       "clear": "Clear",
       "partly": "Partly cloudy",
       "overcast": "Overcast",
@@ -1016,10 +1011,7 @@
         "shelter": "Shelter",
         "high": "High point",
         "low": "Low point"
-      },
-      "placeCol": "Place",
-      "elevation": "Elevation",
-      "note": "Sunset to sunrise at the route's mapped huts and at its high and low points. Wherever you stop for the night, it falls between these."
+      }
     },
     "gear": {
       "title": "Gear check",
@@ -1065,7 +1057,8 @@
     "markers": {
       "hut": "Hut",
       "shelter": "Shelter",
-      "water": "Water"
+      "water": "Water",
+      "nightLow": "night low {{low}}, feels like {{feels}}"
     }
   },
   "gear": {

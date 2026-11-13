@@ -58,10 +58,12 @@ from app.models.schemas import (
     UpdateRouteRequest,
 )
 from app.routers.gear import list_user_gear
+from app.routing.factory import get_routing_provider
 from app.services.gear import check_gear, gear_check_context
 from app.services.insights import build_route_insights
 from app.services.meteorology import fetch_elevations
 from app.services.pois import find_route_pois
+from app.services.terrain import sample_terrain_elevations
 from app.services.thumbnail import bake_route_thumbnail
 from app.services.vectorization import (
     build_elevation_profile,
@@ -357,8 +359,10 @@ async def _viewable_route(db: AsyncSession, route_hash: str, user: User | None) 
 # - insights:   the forecast for the saved dates (cleared when dates / line change)
 # - pois:       huts + water near the line (cleared when the line changes)
 # - gear_check: the owner's verdict + a fingerprint of what it was judged on
-# - profile_detailed: the elevation profile has been resampled at full detail
-_DERIVED_META_KEYS = ("insights", "pois", "gear_check", "profile_detailed")
+# - profile_version: the elevation profile has been resampled at full detail
+_DERIVED_META_KEYS = ("insights", "pois", "gear_check", "profile_version")
+# Elevation API fallback for the detailed profile: 4 requests of 100 points.
+_FALLBACK_PROFILE_POINTS = 400
 
 
 async def _store_meta_key(db: AsyncSession, route: Route, key: str, value: object) -> None:
@@ -476,36 +480,48 @@ async def gear_check(
     return result
 
 
+# Bump when the stored profile's recipe changes: older routes are redone on open.
+_PROFILE_VERSION = 2
+
+
 async def _ensure_detailed_profile(db: AsyncSession, route: Route) -> None:
     """Replace the coarse plan-time profile (100 samples whatever the length)
-    with one sampled about every 75 m, once, and store it. The route page graph
-    then shows the terrain's real shape. Best-effort: on failure the coarse
-    profile stays and the next open tries again."""
+    with a detailed one, once, and store it: elevations every ~25 m from
+    terrain tiles (Open-Meteo's coarser grid as fallback) and trail / road
+    re-read from the routing engine at that resolution. Best-effort: on
+    failure the current profile stays and the next open tries again."""
     meta = route.meta or {}
-    coarse = meta.get("elevation_profile") or []
+    current = meta.get("elevation_profile") or []
     path = clean_latlon_path(meta.get("path") or [])
-    if meta.get("profile_detailed") or len(coarse) < 2 or len(path) < 2:
+    if meta.get("profile_version") == _PROFILE_VERSION or len(current) < 2 or len(path) < 2:
         return
-    points = detailed_profile_points(coarse[-1]["distance_km"])
-    if points <= len(coarse):
-        await _store_meta_key(db, route, "profile_detailed", True)
-        return
-    try:
-        sampled, distances_km = sample_evenly_with_distances(path, points)
-        elevations = await fetch_elevations(sampled)
-    except (httpx.HTTPError, KeyError, ValueError, TypeError):
-        return
+    points = detailed_profile_points(current[-1]["distance_km"])
+    sampled, distances_km = sample_evenly_with_distances(path, points)
+    elevations = await sample_terrain_elevations(sampled)
+    if elevations is None:
+        # No map key / tiles down: the 100-per-request API, at its own resolution.
+        coarse_points = min(points, _FALLBACK_PROFILE_POINTS)
+        sampled, distances_km = sample_evenly_with_distances(path, coarse_points)
+        try:
+            elevations = await fetch_elevations(sampled)
+        except (httpx.HTTPError, KeyError, ValueError, TypeError):
+            return
     profile = build_elevation_profile(sampled, elevations, distances_km)
-    # Carry trail / road over from the nearest coarse sample.
-    nearest = 0
-    for sample in profile:
-        while nearest < len(coarse) - 1 and abs(
-            coarse[nearest + 1]["distance_km"] - sample["distance_km"]
-        ) <= abs(coarse[nearest]["distance_km"] - sample["distance_km"]):
-            nearest += 1
-        sample["surface"] = coarse[nearest].get("surface")
+
+    kinds: list[str | None] | None = None
+    surfaces_fn = getattr(get_routing_provider(get_settings()), "surfaces_at_distances", None)
+    if callable(surfaces_fn):
+        try:
+            kinds = await surfaces_fn(path, [sample["distance_km"] for sample in profile])
+        except Exception:  # noqa: BLE001 -- attribution is optional
+            kinds = None
+    if kinds is None:
+        return  # keep the current profile; retry next open
+    for sample, kind in zip(profile, kinds):
+        sample["surface"] = kind
+
     await _store_meta_key(db, route, "elevation_profile", profile)
-    await _store_meta_key(db, route, "profile_detailed", True)
+    await _store_meta_key(db, route, "profile_version", _PROFILE_VERSION)
     # Reload rather than assign: a dirty `meta` would later be written back whole.
     await db.refresh(route)
 

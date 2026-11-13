@@ -7,6 +7,7 @@ from app.models.schemas import (
     Waypoint,
 )
 from app.routing.base import RoutingProvider
+from app.utils.geo import haversine_km
 
 ROUTE_PATH = "/route"
 TRACE_ATTRIBUTES_PATH = "/trace_attributes"
@@ -33,6 +34,8 @@ _TRAIL_USES = frozenset(
 # so the ceiling stays high enough that alpine path segments near summits stay in
 # the graph.
 _MAX_HIKING_DIFFICULTY_TRAILS = 5
+# Shape points sent to trace_attributes (the public server accepts far more).
+_TRACE_MAX_POINTS = 2000
 
 # Valhalla has no pedestrian surface-preference costing option and no true
 # elevation-maximize/minimize costing -- surface/elevation preferences are
@@ -195,24 +198,45 @@ class ValhallaRoutingProvider(RoutingProvider):
             duration_hours=round(trip["summary"]["time"] / 3600, 2),
         )
 
-    async def _trace_edges(
+    async def _trace(
         self,
         path: list[tuple[float, float]],
-    ) -> list[dict] | None:
+    ) -> tuple[list[dict], list[tuple[float, int | None]]] | None:
+        """Map-match `path`: (edges, [(path_km, edge index or None), ...]).
+
+        The second list locates each traced shape point along the path and names
+        the edge it matched (None = off the graph). That is what ties an edge to
+        a *position on the route*: matching can skip sections (the matched edges
+        covered 20 of 30 km on an alpine route), so cumulative edge length does
+        not line up with route distance.
+        """
         if len(path) < 2:
-            return []
-        step = max(1, len(path) // 80)
-        sampled = path[::step]
-        if sampled[-1] != path[-1]:
-            sampled.append(path[-1])
+            return [], []
+        # Dense enough to follow the trail between points; a sparse trace gets
+        # snapped onto whatever roads lie in the gaps.
+        step = max(1, len(path) // _TRACE_MAX_POINTS)
+        indices = list(range(0, len(path), step))
+        if indices[-1] != len(path) - 1:
+            indices.append(len(path) - 1)
 
         body = {
-            "shape": [{"lat": lat, "lon": lon} for lat, lon in sampled],
+            "shape": [{"lat": path[i][0], "lon": path[i][1]} for i in indices],
             "costing": "pedestrian",
-            "shape_match": "map_snap",
+            # Same ceiling as routing: the default (sac_scale 1) drops alpine
+            # paths from the graph, leaving the high sections unmatched.
+            "costing_options": {
+                "pedestrian": {"max_hiking_difficulty": _MAX_HIKING_DIFFICULTY_TRAILS}
+            },
+            "shape_match": "walk_or_snap",
             "units": "kilometers",
             "filters": {
-                "attributes": ["edge.length", "edge.road_class", "edge.use"],
+                "attributes": [
+                    "edge.length",
+                    "edge.road_class",
+                    "edge.use",
+                    "matched.edge_index",
+                    "matched.type",
+                ],
                 "action": "include",
             },
         }
@@ -230,7 +254,33 @@ class ValhallaRoutingProvider(RoutingProvider):
         except (httpx.HTTPError, ValueError, TypeError):
             return None
         edges = payload.get("edges")
-        return list(edges) if isinstance(edges, list) else []
+        edges = list(edges) if isinstance(edges, list) else []
+        matched = payload.get("matched_points")
+        matched = matched if isinstance(matched, list) else []
+
+        located: list[tuple[float, int | None]] = []
+        km = 0.0
+        previous = indices[0]
+        for position, index in enumerate(indices):
+            for i in range(previous, index):
+                km += haversine_km(path[i], path[i + 1])
+            previous = index
+            point = matched[position] if position < len(matched) else {}
+            edge_index = point.get("edge_index")
+            on_graph = (
+                point.get("type") != "unmatched"
+                and isinstance(edge_index, int)
+                and 0 <= edge_index < len(edges)
+            )
+            located.append((km, edge_index if on_graph else None))
+        return edges, located
+
+    async def _trace_edges(
+        self,
+        path: list[tuple[float, float]],
+    ) -> list[dict] | None:
+        traced = await self._trace(path)
+        return None if traced is None else traced[0]
 
     @staticmethod
     def _edge_is_street(edge: dict) -> bool:
@@ -292,33 +342,27 @@ class ValhallaRoutingProvider(RoutingProvider):
         path: list[tuple[float, float]],
         distances_km: list[float],
     ) -> list[str | None] | None:
-        """For each sample distance, 'trail' or 'road' (None if attribution failed)."""
-        edges = await self._trace_edges(path)
-        if edges is None:
-            return None
-        # Cumulative edge ends: [(end_km, is_street), ...]
-        cursor = 0.0
-        spans: list[tuple[float, bool]] = []
-        for edge in edges:
-            try:
-                length = float(edge.get("length") or 0.0)
-            except (TypeError, ValueError):
-                continue
-            if length <= 0:
-                continue
-            cursor += length
-            spans.append((cursor, self._edge_is_street(edge)))
-        if not spans:
-            return [None] * len(distances_km)
+        """For each sample distance, 'trail' or 'road' (None if attribution failed).
 
+        A sample takes the kind of the nearest traced point along the route;
+        points the engine could not match are off any road, so they are trail.
+        """
+        traced = await self._trace(path)
+        if traced is None:
+            return None
+        edges, located = traced
+        if not edges or not located:
+            return [None] * len(distances_km)
+        kinds = [
+            "road" if index is not None and self._edge_is_street(edges[index]) else "trail"
+            for _, index in located
+        ]
         out: list[str | None] = []
-        for distance in distances_km:
-            kind: str | None = None
-            for end_km, is_street in spans:
-                if distance <= end_km + 1e-6:
-                    kind = "road" if is_street else "trail"
-                    break
-            if kind is None:
-                kind = "road" if spans[-1][1] else "trail"
-            out.append(kind)
+        cursor = 0
+        for distance in distances_km:  # ascending, like `located`
+            while cursor < len(located) - 1 and abs(located[cursor + 1][0] - distance) <= abs(
+                located[cursor][0] - distance
+            ):
+                cursor += 1
+            out.append(kinds[cursor])
         return out

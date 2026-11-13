@@ -1002,12 +1002,7 @@
       "title": "Noches",
       "count_one": "{{count}} noche",
       "count_other": "{{count}} noches",
-      "hover": "Lo más frío: {{place}}, {{elevation}}\nSensación de {{feels}}",
-      "tableTitle": "Mínimas nocturnas",
-      "lowCol": "Mín.",
-      "feels": "Sensación",
-      "wind": "Viento",
-      "rain": "Lluvia",
+      "hover": "Lo más frío: {{cold}}, {{coldElevation}} (sensación de {{feels}})\nLo más suave: {{mild}}, {{mildElevation}}",
       "clear": "Despejado",
       "partly": "Parcialmente nublado",
       "overcast": "Cubierto",
@@ -1016,10 +1011,7 @@
         "shelter": "Abrigo",
         "high": "Punto más alto",
         "low": "Punto más bajo"
-      },
-      "placeCol": "Lugar",
-      "elevation": "Altitud",
-      "note": "Del atardecer al amanecer, en los refugios cartografiados de la ruta y en sus puntos más alto y más bajo. Pares donde pares a dormir, la noche quedará entre estos valores."
+      }
     },
     "gear": {
       "title": "Revisión del equipo",
@@ -1065,7 +1057,8 @@
     "markers": {
       "hut": "Refugio",
       "shelter": "Abrigo",
-      "water": "Agua"
+      "water": "Agua",
+      "nightLow": "mínima nocturna {{low}}, sensación de {{feels}}"
     }
   },
   "gear": {

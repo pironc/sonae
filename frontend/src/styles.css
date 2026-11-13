@@ -1958,61 +1958,6 @@ img.route-detail-avatar {
   text-decoration: underline;
 }
 
-.route-insights-table-wrap {
-  overflow-x: auto;
-}
-
-.route-insights-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.route-insights-table th {
-  padding: 0 14px 8px 0;
-  text-align: left;
-  font-weight: 500;
-  color: var(--faint);
-}
-
-.route-insights-table td {
-  padding: 9px 14px 9px 0;
-  border-top: 1px solid var(--hairline);
-  color: var(--body);
-}
-
-.route-insights-table td:first-child {
-  color: var(--ink);
-}
-
-/* One group per night: the date, then rain / sky for that night. */
-.route-insights-table .route-insights-night th {
-  padding: 12px 0 6px;
-  border-top: 1px solid var(--hairline);
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.route-insights-table tbody:first-of-type .route-insights-night th {
-  border-top: none;
-  padding-top: 4px;
-}
-
-.route-insights-night span {
-  margin-left: 12px;
-  font-weight: 400;
-  color: var(--faint);
-}
-
-.route-insights-note {
-  margin: 10px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--faint);
-}
-
 .route-insights-headline {
   margin: 0;
   font-size: 14px;

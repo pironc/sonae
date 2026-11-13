@@ -1001,12 +1001,7 @@
     "nights": {
       "title": "夜晚",
       "count_other": "{{count}} 晚",
-      "hover": "最冷处：{{place}}，{{elevation}}\n体感 {{feels}}",
-      "tableTitle": "夜间最低温",
-      "lowCol": "最低",
-      "feels": "体感",
-      "wind": "风",
-      "rain": "降雨",
+      "hover": "最冷处：{{cold}}，{{coldElevation}}（体感 {{feels}}）\n最暖处：{{mild}}，{{mildElevation}}",
       "clear": "晴朗",
       "partly": "多云",
       "overcast": "阴天",
@@ -1015,10 +1010,7 @@
         "shelter": "避难所",
         "high": "最高点",
         "low": "最低点"
-      },
-      "placeCol": "地点",
-      "elevation": "海拔",
-      "note": "日落到日出期间，路线上已标注的小屋以及路线最高点和最低点的情况。无论你在哪里过夜，都会落在这个范围之内。"
+      }
     },
     "gear": {
       "title": "装备检查",
@@ -1062,7 +1054,8 @@
     "markers": {
       "hut": "小屋",
       "shelter": "避难所",
-      "water": "水源"
+      "water": "水源",
+      "nightLow": "夜间最低 {{low}}，体感 {{feels}}"
     }
   },
   "gear": {

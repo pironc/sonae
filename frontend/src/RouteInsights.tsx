@@ -236,7 +236,6 @@ export default function RouteInsights({
   const lang = i18n.language;
   const { insights, gear, pois, refresh, refreshing } = conditions;
   const navigate = useNavigate();
-  const nightsRef = useRef<HTMLDivElement>(null);
   /** Owner without a usable forecast: the weather card leads to the date picker. */
   const scrollToDates = () =>
     document
@@ -247,10 +246,6 @@ export default function RouteInsights({
   // as browser-local keeps that wall clock whatever timezone the viewer is in.
   const time = (iso: string) =>
     new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
-  const day = (iso: string) =>
-    new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short" }).format(
-      new Date(`${iso}T12:00:00`),
-    );
 
   const ok = insights?.status === "ok" ? insights : null;
   const walking = ok?.walking ?? null;
@@ -454,13 +449,12 @@ export default function RouteInsights({
               </span>
             }
             color="var(--widget-night)"
-            onClick={() =>
-              nightsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-            }
             hoverText={t("insights.nights.hover", {
-              place: placeName(coldest),
-              elevation: formatElevation(coldest.elevation_m, unit),
+              cold: placeName(coldest),
+              coldElevation: formatElevation(coldest.elevation_m, unit),
               feels: formatTemp(coldest.feels_low_c, unit, true),
+              mild: placeName(mildest),
+              mildElevation: formatElevation(mildest.elevation_m, unit),
             })}
           />
         ) : null}
@@ -554,49 +548,6 @@ export default function RouteInsights({
           onClick={() => navigate("/settings#gear")}
         />
       </div>
-
-      {nightPlaces.length > 0 ? (
-        <div className="route-insights-card" ref={nightsRef}>
-          <h3 className="route-insights-card-title">{t("insights.nights.tableTitle")}</h3>
-          <div className="route-insights-table-wrap">
-            <table className="route-insights-table">
-              <thead>
-                <tr>
-                  <th>{t("insights.nights.placeCol")}</th>
-                  <th>{t("insights.nights.elevation")}</th>
-                  <th>{t("insights.nights.lowCol")}</th>
-                  <th>{t("insights.nights.feels")}</th>
-                  <th>{t("insights.nights.wind")}</th>
-                </tr>
-              </thead>
-              {nights.map((night) => (
-                <tbody key={night.date}>
-                  <tr className="route-insights-night">
-                    <th colSpan={5} scope="rowgroup">
-                      {day(night.date)}
-                      <span>
-                        {t("insights.nights.rain")} {Math.round(night.rain_max_pct)}%
-                        {" · "}
-                        {t(`insights.nights.${skyKey(night.cloud_pct)}`)}
-                      </span>
-                    </th>
-                  </tr>
-                  {night.places.map((place) => (
-                    <tr key={`${place.kind}-${place.lat}-${place.lon}`}>
-                      <td>{placeName(place)}</td>
-                      <td>{formatElevation(place.elevation_m, unit)}</td>
-                      <td>{formatTemp(place.low_c, unit, true)}</td>
-                      <td>{formatTemp(place.feels_low_c, unit, true)}</td>
-                      <td>{formatWind(place.wind_max_kmh, unit)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
-            </table>
-          </div>
-          <p className="route-insights-note">{t("insights.nights.note")}</p>
-        </div>
-      ) : null}
 
       {gear && (gear.headline || gear.reason === "no_gear") ? (
         <div className="route-insights-card">

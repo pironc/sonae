@@ -17,8 +17,8 @@ import { nearestPathKm, pathDistanceKm } from "./pathGeometry";
 import RouteInsights, { TripDates, useRouteConditions } from "./RouteInsights";
 import TerrainProfile, { type TerrainMarker } from "./TerrainProfile";
 import { useUnits } from "./auth/useUnits";
-import type { SavedRouteDetail } from "./types";
-import { formatDistance, formatDuration, formatElevation } from "./units";
+import type { RoutePoi, SavedRouteDetail } from "./types";
+import { formatDistance, formatDuration, formatElevation, formatTemp } from "./units";
 import {
   WAYPOINTS_SOURCE_ID,
   addWaypointMarkerLayers,
@@ -108,6 +108,26 @@ export default function RouteDetailPage() {
     () => (conditions.pois?.pois ?? []).filter((poi) => poi.roofed || poi.kind === "water"),
     [conditions.pois],
   );
+  // A hut's label carries its coldest forecast night, so the answer to "how
+  // cold is it there" sits on the hut itself (map hover, graph pin).
+  const placeLabel = useCallback(
+    (poi: RoutePoi) => {
+      const name = poi.name ?? t(`insights.markers.${poi.kind}`);
+      const nights = (conditions.insights?.nights ?? [])
+        .flatMap((night) => night.places)
+        .filter((place) => place.lat === poi.lat && place.lon === poi.lon);
+      if (nights.length === 0) return name;
+      const coldest = nights.reduce((min, place) => (place.low_c < min.low_c ? place : min));
+      return `${name} · ${formatElevation(coldest.elevation_m, unit)} · ${t(
+        "insights.markers.nightLow",
+        {
+          low: formatTemp(coldest.low_c, unit, true),
+          feels: formatTemp(coldest.feels_low_c, unit, true),
+        },
+      )}`;
+    },
+    [conditions.insights, t, unit],
+  );
   // Located on the full path, then scaled to the (resampled) profile's km.
   const terrainMarkers = useMemo<TerrainMarker[]>(() => {
     if (!detail || detail.path.length < 2 || detail.elevation_profile.length < 2) return [];
@@ -117,9 +137,9 @@ export default function RouteDetailPage() {
     return places.map((poi) => ({
       km: nearestPathKm(detail.path, [poi.lat, poi.lon]) * scale,
       kind: poi.kind,
-      label: poi.name ?? t(`insights.markers.${poi.kind}`),
+      label: placeLabel(poi),
     }));
-  }, [detail, places, t]);
+  }, [detail, places, placeLabel]);
   const detailRef = useRef(detail);
   detailRef.current = detail;
   /** Rebuild the map only when the route identity changes — not on metadata
@@ -246,12 +266,12 @@ export default function RouteDetailPage() {
       type: "FeatureCollection",
       features: places.map((poi) => ({
         type: "Feature",
-        properties: { kind: poi.kind, label: poi.name ?? t(`insights.markers.${poi.kind}`) },
+        properties: { kind: poi.kind, label: placeLabel(poi) },
         // MapLibre is [lng, lat]; the API is [lat, lon].
         geometry: { type: "Point", coordinates: [poi.lon, poi.lat] },
       })),
     });
-  }, [mapReady, places, t]);
+  }, [mapReady, places, placeLabel]);
 
   useEffect(() => {
     if (!detail || !mapReady) return;

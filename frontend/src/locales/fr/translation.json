@@ -1002,12 +1002,7 @@
       "title": "Nuits",
       "count_one": "{{count}} nuit",
       "count_other": "{{count}} nuits",
-      "hover": "Le plus froid : {{place}}, {{elevation}}\nRessenti {{feels}}",
-      "tableTitle": "Minimales nocturnes",
-      "lowCol": "Min",
-      "feels": "Ressenti",
-      "wind": "Vent",
-      "rain": "Pluie",
+      "hover": "Le plus froid : {{cold}}, {{coldElevation}} (ressenti {{feels}})\nLe plus doux : {{mild}}, {{mildElevation}}",
       "clear": "Dégagé",
       "partly": "Partiellement nuageux",
       "overcast": "Couvert",
@@ -1016,10 +1011,7 @@
         "shelter": "Abri",
         "high": "Point haut",
         "low": "Point bas"
-      },
-      "placeCol": "Lieu",
-      "elevation": "Altitude",
-      "note": "Du coucher au lever du soleil, aux refuges cartographiés de l'itinéraire et à ses points haut et bas. Où que vous vous arrêtiez pour la nuit, elle se situera entre ces valeurs."
+      }
     },
     "gear": {
       "title": "Vérification du matériel",
@@ -1065,7 +1057,8 @@
     "markers": {
       "hut": "Refuge",
       "shelter": "Abri",
-      "water": "Eau"
+      "water": "Eau",
+      "nightLow": "minimale nocturne {{low}}, ressenti {{feels}}"
     }
   },
   "gear": {
