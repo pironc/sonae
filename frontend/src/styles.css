@@ -13,14 +13,17 @@
   --faint: #6b7280;
   --hairline: #dddddd;
   --border-strong: #9297a0;
-  --primary: #181d26;
-  --primary-active: #0d1218;
+  /* Theme (glacier): one brand colour drives primary actions, the logo and
+     the focus ring, in the app and on the landing (landing.css reads it too). */
+  --theme: #2b4a5e;
+  --primary: var(--theme);
+  --primary-active: color-mix(in srgb, var(--theme) 82%, #000000);
   --on-primary: #ffffff;
   --link: #1b61c9;
-  /* Brand mark (LogoMark, favicon) */
-  --logo: #015d68;
-  /* Keyboard focus ring — near-black (not browser/macOS blue). */
-  --focus-border: #181d26;
+  /* Brand mark (LogoMark; keep public/favicon.svg in sync with the default) */
+  --logo: var(--theme);
+  /* Keyboard focus ring — theme colour (not browser/macOS blue). */
+  --focus-border: var(--theme);
   --success: #006400;
   --warning: #b45309;
   --danger: #b91c1c;
@@ -53,6 +56,7 @@
   --map-bottom-chrome: var(--route-footer-bar-h);
 }
 
+
 *,
 *::before,
 *::after {
@@ -80,11 +84,20 @@ select:focus-visible {
   outline: none;
 }
 
-/* Our own text-selection highlight (a soft ink tint) instead of the macOS
-   accent-blue selection. */
+/* Text selection: background only, so selected text keeps its own colour
+   (white stays white on dark buttons, bubbles, chips). A light theme tint
+   reads on white surfaces and on dark fills alike. */
 ::selection {
-  background: rgba(24, 29, 38, 0.15);
-  color: var(--ink);
+  background: color-mix(in srgb, color-mix(in srgb, var(--theme) 55%, #ffffff) 45%, transparent);
+}
+
+/* Controls aren't text: like native app buttons, they can't be highlighted. */
+button,
+[role="button"],
+.segmented,
+.lp-btn {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .sr-only {
@@ -1125,13 +1138,19 @@ body,
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #fff;
+  /* Explicit colours, not a blend-mode trick: `difference` only read right
+     over a near-black indicator and turned beige over the glacier theme. */
+  color: var(--ink);
   font-size: 13px;
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
   outline: none;
-  mix-blend-mode: difference;
+  transition: color 0.15s ease;
+}
+
+.segmented button.active {
+  color: var(--on-primary);
 }
 
 .segmented-indicator {
@@ -1687,6 +1706,9 @@ button:disabled {
   /* Letter avatar stands in for a picture — not selectable text. */
   user-select: none;
   -webkit-user-select: none;
+}
+img.route-detail-avatar {
+  object-fit: cover;
 }
 
 .route-detail-creator-name {
