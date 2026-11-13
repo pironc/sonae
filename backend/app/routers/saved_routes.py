@@ -31,8 +31,15 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth import service as auth_service
 from app.auth.deps import get_current_user, get_current_user_optional
-from app.db.models import PermissionRole, Profile, Route, RoutePermission, RouteVisibility, User
 from app.config import get_settings
+from app.db.models import (
+    PermissionRole,
+    Profile,
+    Route,
+    RoutePermission,
+    RouteVisibility,
+    User,
+)
 from app.db.session import get_db
 from app.inference.factory import get_inference_provider
 from app.models.schemas import (
@@ -40,9 +47,9 @@ from app.models.schemas import (
     RouteInsights,
     RouteMember,
     RoutePois,
-    SaveRouteRequest,
     SavedRouteDetail,
     SavedRouteSummary,
+    SaveRouteRequest,
     ShareMemberRequest,
     UpdateRouteRequest,
 )
