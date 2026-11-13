@@ -80,7 +80,7 @@ const FEATURE_DEMO_IO: IntersectionObserverInit = {
 /** Renders children at a fixed design width and scales them to fit the pane,
  *  so the hero's map UI keeps its original proportions instead of squeezing.
  *  Below 480px (phones) the scaled UI would be unreadable: render natively. */
-const FIT_DESIGN_W = 960;
+const FIT_DESIGN_W = 780;
 function FitPane({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [k, setK] = useState(1);
