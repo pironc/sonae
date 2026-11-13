@@ -1762,7 +1762,7 @@ html.lp-restoring .lp-reveal {
 /* macOS-style window: a title bar (28px at full scale) with the traffic lights, no side or
    bottom frame; the content runs edge to edge under the bar. */
 .lp-feature-row.plan-bigger .lp-media {
-  aspect-ratio: 16 / 11.5;
+  aspect-ratio: 16 / 9;
   padding-bottom: 0;
   border-radius: 12px;
   border: 1px solid rgba(16, 19, 26, 0.1);
