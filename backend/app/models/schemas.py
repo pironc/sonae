@@ -355,6 +355,14 @@ class SavedRouteDetail(SavedRouteSummary):
         default=None,
         description="Creator's display name (or email local-part) for the view page.",
     )
+    owner_has_avatar: bool = Field(
+        default=False,
+        description="Creator has a profile picture, served at /api/routes/{hash}/owner-avatar.",
+    )
+    owner_avatar_color: str | None = Field(
+        default=None,
+        description="Creator's letter-avatar colour (fallback when there's no picture).",
+    )
     members: list[RouteMember] = Field(
         default_factory=list,
         description="Users the route is shared with. Populated only for the owner.",

@@ -499,9 +499,21 @@ export default function RouteDetailPage() {
               <div className="route-detail-creator">
                 <span className="route-detail-creator-label">{t("routes.createdBy")}</span>
                 <div className="route-detail-creator-row">
-                  <span className="route-detail-avatar" aria-hidden="true">
-                    {(detail.owner_display_name || "?").charAt(0).toUpperCase()}
-                  </span>
+                  {detail.owner_has_avatar ? (
+                    <img
+                      className="route-detail-avatar"
+                      src={`/api/routes/${detail.hash}/owner-avatar`}
+                      alt=""
+                    />
+                  ) : (
+                    <span
+                      className="route-detail-avatar"
+                      style={detail.owner_avatar_color ? { backgroundColor: detail.owner_avatar_color, color: "var(--on-primary)" } : undefined}
+                      aria-hidden="true"
+                    >
+                      {(detail.owner_display_name || "?").charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   <div>
                     <div className="route-detail-creator-name">
                       {detail.owner_display_name || t("routes.hiker")}

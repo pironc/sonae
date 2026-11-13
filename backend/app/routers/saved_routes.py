@@ -30,7 +30,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth import service as auth_service
 from app.auth.deps import get_current_user, get_current_user_optional
-from app.db.models import PermissionRole, Route, RoutePermission, RouteVisibility, User
+from app.db.models import PermissionRole, Profile, Route, RoutePermission, RouteVisibility, User
 from app.db.session import get_db
 from app.models.schemas import (
     RouteMember,
@@ -121,8 +121,10 @@ def _detail(
     *,
     is_owner: bool,
     members: list[RouteMember],
-    owner_display_name: str | None,
+    owner: User | None,
 ) -> SavedRouteDetail:
+    """`owner` must have `profile` loaded (name, avatar flag + colour)."""
+    profile = owner.profile if owner else None
     meta = route.meta or {}
     # Summary already carries a downsampled `path` + `duration_hours`; exclude
     # them so the full-meta kwargs below don't collide (TypeError on save).
@@ -130,7 +132,9 @@ def _detail(
     return SavedRouteDetail(
         **summary,
         is_owner=is_owner,
-        owner_display_name=owner_display_name,
+        owner_display_name=_owner_display_name(owner) if owner else None,
+        owner_has_avatar=bool(profile and profile.avatar_content_type),
+        owner_avatar_color=profile.avatar_color if profile else None,
         members=members,
         path=meta.get("path", []),
         geometry=meta.get("geometry"),
@@ -177,21 +181,18 @@ async def _can_view(db: AsyncSession, route: Route, user: User | None) -> bool:
     return False
 
 
-async def _fetch_owner_display_name(db: AsyncSession, owner_id: uuid.UUID) -> str | None:
+async def _fetch_owner(db: AsyncSession, owner_id: uuid.UUID) -> User | None:
     result = await db.execute(
         select(User).options(selectinload(User.profile)).where(User.id == owner_id)
     )
-    owner = result.scalar_one_or_none()
-    return _owner_display_name(owner) if owner else None
+    return result.scalar_one_or_none()
 
 
 async def _detail_for(db: AsyncSession, route: Route, user: User | None) -> SavedRouteDetail:
     is_owner = user is not None and route.owner_id == user.id
     members = await _members(db, route) if is_owner else []
-    owner_name = await _fetch_owner_display_name(db, route.owner_id)
-    return _detail(
-        route, is_owner=is_owner, members=members, owner_display_name=owner_name
-    )
+    owner = await _fetch_owner(db, route.owner_id)
+    return _detail(route, is_owner=is_owner, members=members, owner=owner)
 
 
 @router.post("", response_model=SavedRouteDetail, status_code=status.HTTP_201_CREATED)
@@ -234,7 +235,7 @@ async def save_route(
             route,
             is_owner=True,
             members=[],
-            owner_display_name=_owner_display_name(user),
+            owner=user,
         )
 
     raise HTTPException(
@@ -282,6 +283,35 @@ async def get_route_thumbnail(
     return Response(
         content=bytes(route.thumbnail),
         media_type=route.thumbnail_content_type,
+        headers={"Cache-Control": cache},
+    )
+
+
+@router.get("/{route_hash}/owner-avatar")
+async def get_route_owner_avatar(
+    route_hash: str,
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The route creator's profile picture for "Created by". Same visibility gate
+    (and same 404) as the route itself, so it never reveals a hidden route."""
+    route = await _get_route(db, route_hash)
+    if not await _can_view(db, route, user):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="route_not_found")
+    result = await db.execute(
+        select(Profile).options(undefer(Profile.avatar_data)).where(Profile.user_id == route.owner_id)
+    )
+    profile = result.scalar_one_or_none()
+    if not profile or not profile.avatar_data or not profile.avatar_content_type:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="no_avatar")
+    cache = (
+        "public, max-age=3600"
+        if route.visibility == RouteVisibility.public
+        else "private, max-age=3600"
+    )
+    return Response(
+        content=bytes(profile.avatar_data),
+        media_type=profile.avatar_content_type,
         headers={"Cache-Control": cache},
     )
 
@@ -337,7 +367,7 @@ async def update_route(
         route,
         is_owner=True,
         members=await _members(db, route),
-        owner_display_name=_owner_display_name(user),
+        owner=user,
     )
 
 
@@ -374,7 +404,7 @@ async def share_route(
         route,
         is_owner=True,
         members=await _members(db, route),
-        owner_display_name=_owner_display_name(user),
+        owner=user,
     )
 
 
@@ -400,7 +430,7 @@ async def unshare_route(
         route,
         is_owner=True,
         members=await _members(db, route),
-        owner_display_name=_owner_display_name(user),
+        owner=user,
     )
 
 

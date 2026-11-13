@@ -138,6 +138,10 @@ export interface RouteMember {
 export interface SavedRouteDetail extends SavedRouteSummary {
   is_owner: boolean;
   owner_display_name: string | null;
+  /** Creator has a profile picture at GET /api/routes/{hash}/owner-avatar. */
+  owner_has_avatar: boolean;
+  /** Creator's letter-avatar colour (fallback when there's no picture). */
+  owner_avatar_color: string | null;
   members: RouteMember[];
   path: [number, number][];
   geometry: GeoJSON.Feature<GeoJSON.LineString> | null;
