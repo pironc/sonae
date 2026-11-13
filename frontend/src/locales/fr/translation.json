@@ -965,6 +965,9 @@
     "register": "S'inscrire"
   },
   "insights": {
+    "forecastFrom": "Prévisions du {{date}}",
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation…",
     "title": "Conditions du trek",
     "loading": "Chargement…",
     "campNote": "Les emplacements de bivouac sont estimés en répartissant le temps de marche à parts égales entre les jours.",

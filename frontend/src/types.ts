@@ -183,6 +183,8 @@ export interface RouteInsights {
   nights: NightConditions[];
   sunrise: string | null;
   sunset: string | null;
+  /** When the stored forecast was taken. */
+  fetched_at?: string | null;
 }
 
 export const GEAR_CATEGORIES = [

@@ -146,6 +146,7 @@ async def build_route_insights(meta: dict) -> RouteInsights:
 
     return RouteInsights(
         status="ok",
+        fetched_at=datetime.now(timezone.utc),
         walking=WalkingConditions(
             temp_min_c=min(m.temperature_c for m in walking),
             temp_max_c=max(m.temperature_c for m in walking),

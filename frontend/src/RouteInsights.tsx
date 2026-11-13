@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { checkRouteGear, getRouteInsights, getRoutePois, updateSavedRoute } from "./api";
@@ -57,10 +57,15 @@ export interface RouteConditions {
   insights: Insights | null;
   gear: GearCheck | null;
   pois: RoutePois | null;
+  /** Take a new forecast (owner only); the gear verdict follows. */
+  refresh: () => void;
+  refreshing: boolean;
 }
 
 /** Loads everything the route page shows about the trip: the forecast for the
- *  saved dates, the viewer's gear verdict, and huts / water near the line. */
+ *  saved dates, the viewer's gear verdict, and huts / water near the line.
+ *  All three are stored on the route server-side, so a plain open reads them
+ *  back; only a route / dates / gear change (or `refresh`) recomputes. */
 export function useRouteConditions(detail: SavedRouteDetail | null): RouteConditions {
   const [insights, setInsights] = useState<Insights | null>(null);
   const [gear, setGear] = useState<GearCheck | null>(null);
@@ -126,7 +131,17 @@ export function useRouteConditions(detail: SavedRouteDetail | null): RouteCondit
     };
   }, [hash]);
 
-  return { insights, gear, pois };
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = useCallback(() => {
+    if (!hash) return;
+    setRefreshing(true);
+    getRouteInsights(hash, true)
+      .then(setInsights)
+      .catch((err) => console.error(err))
+      .finally(() => setRefreshing(false));
+  }, [hash]);
+
+  return { insights, gear, pois, refresh, refreshing };
 }
 
 /** Sidebar control: the owner picks the trip dates (saved on the route); other
@@ -200,7 +215,7 @@ export default function RouteInsights({
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const { insights, gear, pois } = conditions;
+  const { insights, gear, pois, refresh, refreshing } = conditions;
 
   // Sunrise / sunset arrive as naive local times at the trailhead: parsing them
   // as browser-local keeps that wall clock whatever timezone the viewer is in.
@@ -274,7 +289,37 @@ export default function RouteInsights({
 
   return (
     <section className="route-insights" aria-label={t("insights.title")}>
-      <h2 className="route-insights-title">{t("insights.title")}</h2>
+      <div className="route-insights-head">
+        <h2 className="route-insights-title">{t("insights.title")}</h2>
+        {ok?.fetched_at ? (
+          <span className="route-insights-updated">
+            {t("insights.forecastFrom", {
+              date: new Intl.DateTimeFormat(lang, {
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              }).format(new Date(ok.fetched_at)),
+            })}
+            {detail.is_owner ? (
+              <button
+                type="button"
+                className="route-insights-refresh"
+                onClick={refresh}
+                disabled={refreshing}
+              >
+                <WipeCopy
+                  morphKey={refreshing ? "busy" : "idle"}
+                  as="span"
+                  animateInitial={false}
+                >
+                  {refreshing ? t("insights.refreshing") : t("insights.refresh")}
+                </WipeCopy>
+              </button>
+            ) : null}
+          </span>
+        ) : null}
+      </div>
 
       <div className="route-insights-grid">
         {walking ? (

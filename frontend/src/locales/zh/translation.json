@@ -965,6 +965,9 @@
     "register": "注册"
   },
   "insights": {
+    "forecastFrom": "预报获取于 {{date}}",
+    "refresh": "刷新",
+    "refreshing": "刷新中…",
     "title": "行程条件",
     "loading": "加载中…",
     "campNote": "营地位置为估算值：将行走时间平均分配到每一天。",

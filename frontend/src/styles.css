@@ -1868,6 +1868,37 @@ img.route-detail-avatar {
   margin-top: 10px;
 }
 
+.route-insights-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.route-insights-updated {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* Link action (no chrome), same role as the Settings rows' Edit. */
+.route-insights-refresh {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.route-insights-refresh:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
 .route-insights-title {
   margin: 0;
   font-size: 18px;

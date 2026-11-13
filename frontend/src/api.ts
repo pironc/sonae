@@ -221,10 +221,13 @@ export async function unshareSavedRoute(hash: string, email: string): Promise<Sa
 
 // --- Route insights + gear ---
 
-export async function getRouteInsights(hash: string): Promise<RouteInsights> {
-  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}/insights`, {
-    credentials: "include",
-  });
+/** The forecast stored on the route (taken once per route + dates).
+ *  `refresh` asks for a new one (owner only; ignored for other viewers). */
+export async function getRouteInsights(hash: string, refresh = false): Promise<RouteInsights> {
+  const response = await fetch(
+    `/api/routes/${encodeURIComponent(hash)}/insights${refresh ? "?refresh=true" : ""}`,
+    { credentials: "include" },
+  );
   if (!response.ok) await throwForStatus(response, "Route insights");
   return response.json();
 }

@@ -509,6 +509,9 @@ class RouteInsights(BaseModel):
     nights: list[NightConditions] = Field(default_factory=list)
     sunrise: str | None = Field(default=None, description="Naive local ISO time at the start.")
     sunset: str | None = Field(default=None, description="Naive local ISO time at the start.")
+    fetched_at: datetime | None = Field(
+        default=None, description="When this forecast was taken (stored on the route)."
+    )
 
 
 class RoutePoi(BaseModel):

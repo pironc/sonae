@@ -18,12 +18,15 @@ actually see it.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import secrets
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
+from sqlalchemy import cast, func, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, undefer
@@ -343,16 +346,58 @@ async def _viewable_route(db: AsyncSession, route_hash: str, user: User | None) 
     return route
 
 
+# Lookups stored in `routes.meta` so opening a route never re-fetches them:
+# - insights:   the forecast for the saved dates (cleared when dates / line change)
+# - pois:       huts + water near the line (cleared when the line changes)
+# - gear_check: the owner's verdict + a fingerprint of what it was judged on
+_DERIVED_META_KEYS = ("insights", "pois", "gear_check")
+
+
+async def _store_meta_key(db: AsyncSession, route: Route, key: str, value: object) -> None:
+    """Set one key of `routes.meta` atomically. The page loads the forecast and
+    the (slow) places lookup in parallel; a read-modify-write of the whole
+    document would let one overwrite the other."""
+    await db.execute(
+        update(Route)
+        .where(Route.id == route.id)
+        .values(
+            meta=func.jsonb_set(
+                func.coalesce(Route.meta, cast({}, JSONB)), [key], cast(value, JSONB)
+            ),
+            # A cache fill is not an edit: keep updated_at (thumbnail cache key).
+            updated_at=Route.updated_at,
+        )
+    )
+    await db.commit()
+
+
+async def _route_insights(db: AsyncSession, route: Route, *, refresh: bool = False) -> RouteInsights:
+    """The stored forecast, or a fresh one (stored when it has data)."""
+    stored = (route.meta or {}).get("insights")
+    if stored and not refresh:
+        return RouteInsights.model_validate(stored)
+    insights = await build_route_insights(route.meta or {})
+    if insights.status == "ok":
+        await _store_meta_key(db, route, "insights", insights.model_dump(mode="json"))
+    elif stored:
+        # Refresh failed or the dates left the forecast window: keep what we had.
+        return RouteInsights.model_validate(stored)
+    return insights
+
+
 @router.get("/{route_hash}/insights", response_model=RouteInsights)
 async def get_route_insights(
     route_hash: str,
+    refresh: bool = False,
     user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> RouteInsights:
     """Forecast for the planned dates: walking-hours extremes, per-night camp
-    conditions, daylight. Same visibility gate as the route."""
+    conditions, daylight. Same visibility gate as the route. Fetched once and
+    stored; `refresh=true` (owner only) takes a new forecast."""
     route = await _viewable_route(db, route_hash, user)
-    return await build_route_insights(route.meta or {})
+    is_owner = user is not None and route.owner_id == user.id
+    return await _route_insights(db, route, refresh=refresh and is_owner)
 
 
 @router.get("/{route_hash}/pois", response_model=RoutePois)
@@ -361,16 +406,19 @@ async def get_route_pois(
     user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> RoutePois:
-    """Huts, shelters and water sources near the line. Same visibility gate."""
+    """Huts, shelters and water sources near the line. Same visibility gate.
+    Looked up once per line and stored."""
     route = await _viewable_route(db, route_hash, user)
-    path = clean_latlon_path((route.meta or {}).get("path") or [])
+    meta = route.meta or {}
+    if "pois" in meta:
+        return RoutePois(status="ok", pois=meta["pois"])
+    path = clean_latlon_path(meta.get("path") or [])
     if len(path) < 2:
         return RoutePois(status="ok")
-    # Keyed on the line itself: an edited route gets a fresh lookup, a
-    # favourite / dates patch does not.
     pois = await find_route_pois(path, (route.public_hash, len(path), path[0], path[-1]))
     if pois is None:
         return RoutePois(status="unavailable")
+    await _store_meta_key(db, route, "pois", [poi.model_dump() for poi in pois])
     return RoutePois(status="ok", pois=pois)
 
 
@@ -381,12 +429,13 @@ async def gear_check(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> GearCheck:
-    """The *viewer's* gear against this route's forecast nights."""
+    """The *viewer's* gear against this route's forecast nights. The owner's
+    verdict is stored and reused until the forecast or their gear changes."""
     route = await _viewable_route(db, route_hash, user)
     items = await list_user_gear(db, user)
     if not items:
         return GearCheck(status="incomplete", reason="no_gear")
-    insights = await build_route_insights(route.meta or {})
+    insights = await _route_insights(db, route)
     if insights.status != "ok":
         return GearCheck(status="incomplete", reason="no_forecast")
     context = gear_check_context(
@@ -395,15 +444,22 @@ async def gear_check(
         distance_km=route.distance_m / 1000.0 if route.distance_m is not None else None,
         gain_m=route.elevation_gain_m,
     )
+    lang = getattr(request.state, "language", "en")
+    is_owner = route.owner_id == user.id
+    fingerprint = hashlib.sha256(json.dumps([context, lang]).encode()).hexdigest()
+    stored = (route.meta or {}).get("gear_check") or {}
+    if is_owner and stored.get("fingerprint") == fingerprint:
+        return GearCheck.model_validate(stored["result"])
     try:
-        return await check_gear(
-            get_inference_provider(get_settings()),
-            context,
-            getattr(request.state, "language", "en"),
-        )
+        result = await check_gear(get_inference_provider(get_settings()), context, lang)
     except Exception:  # noqa: BLE001 -- provider / parse failure => soft "incomplete"
         logger.exception("Gear check failed")
         return GearCheck(status="incomplete", reason="error")
+    if is_owner:
+        await _store_meta_key(
+            db, route, "gear_check", {"fingerprint": fingerprint, "result": result.model_dump()}
+        )
+    return result
 
 
 @router.get("/{route_hash}", response_model=SavedRouteDetail)
@@ -441,6 +497,9 @@ async def update_route(
         assert payload.geometry is not None and payload.distance_km is not None
         meta = dict(route.meta or {})
         meta.update(_meta_from_payload(payload))
+        # New line: every stored lookup is stale.
+        for key in _DERIVED_META_KEYS:
+            meta.pop(key, None)
         route.meta = meta
         flag_modified(route, "meta")
         route.distance_m = payload.distance_km * 1000.0
@@ -458,6 +517,9 @@ async def update_route(
             if key in payload.model_fields_set:
                 value = getattr(payload, key)
                 meta[key] = value.isoformat() if value else None
+        # New dates: the forecast and its gear verdict are stale; places are not.
+        meta.pop("insights", None)
+        meta.pop("gear_check", None)
         route.meta = meta
         flag_modified(route, "meta")
 

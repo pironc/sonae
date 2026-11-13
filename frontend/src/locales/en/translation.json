@@ -965,6 +965,9 @@
     "register": "Register"
   },
   "insights": {
+    "forecastFrom": "Forecast from {{date}}",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
     "title": "Trip conditions",
     "loading": "Loading…",
     "campNote": "Camp spots are estimated by splitting the walking time evenly across the days.",

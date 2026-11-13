@@ -965,6 +965,9 @@
     "register": "Registrarse"
   },
   "insights": {
+    "forecastFrom": "Pronóstico del {{date}}",
+    "refresh": "Actualizar",
+    "refreshing": "Actualizando…",
     "title": "Condiciones de la ruta",
     "loading": "Cargando…",
     "campNote": "Los lugares de acampada se estiman repartiendo el tiempo de marcha a partes iguales entre los días.",
