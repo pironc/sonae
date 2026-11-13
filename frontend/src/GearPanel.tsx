@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AuthError, listGear, parseGear } from "./api";
 import FormErrorBanner, { useFormErrorBanner } from "./FormErrorBanner";
@@ -28,6 +29,12 @@ export default function GearPanel() {
     item: null,
   });
   const { error, errorGen, showError, resetError } = useFormErrorBanner();
+  // Arriving from a route's gear card (/settings#gear): bring the panel into view.
+  const panelRef = useRef<HTMLElement>(null);
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (hash === "#gear") panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash, key]);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +96,7 @@ export default function GearPanel() {
   const addLabel = busy ? t("gear.quickAdding") : t("gear.quickAdd");
 
   return (
-    <section className="account-panel gear-panel">
+    <section className="account-panel gear-panel" id="gear" ref={panelRef}>
       <div className="gear-panel-head">
         <h2 className="account-card-title">{t("gear.title")}</h2>
         {items && items.length > 0 ? (

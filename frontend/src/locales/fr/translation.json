@@ -970,7 +970,7 @@
     "refreshing": "Actualisation…",
     "title": "Conditions du trek",
     "loading": "Chargement…",
-    "campNote": "Les emplacements de bivouac sont estimés en répartissant le temps de marche à parts égales entre les jours.",
+    "campNote": "Des suggestions, pas un plan : un refuge ou un abri couvert s'il y en a un près de la mi-parcours du jour, sinon le terrain le plus bas et le moins pentu autour. Vérifiez sur la carte que l'on peut vraiment y planter la tente.",
     "state": {
       "no_dates": {
         "value": "Choisir les dates",
@@ -1015,7 +1015,13 @@
       "sky": "Ciel",
       "clear": "Dégagé",
       "partly": "Partiellement nuageux",
-      "overcast": "Couvert"
+      "overcast": "Couvert",
+      "place": {
+        "hut": "Refuge",
+        "shelter": "Abri",
+        "terrain": "Terrain dégagé",
+        "water": "eau à proximité"
+      }
     },
     "gear": {
       "title": "Vérification du matériel",

@@ -373,8 +373,12 @@ async def _store_meta_key(db: AsyncSession, route: Route, key: str, value: objec
 
 async def _route_insights(db: AsyncSession, route: Route, *, refresh: bool = False) -> RouteInsights:
     """The stored forecast, or a fresh one (stored when it has data)."""
-    stored = (route.meta or {}).get("insights")
-    if stored and not refresh:
+    meta = route.meta or {}
+    stored = meta.get("insights")
+    # Camps picked before the huts / water lookup had finished are redone once
+    # it is stored (the lookup is slow, so the first forecast doesn't wait on it).
+    outdated = stored and not stored.get("with_places") and "pois" in meta
+    if stored and not refresh and not outdated:
         return RouteInsights.model_validate(stored)
     insights = await build_route_insights(route.meta or {})
     if insights.status == "ok":

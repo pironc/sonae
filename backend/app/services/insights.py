@@ -2,13 +2,10 @@
 conditions and daylight -- the data behind the route page widgets and the
 gear check.
 
-Timeline model: the trip has D days. Each day starts at the planned start's
-time of day and covers an equal share of the route's moving time; night k is
-spent where day k ends.
-
-ponytail: camps are assumed at even splits of moving time, snapped to the
-nearest of the 10-15 weather checkpoints. Use real camp spots once saved
-routes store them (chat campsites are not persisted today).
+Timeline model: the trip has D days, each starting at the planned start's time
+of day. Walking weather assumes equal shares of moving time per day; where each
+night is spent is chosen by `services/camps.py` (huts, shelters and low, gentle
+ground near the split -- never simply "wherever the split falls").
 """
 
 from __future__ import annotations
@@ -19,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from app.models.schemas import NightConditions, RouteInsights, WalkingConditions
+from app.services.camps import pick_camps
 from app.services.meteorology import (
     MAX_FORECAST_DAYS,
     fetch_elevations,
@@ -28,7 +26,7 @@ from app.services.meteorology import (
     utc_offset,
 )
 from app.services.vectorization import build_path_checkpoints, downsample_to_checkpoints
-from app.utils.geo import clean_latlon_path
+from app.utils.geo import clean_latlon_path, haversine_km
 
 # Moving hours per day assumed when the route has a start date but no end date.
 DEFAULT_MOVING_HOURS_PER_DAY = 8.0
@@ -97,9 +95,21 @@ async def build_route_insights(meta: dict) -> RouteInsights:
             return RouteInsights(status="too_far")
 
         forecast_days = min(MAX_FORECAST_DAYS, (_utc_midnight(trip_end) - today).days + 2)
-        # One batched call: camps are checkpoints, so no extra locations.
+
+        profile = meta.get("elevation_profile") or []
+        if len(profile) < 3:  # older saves: derive one from the checkpoints
+            km = 0.0
+            profile = []
+            for previous, cp in zip([checkpoints[0], *checkpoints], checkpoints):
+                km += haversine_km(previous.coordinate, cp.coordinate)
+                profile.append({"distance_km": km, "elevation_m": cp.elevation_m})
+        places = meta.get("pois")
+        camps = pick_camps(profile, path, places or [], days)
+
+        # One batched call for the walking checkpoints and the camps.
         locations = await fetch_forecast_locations(
-            [(cp.coordinate[0], cp.coordinate[1], cp.elevation_m, 0.0) for cp in checkpoints],
+            [(cp.coordinate[0], cp.coordinate[1], cp.elevation_m, 0.0) for cp in checkpoints]
+            + [(camp.lat, camp.lon, camp.elevation_m, 0.0) for camp in camps],
             forecast_days,
         )
 
@@ -113,13 +123,12 @@ async def build_route_insights(meta: dict) -> RouteInsights:
         ]
 
         nights: list[NightConditions] = []
-        for night in range(1, days):
-            camp_index = min(
-                range(len(checkpoints)),
-                key=lambda i: abs(checkpoints[i].elapsed_hours - night * per_day_h),
-            )
-            camp, location = checkpoints[camp_index], locations[camp_index]
-            arrive = start + timedelta(hours=(night - 1) * 24 + per_day_h)
+        previous_share = 0.0
+        for night, (camp, location) in enumerate(zip(camps, locations[len(checkpoints) :]), 1):
+            # That day's leg, walked from the usual start time; then the night there.
+            leg_h = (camp.share - previous_share) * moving_h
+            previous_share = camp.share
+            arrive = start + timedelta(hours=(night - 1) * 24 + leg_h)
             leave = start + timedelta(hours=night * 24)
             first, last = hour_index(location, arrive), hour_index(location, leave)
             hours = [metrics_at(location, camp.elevation_m, i) for i in range(first, last + 1)]
@@ -131,9 +140,12 @@ async def build_route_insights(meta: dict) -> RouteInsights:
             nights.append(
                 NightConditions(
                     date=(arrive + utc_offset(location)).date().isoformat(),
-                    lat=camp.coordinate[0],
-                    lon=camp.coordinate[1],
+                    lat=camp.lat,
+                    lon=camp.lon,
                     elevation_m=round(camp.elevation_m),
+                    kind=camp.kind,
+                    name=camp.name,
+                    near_water=camp.near_water,
                     low_c=min(m.temperature_c for m in hours),
                     feels_low_c=min(m.feels_like_c for m in hours),
                     wind_max_kmh=max(m.wind_speed_kmh for m in hours),
@@ -147,6 +159,7 @@ async def build_route_insights(meta: dict) -> RouteInsights:
     return RouteInsights(
         status="ok",
         fetched_at=datetime.now(timezone.utc),
+        with_places=places is not None,
         walking=WalkingConditions(
             temp_min_c=min(m.temperature_c for m in walking),
             temp_max_c=max(m.temperature_c for m in walking),

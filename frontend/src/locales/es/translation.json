@@ -970,7 +970,7 @@
     "refreshing": "Actualizando…",
     "title": "Condiciones de la ruta",
     "loading": "Cargando…",
-    "campNote": "Los lugares de acampada se estiman repartiendo el tiempo de marcha a partes iguales entre los días.",
+    "campNote": "Sugerencias, no un plan: un refugio o abrigo techado si hay uno cerca de la mitad de la jornada; si no, el terreno más bajo y suave de la zona. Comprueba en el mapa que realmente se puede acampar allí.",
     "state": {
       "no_dates": {
         "value": "Elegir fechas",
@@ -1015,7 +1015,13 @@
       "sky": "Cielo",
       "clear": "Despejado",
       "partly": "Parcialmente nublado",
-      "overcast": "Cubierto"
+      "overcast": "Cubierto",
+      "place": {
+        "hut": "Refugio",
+        "shelter": "Abrigo",
+        "terrain": "Terreno abierto",
+        "water": "agua cerca"
+      }
     },
     "gear": {
       "title": "Revisión del equipo",

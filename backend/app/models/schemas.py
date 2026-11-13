@@ -490,12 +490,17 @@ class WalkingConditions(BaseModel):
 
 
 class NightConditions(BaseModel):
-    """One night at an (estimated) camp spot, arrival to next-morning departure."""
+    """One night at a suggested camp spot, arrival to next-morning departure."""
 
     date: str = Field(..., description="Evening date at the camp, YYYY-MM-DD (local).")
     lat: float
     lon: float
     elevation_m: float
+    kind: Literal["hut", "shelter", "terrain"] = Field(
+        default="terrain", description="A mapped hut / shelter, or open ground on the trail."
+    )
+    name: str | None = Field(default=None, description="Hut / shelter name when mapped.")
+    near_water: bool = False
     low_c: float
     feels_low_c: float
     wind_max_kmh: float
@@ -509,6 +514,9 @@ class RouteInsights(BaseModel):
     nights: list[NightConditions] = Field(default_factory=list)
     sunrise: str | None = Field(default=None, description="Naive local ISO time at the start.")
     sunset: str | None = Field(default=None, description="Naive local ISO time at the start.")
+    with_places: bool = Field(
+        default=False, description="Camps were chosen knowing the route's huts / water."
+    )
     fetched_at: datetime | None = Field(
         default=None, description="When this forecast was taken (stored on the route)."
     )
@@ -522,6 +530,11 @@ class RoutePoi(BaseModel):
     lat: float
     lon: float
     off_route_m: int
+    roofed: bool = Field(
+        default=False,
+        description="A hut, or a shelter OSM types as one you can sleep in "
+        "(not a wind wall or rock overhang).",
+    )
 
 
 class RoutePois(BaseModel):

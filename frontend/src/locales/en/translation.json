@@ -970,7 +970,7 @@
     "refreshing": "Refreshing…",
     "title": "Trip conditions",
     "loading": "Loading…",
-    "campNote": "Camp spots are estimated by splitting the walking time evenly across the days.",
+    "campNote": "Suggested spots, not a plan: a hut or roofed shelter if one is near the day's halfway point, otherwise the lowest gentle ground around it. Check on the map that you can actually pitch there.",
     "state": {
       "no_dates": {
         "value": "Set dates",
@@ -1015,7 +1015,13 @@
       "sky": "Sky",
       "clear": "Clear",
       "partly": "Partly cloudy",
-      "overcast": "Overcast"
+      "overcast": "Overcast",
+      "place": {
+        "hut": "Hut",
+        "shelter": "Shelter",
+        "terrain": "Open ground",
+        "water": "water nearby"
+      }
     },
     "gear": {
       "title": "Gear check",

@@ -28,6 +28,15 @@ def _kind(tags: dict) -> str | None:
     return None
 
 
+# amenity=shelter covers everything from cabins to wind walls; only these
+# shelter_type values mean a roof to sleep under.
+_ROOFED_SHELTER_TYPES = {"basic_hut", "lean_to", "weather_shelter"}
+
+
+def _roofed(kind: str, tags: dict) -> bool:
+    return kind == "hut" or (kind == "shelter" and tags.get("shelter_type") in _ROOFED_SHELTER_TYPES)
+
+
 async def find_route_pois(
     path: list[tuple[float, float]], cache_key: object
 ) -> list[RoutePoi] | None:
@@ -77,6 +86,7 @@ async def find_route_pois(
                 lat=point[0],
                 lon=point[1],
                 off_route_m=off_route_m,
+                roofed=_roofed(kind, tags),
             )
         )
     pois.sort(key=lambda poi: poi.off_route_m)
@@ -90,6 +100,8 @@ def _self_check() -> None:
     assert _kind({"amenity": "shelter", "shelter_type": "public_transport"}) is None
     assert _kind({"natural": "spring"}) == "water"
     assert _kind({"amenity": "parking"}) is None
+    assert _roofed("hut", {}) and _roofed("shelter", {"shelter_type": "basic_hut"})
+    assert not _roofed("shelter", {}) and not _roofed("shelter", {"shelter_type": "rock_shelter"})
 
 
 if __name__ == "__main__":

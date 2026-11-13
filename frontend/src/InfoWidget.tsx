@@ -23,6 +23,8 @@ interface InfoWidgetProps {
   hoverText?: ReactNode;
   /** Fill the parent's width (grid cell) instead of the fixed 300px. */
   fluid?: boolean;
+  /** Makes the card an action (button semantics, keyboard, pointer cursor). */
+  onClick?: () => void;
 }
 
 /** Card size: 300px wide (unless `fluid`) × 150px tall. */
@@ -78,6 +80,7 @@ export default function InfoWidget({
   variant,
   hoverText,
   fluid,
+  onClick,
 }: InfoWidgetProps) {
   const resolvedColor = status ? STATUS_COLORS[status] : color ?? "var(--widget-default)";
   const isIncomplete = variant === "incomplete";
@@ -97,8 +100,21 @@ export default function InfoWidget({
 
   return (
     <div
-      className={`iw ${isIncomplete ? "iw-incomplete" : ""} ${isDaynight ? "iw-daynight" : ""} ${isMoon ? "iw-moon" : ""}`}
+      className={`iw ${isIncomplete ? "iw-incomplete" : ""} ${isDaynight ? "iw-daynight" : ""} ${isMoon ? "iw-moon" : ""} ${onClick ? "iw-action" : ""}`}
       style={style}
+      {...(onClick
+        ? {
+            role: "button",
+            tabIndex: 0,
+            onClick,
+            onKeyDown: (event: React.KeyboardEvent) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onClick();
+              }
+            },
+          }
+        : {})}
     >
       {/* Dot-matrix texture — ::after on .iw, masked to top-right corner */}
       {/* Top row: title (left) + badge (right), vertically centered together */}

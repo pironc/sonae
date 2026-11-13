@@ -60,6 +60,16 @@
     0 3px 10px -2px rgba(0, 0, 0, 0.04);
 }
 
+/* Action cards (onClick): keyboard focus ring; a slight press. */
+.iw-action:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+.iw-action:active {
+  transform: scale(0.99);
+}
+
 /* ---- Dot-matrix texture (::after) ----
    Radiates from top-right corner: dense there, fading left and downwards. */
 

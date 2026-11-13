@@ -110,15 +110,19 @@ export default function RouteDetailPage() {
     const at = (lat: number, lon: number) => nearestPathKm(detail.path, [lat, lon]) * scale;
     const nights = conditions.insights?.nights ?? [];
     return [
-      ...(conditions.pois?.pois ?? []).map((poi) => ({
-        km: at(poi.lat, poi.lon),
-        kind: poi.kind,
-        label: poi.name ?? t(`insights.markers.${poi.kind}`),
-      })),
+      ...(conditions.pois?.pois ?? [])
+        .filter((poi) => poi.roofed || poi.kind === "water")
+        .map((poi) => ({
+          km: at(poi.lat, poi.lon),
+          kind: poi.kind,
+          label: poi.name ?? t(`insights.markers.${poi.kind}`),
+        })),
       ...nights.map((night, index) => ({
         km: at(night.lat, night.lon),
         kind: "camp" as const,
-        label: t("insights.markers.camp", { night: index + 1 }),
+        label: [t("insights.markers.camp", { night: index + 1 }), night.name]
+          .filter(Boolean)
+          .join(" · "),
       })),
     ];
   }, [detail, conditions.insights, conditions.pois, t]);

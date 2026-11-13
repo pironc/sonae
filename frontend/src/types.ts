@@ -163,12 +163,16 @@ export interface WalkingConditions {
   rain_max_pct: number;
 }
 
-/** One night at an estimated camp spot (arrival → next-morning departure). */
+/** One night at a suggested camp spot (arrival → next-morning departure). */
 export interface NightConditions {
   date: string;
   lat: number;
   lon: number;
   elevation_m: number;
+  /** A mapped hut / roofed shelter, or open ground on the trail. */
+  kind: "hut" | "shelter" | "terrain";
+  name: string | null;
+  near_water: boolean;
   low_c: number;
   feels_low_c: number;
   wind_max_kmh: number;
@@ -183,6 +187,8 @@ export interface RouteInsights {
   nights: NightConditions[];
   sunrise: string | null;
   sunset: string | null;
+  /** Camps were chosen knowing the route's huts / water. */
+  with_places?: boolean;
   /** When the stored forecast was taken. */
   fetched_at?: string | null;
 }
@@ -234,6 +240,8 @@ export interface RoutePoi {
   lat: number;
   lon: number;
   off_route_m: number;
+  /** A hut, or a shelter with a roof to sleep under (not a wind wall). */
+  roofed: boolean;
 }
 
 export interface RoutePois {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { checkRouteGear, getRouteInsights, getRoutePois, updateSavedRoute } from "./api";
 import DateRangePicker from "./DateRangePicker";
 import InfoWidget from "./InfoWidget";
@@ -131,6 +131,24 @@ export function useRouteConditions(detail: SavedRouteDetail | null): RouteCondit
     };
   }, [hash]);
 
+  // The first forecast doesn't wait for the (slow) huts / water lookup, so its
+  // camps were picked without them: once places are in, ask again — once.
+  const repickedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!hash || repickedFor.current === hash) return;
+    if (pois?.status !== "ok" || insights?.status !== "ok" || insights.with_places) return;
+    repickedFor.current = hash;
+    let cancelled = false;
+    getRouteInsights(hash)
+      .then((next) => {
+        if (!cancelled) setInsights(next);
+      })
+      .catch((err) => console.error(err));
+    return () => {
+      cancelled = true;
+    };
+  }, [hash, pois, insights]);
+
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(() => {
     if (!hash) return;
@@ -216,6 +234,13 @@ export default function RouteInsights({
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { insights, gear, pois, refresh, refreshing } = conditions;
+  const navigate = useNavigate();
+  const nightsRef = useRef<HTMLDivElement>(null);
+  /** Owner without a usable forecast: the weather card leads to the date picker. */
+  const scrollToDates = () =>
+    document
+      .querySelector(".route-detail-dates")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
 
   // Sunrise / sunset arrive as naive local times at the trailhead: parsing them
   // as browser-local keeps that wall clock whatever timezone the viewer is in.
@@ -253,8 +278,9 @@ export default function RouteInsights({
   // Moon on the first evening of the trip — needs a date, not a forecast.
   const moon = detail.planned_start ? moonPhase(new Date(detail.planned_start)) : null;
 
-  const refuges = (pois?.pois ?? []).filter((poi) => poi.kind !== "water");
-  const waterCount = (pois?.pois ?? []).length - refuges.length;
+  // OSM "shelters" include wind walls and overhangs: only roofed ones count.
+  const refuges = (pois?.pois ?? []).filter((poi) => poi.roofed);
+  const waterCount = (pois?.pois ?? []).filter((poi) => poi.kind === "water").length;
   const placesPending = !pois
     ? t("insights.loading")
     : pois.status === "unavailable"
@@ -352,6 +378,9 @@ export default function RouteInsights({
             variant={insights ? "incomplete" : undefined}
             color={insights ? "var(--widget-muted)" : "var(--widget-weather)"}
             hoverText={stateHover}
+            onClick={
+              detail.is_owner && stateKey && stateKey !== "unavailable" ? scrollToDates : undefined
+            }
           />
         )}
 
@@ -416,6 +445,9 @@ export default function RouteInsights({
               </span>
             }
             color="var(--widget-night)"
+            onClick={() =>
+              nightsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+            }
             hoverText={t("insights.nights.hover", {
               date: day(coldest.date),
               elevation: formatElevation(coldest.elevation_m, unit),
@@ -510,11 +542,12 @@ export default function RouteInsights({
           variant={gear?.status === "incomplete" ? "incomplete" : undefined}
           color="var(--widget-muted)"
           hoverText={gearHover}
+          onClick={() => navigate("/settings#gear")}
         />
       </div>
 
       {nights.length > 0 ? (
-        <div className="route-insights-card">
+        <div className="route-insights-card" ref={nightsRef}>
           <h3 className="route-insights-card-title">{t("insights.nights.tableTitle")}</h3>
           <div className="route-insights-table-wrap">
             <table className="route-insights-table">
@@ -533,7 +566,13 @@ export default function RouteInsights({
                 {nights.map((n) => (
                   <tr key={n.date}>
                     <td>{day(n.date)}</td>
-                    <td>{formatElevation(n.elevation_m, unit)}</td>
+                    <td>
+                      {n.name ?? t(`insights.nights.place.${n.kind}`)}
+                      <span className="route-insights-sub">
+                        {formatElevation(n.elevation_m, unit)}
+                        {n.near_water ? ` · ${t("insights.nights.place.water")}` : ""}
+                      </span>
+                    </td>
                     <td>{formatTemp(n.low_c, unit, true)}</td>
                     <td>{formatTemp(n.feels_low_c, unit, true)}</td>
                     <td>{formatWind(n.wind_max_kmh, unit)}</td>
@@ -552,7 +591,7 @@ export default function RouteInsights({
         <div className="route-insights-card">
           <div className="route-insights-card-head">
             <h3 className="route-insights-card-title">{t("insights.gear.title")}</h3>
-            <Link to="/settings" className="route-insights-link">
+            <Link to="/settings#gear" className="route-insights-link">
               {t("insights.gear.manage")}
             </Link>
           </div>

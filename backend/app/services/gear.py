@@ -36,12 +36,14 @@ removable fly", "R-value 4.2", "800 fill down"). Null when nothing is known.
 GEAR_CHECK_SYSTEM_PROMPT = """\
 You are Sonae's gear check. Decide whether the hiker's own gear suits this \
 trip, judging the nights first: sleeping bag and pad against each night's low \
-and wind at the camp elevation, shelter against rain and wind. Then the \
+and wind at the camp elevation, shelter against rain and wind (a night in a hut or shelter needs no tent, \
+and says so). Then the \
 walking hours: insulation and shell against the coldest feels-like and rain.
 
 Context is a dense table. trip= line, walk= extremes over walking hours, then \
-night rows n|date|elev_m|low_c|feel_c|wind_kmh|rain_pct|cloud_pct (none for a \
-day hike), then gear rows category|name|brand|warmth_1to5|comfort_c|protection|\
+night rows n|date|elev_m|low_c|feel_c|wind_kmh|rain_pct|cloud_pct|place (none \
+for a day hike; place is hut / shelter / open ground, with water=near when a \
+source is close), then gear rows category|name|brand|warmth_1to5|comfort_c|protection|\
 weight_g|notes ("-" = unknown).
 
 status:
@@ -111,7 +113,9 @@ def gear_check_context(
     lines = [trip, walk]
     lines += [
         f"{i}|{n.date}|{n.elevation_m:g}|{n.low_c:g}|{n.feels_low_c:g}|"
-        f"{n.wind_max_kmh:g}|{n.rain_max_pct:g}|{n.cloud_pct:g}"
+        f"{n.wind_max_kmh:g}|{n.rain_max_pct:g}|{n.cloud_pct:g}|"
+        f"{_cell(n.name) if n.name else n.kind.replace('terrain', 'open ground')}"
+        f"{' water=near' if n.near_water else ''}"
         for i, n in enumerate(insights.nights, start=1)
     ]
     return "\n".join(lines) + "\ngear:\n" + gear_rows(items)
