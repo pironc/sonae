@@ -1759,26 +1759,32 @@ html.lp-restoring .lp-reveal {
     white-space: nowrap;
   }
 }
-/* Even 14px frame on all four sides: the three dots live inside the 14px top
-   bar instead of making the top thicker than the rest. */
+/* macOS-style window: a 28px title bar with the traffic lights, no side or
+   bottom frame; the content runs edge to edge under the bar. */
 .lp-feature-row.plan-bigger .lp-media {
   aspect-ratio: 16 / 11.5;
-  padding-bottom: 14px;
-  border-radius: 22px;
+  padding-bottom: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 19, 26, 0.1);
+  background: #ffffff;
+  box-shadow: 0 24px 56px -28px rgba(16, 19, 26, 0.3);
 }
 .lp-feature-row .lp-media-chrome {
-  gap: 5px;
-  height: 14px;
-  padding: 0 14px;
-  box-sizing: content-box;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  background: #ececec;
+  border-bottom: 1px solid rgba(16, 19, 26, 0.08);
 }
 .lp-feature-row .lp-media-chrome i {
-  width: 6px;
-  height: 6px;
+  width: 12px;
+  height: 12px;
 }
 .lp-feature-row .lp-media-pane {
-  margin: 0 14px;
-  border-radius: 9px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 /* The scaled canvas (FitPane): fills the pane at 100% when not scaled. */
 .lp-fit {
