@@ -8,6 +8,8 @@ const PAD = { top: 16, right: 12, bottom: 12, left: 12 };
 /** Ignore sub-pixel jitters so a plain click doesn't create a tiny selection. */
 const SELECT_MIN_KM = 0.05;
 const DEFAULT_SIZE = { w: 800, h: 180 };
+/** Markers of one kind closer than this (px) are shown as one, with a count. */
+const MARKER_MERGE_PX = 18;
 
 interface HoverPoint {
   distanceKm: number;
@@ -22,7 +24,7 @@ interface RangeSelection {
   endKm: number;
 }
 
-/** A place pinned on the curve (hut, shelter, water). `km` is profile distance. */
+/** A place shown in the lane under the curve (hut, shelter, water). `km` is profile distance. */
 export interface TerrainMarker {
   km: number;
   kind: "hut" | "shelter" | "water";
@@ -178,7 +180,7 @@ export default function TerrainProfile({
 }: {
   profile: ElevationSample[];
   unit: DistanceUnit;
-  /** Places pinned on the curve (route page: huts, water). */
+  /** Places along the route (route page: huts, water), grouped when close. */
   markers?: TerrainMarker[];
   /** Show high point / low point / steepest grade beside the legend. */
   summary?: boolean;
@@ -334,6 +336,41 @@ export default function TerrainProfile({
     window.addEventListener("mouseup", endDrag);
     return () => window.removeEventListener("mouseup", endDrag);
   }, []);
+
+  // Places sit in a slim lane along the bottom of the plot (water on one row,
+  // huts on the row above) instead of pins on the curve; neighbours of the
+  // same kind closer than a marker's width merge into one counted marker.
+  const markerGroups = useMemo(() => {
+    if (!chart || !markers?.length) return [];
+    type Placed = { marker: TerrainMarker; x: number };
+    const groups: { kind: TerrainMarker["kind"]; x: number; labels: string[] }[] = [];
+    const lanes = { water: "water", hut: "hut", shelter: "hut" } as const;
+    for (const lane of ["water", "hut"] as const) {
+      const xs: Placed[] = markers
+        .filter((marker) => lanes[marker.kind] === lane)
+        .map((marker) => ({
+          marker,
+          x: chart.xAt(Math.max(0, Math.min(chart.maxDist, marker.km))),
+        }))
+        .sort((a, b) => a.x - b.x);
+      let run: Placed[] = [];
+      const flush = () => {
+        if (run.length === 0) return;
+        groups.push({
+          kind: run[0].marker.kind,
+          x: (run[0].x + run[run.length - 1].x) / 2,
+          labels: run.map((item) => item.marker.label),
+        });
+        run = [];
+      };
+      for (const item of xs) {
+        if (run.length > 0 && item.x - run[run.length - 1].x > MARKER_MERGE_PX) flush();
+        run.push(item);
+      }
+      flush();
+    }
+    return groups;
+  }, [chart, markers]);
 
   const activeRange = draft ?? selection;
   const showSelection =
@@ -581,22 +618,17 @@ export default function TerrainProfile({
               )}
             </svg>
 
-            {markers?.map((marker, index) => {
-              const km = Math.max(0, Math.min(layout.maxDist, marker.km));
-              return (
-                <span
-                  key={index}
-                  className={`terrain-marker is-${marker.kind}`}
-                  style={{
-                    left: layout.xAt(km),
-                    // Keep the pin head inside the plot when the place is near the top.
-                    top: Math.max(28, layout.yAt(sampleAtDistance(shown, km).elevation_m)),
-                  }}
-                  title={marker.label}
-                  aria-label={marker.label}
-                />
-              );
-            })}
+            {markerGroups.map((group) => (
+              <span
+                key={`${group.kind}-${group.x.toFixed(1)}`}
+                className={`terrain-place is-${group.kind}${group.labels.length > 1 ? " is-group" : ""}`}
+                style={{ left: group.x }}
+                title={group.labels.join("\n")}
+                aria-label={group.labels.join(", ")}
+              >
+                {group.labels.length > 1 ? group.labels.length : null}
+              </span>
+            ))}
 
             {hover && (
               <div

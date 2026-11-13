@@ -102,8 +102,8 @@ export default function RouteDetailPage() {
     hash != null,
   );
   const conditions = useRouteConditions(detail);
-  // Huts (roofed) and water near the line, pinned on the elevation graph and
-  // marked on the map: where to stop is the hiker's call.
+  // Huts (roofed) and water near the line. Both go in the elevation graph's
+  // places lane; only huts are marked on the map (water would clutter it).
   const places = useMemo(
     () => (conditions.pois?.pois ?? []).filter((poi) => poi.roofed || poi.kind === "water"),
     [conditions.pois],
@@ -183,7 +183,7 @@ export default function RouteDetailPage() {
         });
       }
       addTerrainOverlayLayers(map);
-      // Huts / shelters and water near the line (filled in when the lookup lands).
+      // Huts / shelters near the line (filled in when the lookup lands).
       const token = (name: string) =>
         getComputedStyle(document.documentElement).getPropertyValue(name).trim();
       map.addSource(PLACES_SOURCE_ID, {
@@ -195,13 +195,8 @@ export default function RouteDetailPage() {
         type: "circle",
         source: PLACES_SOURCE_ID,
         paint: {
-          "circle-radius": ["case", ["==", ["get", "kind"], "water"], 4, 6],
-          "circle-color": [
-            "case",
-            ["==", ["get", "kind"], "water"],
-            token("--widget-water"),
-            token("--widget-refuge"),
-          ],
+          "circle-radius": 6,
+          "circle-color": token("--widget-refuge"),
           "circle-stroke-width": 2,
           "circle-stroke-color": token("--canvas"),
         },
@@ -264,12 +259,14 @@ export default function RouteDetailPage() {
       | undefined;
     source?.setData({
       type: "FeatureCollection",
-      features: places.map((poi) => ({
-        type: "Feature",
-        properties: { kind: poi.kind, label: placeLabel(poi) },
-        // MapLibre is [lng, lat]; the API is [lat, lon].
-        geometry: { type: "Point", coordinates: [poi.lon, poi.lat] },
-      })),
+      features: places
+        .filter((poi) => poi.kind !== "water")
+        .map((poi) => ({
+          type: "Feature",
+          properties: { label: placeLabel(poi) },
+          // MapLibre is [lng, lat]; the API is [lat, lon].
+          geometry: { type: "Point", coordinates: [poi.lon, poi.lat] },
+        })),
     });
   }, [mapReady, places, placeLabel]);
 
