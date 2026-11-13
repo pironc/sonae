@@ -411,7 +411,10 @@
       "teal": "Verde azulado",
       "ochre": "Ocre",
       "forest": "Verde bosque"
-    }
+    },
+    "terrainHigh": "Punto más alto",
+    "terrainLow": "Punto más bajo",
+    "terrainSteepest": "Pendiente máx."
   },
   "routes": {
     "title": "Mis rutas",
@@ -1019,6 +1022,44 @@
       "noGearHover": "Añade tu equipo en tu perfil para comprobarlo con esta ruta",
       "noForecastHover": "Tu equipo se compara con el pronóstico cuando las fechas están dentro del alcance",
       "errorHover": "La revisión del equipo no se completó. Inténtalo más tarde"
+    },
+    "moon": {
+      "new": "Luna nueva",
+      "waxingCrescent": "Luna creciente",
+      "firstQuarter": "Cuarto creciente",
+      "waxingGibbous": "Gibosa creciente",
+      "full": "Luna llena",
+      "waningGibbous": "Gibosa menguante",
+      "lastQuarter": "Cuarto menguante",
+      "waningCrescent": "Luna menguante",
+      "hover": "Luna en la primera noche de la ruta",
+      "hoverSky": "Luna en la primera noche\nCielo esa noche: {{sky}}"
+    },
+    "refuges": {
+      "count_one": "{{count}} refugio",
+      "count_other": "{{count}} refugios",
+      "none": "Ninguno cerca",
+      "offRoute": "{{name}} · a {{distance}}",
+      "hut": "Refugio sin nombre",
+      "shelter": "Abrigo sin nombre",
+      "hoverNone": "No hay refugios ni abrigos cartografiados a menos de 1 km de la ruta"
+    },
+    "water": {
+      "title": "Agua",
+      "count_one": "{{count}} fuente",
+      "count_other": "{{count}} fuentes",
+      "none": "Ninguna cartografiada",
+      "hover": "Fuentes y grifos cartografiados a menos de 300 m de la ruta. Comprueba que tengan agua en temporada",
+      "hoverNone": "No hay fuentes ni grifos cartografiados a menos de 300 m. Lleva el agua que necesites"
+    },
+    "places": {
+      "unavailable": "Los datos del mapa no están disponibles ahora. Inténtalo más tarde"
+    },
+    "markers": {
+      "camp": "Campamento, noche {{night}}",
+      "hut": "Refugio",
+      "shelter": "Abrigo",
+      "water": "Agua"
     }
   },
   "gear": {

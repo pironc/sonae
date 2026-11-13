@@ -1,7 +1,7 @@
 import maplibregl from "maplibre-gl";
 import { addScaleControl } from "./mapScale";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { pageTitle, usePageTitle } from "./usePageTitle";
 import { IconMore } from "./menuIcons";
@@ -13,8 +13,9 @@ import { deleteSavedRoute, getSavedRoute, updateSavedRoute } from "./api";
 import ConfirmDialog from "./ConfirmDialog";
 import { mapStyleUrl } from "./mapConfig";
 import ShareDialog from "./ShareDialog";
-import RouteInsights from "./RouteInsights";
-import TerrainProfile from "./TerrainProfile";
+import { nearestPathKm, pathDistanceKm } from "./pathGeometry";
+import RouteInsights, { TripDates, useRouteConditions } from "./RouteInsights";
+import TerrainProfile, { type TerrainMarker } from "./TerrainProfile";
 import { useUnits } from "./auth/useUnits";
 import type { SavedRouteDetail } from "./types";
 import { formatDistance, formatDuration, formatElevation } from "./units";
@@ -98,6 +99,29 @@ export default function RouteDetailPage() {
     pageTitle(detail ? detail.title || t("routes.untitled") : t("map.myRoutes")),
     hash != null,
   );
+  const conditions = useRouteConditions(detail);
+  // Night camps, huts and water pinned on the elevation graph. Places are
+  // located on the full path, then scaled to the (downsampled) profile's km.
+  const terrainMarkers = useMemo<TerrainMarker[]>(() => {
+    if (!detail || detail.path.length < 2 || detail.elevation_profile.length < 2) return [];
+    const pathKm = pathDistanceKm(detail.path);
+    const profileKm = detail.elevation_profile[detail.elevation_profile.length - 1].distance_km;
+    const scale = pathKm > 0 ? profileKm / pathKm : 1;
+    const at = (lat: number, lon: number) => nearestPathKm(detail.path, [lat, lon]) * scale;
+    const nights = conditions.insights?.nights ?? [];
+    return [
+      ...(conditions.pois?.pois ?? []).map((poi) => ({
+        km: at(poi.lat, poi.lon),
+        kind: poi.kind,
+        label: poi.name ?? t(`insights.markers.${poi.kind}`),
+      })),
+      ...nights.map((night, index) => ({
+        km: at(night.lat, night.lon),
+        kind: "camp" as const,
+        label: t("insights.markers.camp", { night: index + 1 }),
+      })),
+    ];
+  }, [detail, conditions.insights, conditions.pois, t]);
   const detailRef = useRef(detail);
   detailRef.current = detail;
   /** Rebuild the map only when the route identity changes — not on metadata
@@ -356,18 +380,15 @@ export default function RouteDetailPage() {
                   unit={unit}
                   onHoverDistance={setTerrainHoverKm}
                   onSelectionChange={setTerrainSelectionKm}
+                  markers={terrainMarkers}
+                  summary
                 />
               </div>
             ) : (
               <p className="hint route-detail-no-terrain">{t("map.noElevation")}</p>
             )}
             {!loading && detail ? (
-              <RouteInsights
-                key={detail.hash}
-                detail={detail}
-                unit={unit}
-                onDetailChange={(next) => setState({ status: "ready", detail: next })}
-              />
+              <RouteInsights detail={detail} unit={unit} conditions={conditions} />
             ) : null}
           </section>
 
@@ -535,6 +556,12 @@ export default function RouteDetailPage() {
                   </div>
                 </div>
               </div>
+
+              <TripDates
+                key={detail.hash}
+                detail={detail}
+                onDetailChange={(next) => setState({ status: "ready", detail: next })}
+              />
             </aside>
           )}
         </div>

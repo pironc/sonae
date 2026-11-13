@@ -54,6 +54,8 @@
   --widget-moon: #e8d5a3;
   --widget-moon-badge: #c9b87e;
   --widget-muted: #6b7280;
+  --widget-night: #3d4a8f;
+  --widget-water: #1f9aa3;
   --widget-ok: #0fbc6d;
   --widget-warn: #f97812;
   --widget-bad: #d93a3a;
@@ -1735,6 +1737,18 @@ img.route-detail-avatar {
   color: var(--faint);
 }
 
+/* Trip dates under "Created by": same divider + small-caps label rhythm. */
+.route-detail-dates {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
+
+.route-detail-dates-text {
+  font-size: 14px;
+  color: var(--ink);
+}
+
 .route-detail-visuals {
   min-width: 0;
   display: flex;
@@ -1862,26 +1876,41 @@ img.route-detail-avatar {
   color: var(--ink);
 }
 
-/* The owner's date control takes the first grid cell, beside the cards. */
-.route-insights-dates {
-  min-width: 0;
-  min-height: 150px;
-}
-
-.route-insights-dates .field-label {
-  margin: 0 0 6px;
-}
-
 .route-insights-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
   gap: 12px;
-  align-items: start;
 }
 
-/* Informational here, not links (the landing cards keep their pointer). */
+/* Informational here, not links (the landing cards keep their pointer).
+   Four across in the route column, so the cards run tighter than the landing's
+   fixed 300px ones. */
 .route-insights-grid .iw {
   cursor: default;
+  --iw-pad: 20px;
+}
+
+.route-insights-grid .iw-value {
+  font-size: 24px;
+}
+
+.route-insights-grid .iw-weather-value,
+.route-insights-grid .iw-compact-value {
+  font-size: 21px;
+}
+
+.route-insights-grid .iw-elev-stats {
+  gap: 10px;
+  font-size: 19px;
+}
+
+.route-insights-grid .iw-moon-value {
+  font-size: 18px;
+}
+
+.route-insights-grid .iw-weather-value span,
+.route-insights-grid .iw-moon-value span {
+  font-size: 14px;
 }
 
 .route-insights-card {
@@ -3780,6 +3809,55 @@ img.route-detail-avatar {
   background: var(--canvas);
   pointer-events: none;
   box-sizing: border-box;
+}
+
+/* Pins on the curve: a stem rising from the line to a small coloured head.
+   Hoverable (native title) — everything else in the plot stays click-through. */
+.terrain-marker {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  margin-top: -26px;
+  border: 2px solid var(--canvas);
+  border-radius: 50%;
+  background: var(--ink);
+  box-sizing: border-box;
+  cursor: default;
+}
+
+.terrain-marker::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1.5px;
+  height: 16px;
+  margin-left: -0.75px;
+  background: inherit;
+}
+
+.terrain-marker.is-hut,
+.terrain-marker.is-shelter {
+  background: var(--widget-refuge);
+}
+
+.terrain-marker.is-water {
+  background: var(--widget-water);
+}
+
+.terrain-summary {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.terrain-summary b {
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .terrain-svg.selecting {

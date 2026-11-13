@@ -12,6 +12,7 @@ const DEFAULT_SIZE = { w: 800, h: 180 };
 interface HoverPoint {
   distanceKm: number;
   elevationM: number;
+  gradePct: number;
   x: number;
   y: number;
 }
@@ -19,6 +20,13 @@ interface HoverPoint {
 interface RangeSelection {
   startKm: number;
   endKm: number;
+}
+
+/** A place pinned on the curve (night camp, hut, water…). `km` is profile distance. */
+export interface TerrainMarker {
+  km: number;
+  kind: "camp" | "hut" | "shelter" | "water";
+  label: string;
 }
 
 interface SegmentStats {
@@ -43,6 +51,17 @@ function sampleAtDistance(profile: ElevationSample[], distanceKm: number): Eleva
     }
   }
   return last;
+}
+
+/** Slope in % at `distanceKm`, measured across `windowKm` centred on it. */
+function gradeAt(profile: ElevationSample[], distanceKm: number, windowKm: number): number {
+  const first = profile[0].distance_km;
+  const last = profile[profile.length - 1].distance_km;
+  const a = Math.max(first, distanceKm - windowKm / 2);
+  const b = Math.min(last, distanceKm + windowKm / 2);
+  if (b - a <= 0) return 0;
+  const rise = sampleAtDistance(profile, b).elevation_m - sampleAtDistance(profile, a).elevation_m;
+  return (rise / ((b - a) * 1000)) * 100;
 }
 
 function segmentStats(
@@ -152,9 +171,15 @@ export default function TerrainProfile({
   unit,
   onHoverDistance,
   onSelectionChange,
+  markers,
+  summary,
 }: {
   profile: ElevationSample[];
   unit: DistanceUnit;
+  /** Places pinned on the curve (route page: camps, huts, water). */
+  markers?: TerrainMarker[];
+  /** Show high point / low point / steepest grade beside the legend. */
+  summary?: boolean;
   onHoverDistance?: (distanceKm: number | null) => void;
   onSelectionChange?: (range: { startKm: number; endKm: number } | null) => void;
 }) {
@@ -239,7 +264,19 @@ export default function TerrainProfile({
       flush();
     }
 
+    // Grade is read over ~100 m (longer on long routes) so DEM noise between
+    // neighbouring samples doesn't show up as a cliff.
+    const gradeWindowKm = Math.max(0.1, maxDist / 100);
+    let steepest = 0;
+    for (const p of shown) {
+      steepest = Math.max(steepest, Math.abs(gradeAt(shown, p.distance_km, gradeWindowKm)));
+    }
+
     return {
+      minElev,
+      maxElev,
+      gradeWindowKm,
+      steepest,
       viewW,
       viewH,
       maxDist,
@@ -362,6 +399,7 @@ export default function TerrainProfile({
     setHover({
       distanceKm: sample.distance_km,
       elevationM: sample.elevation_m,
+      gradePct: gradeAt(shown, sample.distance_km, layout.gradeWindowKm),
       x: layout.xAt(sample.distance_km),
       y: layout.yAt(sample.elevation_m),
     });
@@ -427,16 +465,33 @@ export default function TerrainProfile({
         </div>
 
         <div className="terrain-plot-main">
-          {layout.hasSurface && (
-            <div className="terrain-surface-legend" aria-hidden="true">
-              <span>
-                <i className="terrain-surface-swatch is-trail" />
-                {t("map.trail")}
-              </span>
-              <span>
-                <i className="terrain-surface-swatch is-road" />
-                {t("map.road")}
-              </span>
+          {(layout.hasSurface || summary) && (
+            <div className="terrain-surface-legend">
+              {layout.hasSurface && (
+                <>
+                  <span aria-hidden="true">
+                    <i className="terrain-surface-swatch is-trail" />
+                    {t("map.trail")}
+                  </span>
+                  <span aria-hidden="true">
+                    <i className="terrain-surface-swatch is-road" />
+                    {t("map.road")}
+                  </span>
+                </>
+              )}
+              {summary && (
+                <span className="terrain-summary">
+                  <span>
+                    {t("map.terrainHigh")} <b>{formatElevation(layout.maxElev, unit)}</b>
+                  </span>
+                  <span>
+                    {t("map.terrainLow")} <b>{formatElevation(layout.minElev, unit)}</b>
+                  </span>
+                  <span>
+                    {t("map.terrainSteepest")} <b>{Math.round(layout.steepest)}%</b>
+                  </span>
+                </span>
+              )}
             </div>
           )}
           <div className="terrain-svg-wrap" ref={plotRef}>
@@ -524,6 +579,23 @@ export default function TerrainProfile({
               )}
             </svg>
 
+            {markers?.map((marker, index) => {
+              const km = Math.max(0, Math.min(layout.maxDist, marker.km));
+              return (
+                <span
+                  key={index}
+                  className={`terrain-marker is-${marker.kind}`}
+                  style={{
+                    left: layout.xAt(km),
+                    // Keep the pin head inside the plot when the camp is near the top.
+                    top: Math.max(28, layout.yAt(sampleAtDistance(shown, km).elevation_m)),
+                  }}
+                  title={marker.label}
+                  aria-label={marker.label}
+                />
+              );
+            })}
+
             {hover && (
               <div
                 className="terrain-hover-dot"
@@ -566,6 +638,11 @@ export default function TerrainProfile({
                 <span>{formatDistance(hover.distanceKm, unit)}</span>
                 <span className="terrain-tooltip-sep">·</span>
                 <span>{formatElevation(hover.elevationM, unit)}</span>
+                <span className="terrain-tooltip-sep">·</span>
+                <span>
+                  {hover.gradePct > 0 ? "+" : hover.gradePct < 0 ? "−" : ""}
+                  {Math.abs(Math.round(hover.gradePct))}%
+                </span>
               </div>
             )
           )}

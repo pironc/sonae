@@ -39,6 +39,7 @@ from app.models.schemas import (
     GearCheck,
     RouteInsights,
     RouteMember,
+    RoutePois,
     SaveRouteRequest,
     SavedRouteDetail,
     SavedRouteSummary,
@@ -48,6 +49,7 @@ from app.models.schemas import (
 from app.routers.gear import list_user_gear
 from app.services.gear import check_gear, gear_check_context
 from app.services.insights import build_route_insights
+from app.services.pois import find_route_pois
 from app.services.thumbnail import bake_route_thumbnail
 from app.utils.geo import clean_latlon_path, downsample_even
 
@@ -344,6 +346,25 @@ async def get_route_insights(
     conditions, daylight. Same visibility gate as the route."""
     route = await _viewable_route(db, route_hash, user)
     return await build_route_insights(route.meta or {})
+
+
+@router.get("/{route_hash}/pois", response_model=RoutePois)
+async def get_route_pois(
+    route_hash: str,
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> RoutePois:
+    """Huts, shelters and water sources near the line. Same visibility gate."""
+    route = await _viewable_route(db, route_hash, user)
+    path = clean_latlon_path((route.meta or {}).get("path") or [])
+    if len(path) < 2:
+        return RoutePois(status="ok")
+    # Keyed on the line itself: an edited route gets a fresh lookup, a
+    # favourite / dates patch does not.
+    pois = await find_route_pois(path, (route.public_hash, len(path), path[0], path[-1]))
+    if pois is None:
+        return RoutePois(status="unavailable")
+    return RoutePois(status="ok", pois=pois)
 
 
 @router.post("/{route_hash}/gear-check", response_model=GearCheck)

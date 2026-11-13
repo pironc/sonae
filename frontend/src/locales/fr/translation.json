@@ -411,7 +411,10 @@
       "teal": "Bleu sarcelle",
       "ochre": "Ocre",
       "forest": "Vert forêt"
-    }
+    },
+    "terrainHigh": "Point haut",
+    "terrainLow": "Point bas",
+    "terrainSteepest": "Pente max"
   },
   "routes": {
     "title": "Mes itinéraires",
@@ -1019,6 +1022,44 @@
       "noGearHover": "Ajoutez votre matériel dans votre profil pour le vérifier pour ce trek",
       "noForecastHover": "Votre matériel est comparé aux prévisions dès que les dates sont à portée",
       "errorHover": "La vérification du matériel n'a pas abouti. Réessayez plus tard"
+    },
+    "moon": {
+      "new": "Nouvelle lune",
+      "waxingCrescent": "Premier croissant",
+      "firstQuarter": "Premier quartier",
+      "waxingGibbous": "Gibbeuse croissante",
+      "full": "Pleine lune",
+      "waningGibbous": "Gibbeuse décroissante",
+      "lastQuarter": "Dernier quartier",
+      "waningCrescent": "Dernier croissant",
+      "hover": "Lune le premier soir du trek",
+      "hoverSky": "Lune le premier soir\nCiel cette nuit-là : {{sky}}"
+    },
+    "refuges": {
+      "count_one": "{{count}} refuge",
+      "count_other": "{{count}} refuges",
+      "none": "Aucun à proximité",
+      "offRoute": "{{name}} · à {{distance}}",
+      "hut": "Refuge sans nom",
+      "shelter": "Abri sans nom",
+      "hoverNone": "Aucun refuge ni abri cartographié à moins de 1 km de l'itinéraire"
+    },
+    "water": {
+      "title": "Eau",
+      "count_one": "{{count}} point d'eau",
+      "count_other": "{{count}} points d'eau",
+      "none": "Aucun cartographié",
+      "hover": "Sources et robinets cartographiés à moins de 300 m de l'itinéraire. Vérifiez qu'ils coulent en saison",
+      "hoverNone": "Aucune source ni robinet cartographié à moins de 300 m. Emportez ce qu'il vous faut"
+    },
+    "places": {
+      "unavailable": "Les données cartographiques ne sont pas disponibles pour le moment. Réessayez plus tard"
+    },
+    "markers": {
+      "camp": "Bivouac, nuit {{night}}",
+      "hut": "Refuge",
+      "shelter": "Abri",
+      "water": "Eau"
     }
   },
   "gear": {

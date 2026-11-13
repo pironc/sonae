@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { checkRouteGear, getRouteInsights, updateSavedRoute } from "./api";
+import { checkRouteGear, getRouteInsights, getRoutePois, updateSavedRoute } from "./api";
 import DateRangePicker from "./DateRangePicker";
 import InfoWidget from "./InfoWidget";
+import { moonPhase } from "./moon";
 import WipeCopy from "./WipeCopy";
 import type {
   DistanceUnit,
   GearCheck,
   NightConditions,
   RouteInsights as Insights,
+  RoutePois,
   SavedRouteDetail,
 } from "./types";
 import { formatElevation, formatTemp, formatWind } from "./units";
 import {
   DownArrow,
+  DropIcon,
   ElevationIcon,
   GearIcon,
   MoonPhaseIcon,
+  ShelterIcon,
   SunIcon,
+  TentIcon,
   UpArrow,
   WeatherIcon,
 } from "./widgetIcons";
@@ -47,55 +52,50 @@ function skyKey(cloudPct: number): "clear" | "partly" | "overcast" {
   return cloudPct < 25 ? "clear" : cloudPct < 60 ? "partly" : "overcast";
 }
 
-/** Trip conditions for a saved route: live weather / elevation / daylight /
- *  nights / gear widgets (the landing "snapshots", with real data), the owner's
- *  trip-date control, and the per-night + gear-advice detail underneath. */
-export default function RouteInsights({
-  detail,
-  unit,
-  onDetailChange,
-}: {
-  detail: SavedRouteDetail;
-  unit: DistanceUnit;
-  onDetailChange: (next: SavedRouteDetail) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
+export interface RouteConditions {
+  /** null while loading. */
+  insights: Insights | null;
+  gear: GearCheck | null;
+  pois: RoutePois | null;
+}
+
+/** Loads everything the route page shows about the trip: the forecast for the
+ *  saved dates, the viewer's gear verdict, and huts / water near the line. */
+export function useRouteConditions(detail: SavedRouteDetail | null): RouteConditions {
   const [insights, setInsights] = useState<Insights | null>(null);
   const [gear, setGear] = useState<GearCheck | null>(null);
-  const [range, setRange] = useState<{ start: string | null; end: string | null }>(() => ({
-    start: localDay(detail.planned_start),
-    end: localDay(detail.planned_end),
-  }));
-  const saveTimer = useRef<number | null>(null);
-  useEffect(() => () => {
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-  }, []);
+  const [pois, setPois] = useState<RoutePois | null>(null);
+  const hash = detail?.hash ?? null;
+  const plannedStart = detail?.planned_start ?? null;
+  const plannedEnd = detail?.planned_end ?? null;
 
   // Forecast follows the route + its saved dates.
   useEffect(() => {
+    if (!hash) return;
     let cancelled = false;
     setInsights(null);
     setGear(null);
-    getRouteInsights(detail.hash)
+    getRouteInsights(hash)
       .then((next) => {
         if (!cancelled) setInsights(next);
       })
       .catch((err) => {
         console.error(err);
-        if (!cancelled) setInsights({ status: "unavailable", walking: null, nights: [], sunrise: null, sunset: null });
+        if (!cancelled) {
+          setInsights({ status: "unavailable", walking: null, nights: [], sunrise: null, sunset: null });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [detail.hash, detail.planned_start, detail.planned_end]);
+  }, [hash, plannedStart, plannedEnd]);
 
   // Gear verdict needs a forecast; the backend short-circuits "no gear" cheaply.
   useEffect(() => {
-    if (!insights) return;
+    if (!hash || !insights) return;
     let cancelled = false;
     setGear(null);
-    checkRouteGear(detail.hash)
+    checkRouteGear(hash)
       .then((next) => {
         if (!cancelled) setGear(next);
       })
@@ -106,7 +106,50 @@ export default function RouteInsights({
     return () => {
       cancelled = true;
     };
-  }, [detail.hash, insights]);
+  }, [hash, insights]);
+
+  // Places depend on the line only, not the dates.
+  useEffect(() => {
+    if (!hash) return;
+    let cancelled = false;
+    setPois(null);
+    getRoutePois(hash)
+      .then((next) => {
+        if (!cancelled) setPois(next);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (!cancelled) setPois({ status: "unavailable", pois: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hash]);
+
+  return { insights, gear, pois };
+}
+
+/** Sidebar control: the owner picks the trip dates (saved on the route); other
+ *  viewers just read them. Renders nothing for a viewer when no dates are set. */
+export function TripDates({
+  detail,
+  onDetailChange,
+}: {
+  detail: SavedRouteDetail;
+  onDetailChange: (next: SavedRouteDetail) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [range, setRange] = useState<{ start: string | null; end: string | null }>(() => ({
+    start: localDay(detail.planned_start),
+    end: localDay(detail.planned_end),
+  }));
+  const saveTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    },
+    [],
+  );
 
   function onRangeChange(start: string | null, end: string | null) {
     setRange({ start, end });
@@ -121,6 +164,43 @@ export default function RouteInsights({
         .catch((err) => console.error(err));
     }, 700);
   }
+
+  if (!detail.is_owner && !range.start) return null;
+  const pretty = (day: string) =>
+    new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric", month: "short" }).format(
+      new Date(`${day}T12:00:00`),
+    );
+
+  return (
+    <div className="route-detail-dates">
+      <span className="route-detail-creator-label">{t("map.tripDates")}</span>
+      {detail.is_owner ? (
+        <DateRangePicker start={range.start} end={range.end} onChange={onRangeChange} />
+      ) : (
+        <span className="route-detail-dates-text">
+          {range.start ? pretty(range.start) : ""}
+          {range.end && range.end !== range.start ? ` – ${pretty(range.end)}` : ""}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Trip conditions for a saved route: the landing "snapshot" widgets fed with
+ *  real data (weather, elevation, daylight, nights, moon, refuges, water,
+ *  gear), plus the per-night and gear-advice detail underneath. */
+export default function RouteInsights({
+  detail,
+  unit,
+  conditions,
+}: {
+  detail: SavedRouteDetail;
+  unit: DistanceUnit;
+  conditions: RouteConditions;
+}) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const { insights, gear, pois } = conditions;
 
   // Sunrise / sunset arrive as naive local times at the trailhead: parsing them
   // as browser-local keeps that wall clock whatever timezone the viewer is in.
@@ -155,6 +235,25 @@ export default function RouteInsights({
       ? Math.round((new Date(ok.sunset).getTime() - new Date(ok.sunrise).getTime()) / 60000)
       : null;
 
+  // Moon on the first evening of the trip — needs a date, not a forecast.
+  const moon = detail.planned_start ? moonPhase(new Date(detail.planned_start)) : null;
+
+  const refuges = (pois?.pois ?? []).filter((poi) => poi.kind !== "water");
+  const waterCount = (pois?.pois ?? []).length - refuges.length;
+  const placesPending = !pois
+    ? t("insights.loading")
+    : pois.status === "unavailable"
+      ? t("insights.state.unavailable.value")
+      : null;
+  const refugeValue =
+    placesPending ??
+    (refuges.length > 0
+      ? t("insights.refuges.count", { count: refuges.length })
+      : t("insights.refuges.none"));
+  const waterValue =
+    placesPending ??
+    (waterCount > 0 ? t("insights.water.count", { count: waterCount }) : t("insights.water.none"));
+
   const gearValue = !gear
     ? t("insights.gear.checking")
     : gear.status !== "incomplete"
@@ -178,13 +277,6 @@ export default function RouteInsights({
       <h2 className="route-insights-title">{t("insights.title")}</h2>
 
       <div className="route-insights-grid">
-        {detail.is_owner ? (
-          <div className="route-insights-dates">
-            <span className="field-label">{t("map.tripDates")}</span>
-            <DateRangePicker start={range.start} end={range.end} onChange={onRangeChange} />
-          </div>
-        ) : null}
-
         {walking ? (
           <InfoWidget
             fluid
@@ -270,17 +362,15 @@ export default function RouteInsights({
         {coldest ? (
           <InfoWidget
             fluid
-            badge={<MoonPhaseIcon />}
+            badge={<TentIcon />}
             title={t("insights.nights.title")}
             value={
-              <span className="iw-moon-value">
+              <span className="iw-weather-value">
                 {t("insights.nights.low", { temp: formatTemp(coldest.low_c, unit, true) })}{" "}
                 <span>{t("insights.nights.count", { count: nights.length })}</span>
               </span>
             }
-            variant="moon"
-            color="var(--widget-moon)"
-            badgeColor="var(--widget-moon-badge)"
+            color="var(--widget-night)"
             hoverText={t("insights.nights.hover", {
               date: day(coldest.date),
               elevation: formatElevation(coldest.elevation_m, unit),
@@ -288,6 +378,79 @@ export default function RouteInsights({
             })}
           />
         ) : null}
+
+        {moon ? (
+          <InfoWidget
+            fluid
+            badge={<MoonPhaseIcon />}
+            title={t("widgets.moonPhase.title")}
+            value={
+              <span className="iw-moon-value">
+                {t(`insights.moon.${moon.phase}`)} <span>{Math.round(moon.lit * 100)}%</span>
+              </span>
+            }
+            variant="moon"
+            color="var(--widget-moon)"
+            badgeColor="var(--widget-moon-badge)"
+            hoverText={
+              nights.length > 0
+                ? t("insights.moon.hoverSky", {
+                    sky: t(`insights.nights.${skyKey(nights[0].cloud_pct)}`),
+                  })
+                : t("insights.moon.hover")
+            }
+          />
+        ) : null}
+
+        <InfoWidget
+          fluid
+          badge={pois?.status === "unavailable" ? undefined : <ShelterIcon />}
+          title={t("widgets.refuges.title")}
+          value={
+            <WipeCopy morphKey={refugeValue} as="span" animateInitial={false}>
+              {refugeValue}
+            </WipeCopy>
+          }
+          variant={pois?.status === "unavailable" ? "incomplete" : undefined}
+          color={pois?.status === "unavailable" ? "var(--widget-muted)" : "var(--widget-refuge)"}
+          hoverText={
+            !pois
+              ? undefined
+              : pois.status === "unavailable"
+                ? t("insights.places.unavailable")
+                : refuges.length > 0
+                  ? refuges
+                      .slice(0, 3)
+                      .map((poi) =>
+                        t("insights.refuges.offRoute", {
+                          name: poi.name ?? t(`insights.refuges.${poi.kind}`),
+                          distance: formatElevation(poi.off_route_m, unit),
+                        }),
+                      )
+                      .join("\n")
+                  : t("insights.refuges.hoverNone")
+          }
+        />
+
+        <InfoWidget
+          fluid
+          badge={pois?.status === "unavailable" ? undefined : <DropIcon />}
+          title={t("insights.water.title")}
+          value={
+            <WipeCopy morphKey={waterValue} as="span" animateInitial={false}>
+              {waterValue}
+            </WipeCopy>
+          }
+          variant={pois?.status === "unavailable" ? "incomplete" : undefined}
+          color={pois?.status === "unavailable" ? "var(--widget-muted)" : "var(--widget-water)"}
+          hoverText={
+            !pois
+              ? undefined
+              : pois.status === "unavailable"
+                ? t("insights.places.unavailable")
+                : t(waterCount > 0 ? "insights.water.hover" : "insights.water.hoverNone")
+          }
+        />
 
         <InfoWidget
           fluid

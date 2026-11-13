@@ -224,3 +224,17 @@ export interface GearCheck {
   headline: string | null;
   advice: string[];
 }
+
+/** A hut, shelter or water source close to the route line (from OSM). */
+export interface RoutePoi {
+  kind: "hut" | "shelter" | "water";
+  name: string | null;
+  lat: number;
+  lon: number;
+  off_route_m: number;
+}
+
+export interface RoutePois {
+  status: "ok" | "unavailable";
+  pois: RoutePoi[];
+}

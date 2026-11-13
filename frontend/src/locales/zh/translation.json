@@ -411,7 +411,10 @@
       "teal": "青色",
       "ochre": "赭色",
       "forest": "森林绿"
-    }
+    },
+    "terrainHigh": "最高点",
+    "terrainLow": "最低点",
+    "terrainSteepest": "最大坡度"
   },
   "routes": {
     "title": "我的路线",
@@ -1018,6 +1021,42 @@
       "noGearHover": "在个人资料中添加装备，即可对照这次行程进行检查",
       "noForecastHover": "行程日期进入预报范围后，会用预报检查你的装备",
       "errorHover": "装备检查未完成，请稍后再试"
+    },
+    "moon": {
+      "new": "新月",
+      "waxingCrescent": "蛾眉月",
+      "firstQuarter": "上弦月",
+      "waxingGibbous": "盈凸月",
+      "full": "满月",
+      "waningGibbous": "亏凸月",
+      "lastQuarter": "下弦月",
+      "waningCrescent": "残月",
+      "hover": "行程第一晚的月相",
+      "hoverSky": "行程第一晚的月相\n当晚天空：{{sky}}"
+    },
+    "refuges": {
+      "count_other": "{{count}} 处小屋",
+      "none": "附近没有",
+      "offRoute": "{{name}} · 距路线 {{distance}}",
+      "hut": "未命名小屋",
+      "shelter": "未命名避难所",
+      "hoverNone": "路线 1 公里内没有标注的小屋或避难所"
+    },
+    "water": {
+      "title": "水源",
+      "count_other": "{{count}} 处水源",
+      "none": "无标注",
+      "hover": "路线 300 米内标注的泉水和取水点，请确认当季是否有水",
+      "hoverNone": "路线 300 米内没有标注的泉水或取水点，请带足饮水"
+    },
+    "places": {
+      "unavailable": "暂时无法获取地图数据，请稍后再试"
+    },
+    "markers": {
+      "camp": "营地，第 {{night}} 晚",
+      "hut": "小屋",
+      "shelter": "避难所",
+      "water": "水源"
     }
   },
   "gear": {

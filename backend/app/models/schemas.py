@@ -511,6 +511,21 @@ class RouteInsights(BaseModel):
     sunset: str | None = Field(default=None, description="Naive local ISO time at the start.")
 
 
+class RoutePoi(BaseModel):
+    """A hut, shelter or water source close to the route line (from OSM)."""
+
+    kind: Literal["hut", "shelter", "water"]
+    name: str | None = None
+    lat: float
+    lon: float
+    off_route_m: int
+
+
+class RoutePois(BaseModel):
+    status: Literal["ok", "unavailable"]
+    pois: list[RoutePoi] = Field(default_factory=list)
+
+
 GearCategory = Literal[
     "shelter",
     "sleeping_bag",

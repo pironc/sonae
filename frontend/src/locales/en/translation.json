@@ -411,7 +411,10 @@
       "teal": "Teal",
       "ochre": "Ochre",
       "forest": "Forest"
-    }
+    },
+    "terrainHigh": "High point",
+    "terrainLow": "Low point",
+    "terrainSteepest": "Steepest"
   },
   "routes": {
     "title": "My Routes",
@@ -1019,6 +1022,44 @@
       "noGearHover": "Add your gear in your profile to check it against this trip",
       "noForecastHover": "Your gear is checked against the forecast once trip dates are in range",
       "errorHover": "The gear check didn't complete. Try again later"
+    },
+    "moon": {
+      "new": "New Moon",
+      "waxingCrescent": "Waxing Crescent",
+      "firstQuarter": "First Quarter",
+      "waxingGibbous": "Waxing Gibbous",
+      "full": "Full Moon",
+      "waningGibbous": "Waning Gibbous",
+      "lastQuarter": "Last Quarter",
+      "waningCrescent": "Waning Crescent",
+      "hover": "Moon on the first evening of the trip",
+      "hoverSky": "Moon on the first evening\nSky that night: {{sky}}"
+    },
+    "refuges": {
+      "count_one": "{{count}} hut",
+      "count_other": "{{count}} huts",
+      "none": "None nearby",
+      "offRoute": "{{name}} · {{distance}} away",
+      "hut": "Unnamed hut",
+      "shelter": "Unnamed shelter",
+      "hoverNone": "No huts or shelters mapped within 1 km of the route"
+    },
+    "water": {
+      "title": "Water",
+      "count_one": "{{count}} source",
+      "count_other": "{{count}} sources",
+      "none": "None mapped",
+      "hover": "Springs and taps mapped within 300 m of the route. Check they are running in season",
+      "hoverNone": "No springs or taps mapped within 300 m. Carry what you need"
+    },
+    "places": {
+      "unavailable": "Map data isn't available right now. Try again later"
+    },
+    "markers": {
+      "camp": "Camp, night {{night}}",
+      "hut": "Hut",
+      "shelter": "Shelter",
+      "water": "Water"
     }
   },
   "gear": {

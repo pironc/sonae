@@ -7,6 +7,7 @@ import type {
   GearItemInput,
   RouteChatResponse,
   RouteInsights,
+  RoutePois,
   RoutePlanResponse,
   RouteVisibility,
   SaveRouteRequest,
@@ -225,6 +226,15 @@ export async function getRouteInsights(hash: string): Promise<RouteInsights> {
     credentials: "include",
   });
   if (!response.ok) await throwForStatus(response, "Route insights");
+  return response.json();
+}
+
+/** Huts, shelters and water near the line (OSM lookup; can take a while). */
+export async function getRoutePois(hash: string): Promise<RoutePois> {
+  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}/pois`, {
+    credentials: "include",
+  });
+  if (!response.ok) await throwForStatus(response, "Route places");
   return response.json();
 }
 

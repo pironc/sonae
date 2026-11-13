@@ -80,3 +80,19 @@ export const EMPTY_ROUTE: GeoJSON.Feature<GeoJSON.LineString> = {
   properties: {},
   geometry: { type: "LineString", coordinates: [] },
 };
+
+/** Cumulative distance along `path` to the vertex nearest `point`. */
+export function nearestPathKm(path: [number, number][], point: [number, number]): number {
+  let cumulative = 0;
+  let bestKm = 0;
+  let bestGap = Infinity;
+  for (let i = 0; i < path.length; i++) {
+    if (i > 0) cumulative += haversineKm(path[i - 1], path[i]);
+    const gap = haversineKm(path[i], point);
+    if (gap < bestGap) {
+      bestGap = gap;
+      bestKm = cumulative;
+    }
+  }
+  return bestKm;
+}

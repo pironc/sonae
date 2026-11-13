@@ -98,3 +98,24 @@ export function MoonPhaseIcon() {
     </svg>
   );
 }
+
+export function TentIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M12 4.5 3.5 19h17L12 4.5Zm0 8L8.5 19h7L12 12.5Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function DropIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 3.2c3.3 4 5.9 7.3 5.9 10.6a5.9 5.9 0 0 1-11.8 0c0-3.3 2.6-6.6 5.9-10.6Z" />
+    </svg>
+  );
+}
