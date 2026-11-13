@@ -371,7 +371,7 @@ async def link_google_to_user(
             identity_pw.provider_subject = email
             identity_pw.email_verified = True
 
-    if avatar_data and user.profile and not user.profile.avatar_data:
+    if avatar_data and user.profile and not user.profile.avatar_content_type:
         user.profile.avatar_data = avatar_data
         user.profile.avatar_content_type = avatar_content_type
 
@@ -428,10 +428,13 @@ async def upsert_google_user(
     """
     email = normalize_email(email)
 
+    # "Has a picture?" checks read avatar_content_type, never avatar_data: that
+    # column is deferred, and touching it unloaded in async raises MissingGreenlet
+    # (a 500 on the Google callback). The two are always set/cleared together.
     identity = await get_google_identity(db, subject)
     if identity is not None:
         user = await get_user_by_id(db, identity.user_id)
-        if avatar_data and user and user.profile and not user.profile.avatar_data:
+        if avatar_data and user and user.profile and not user.profile.avatar_content_type:
             user.profile.avatar_data = avatar_data
             user.profile.avatar_content_type = avatar_content_type
         return user
@@ -447,7 +450,7 @@ async def upsert_google_user(
         )
         db.add(user)
         await db.flush()
-    elif avatar_data and user.profile and not user.profile.avatar_data:
+    elif avatar_data and user.profile and not user.profile.avatar_content_type:
         user.profile.avatar_data = avatar_data
         user.profile.avatar_content_type = avatar_content_type
 
