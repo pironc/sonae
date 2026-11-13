@@ -43,16 +43,17 @@ export function SegmentedControl<T extends string>({
       setIndicator({ left: br.left - rr.left - bl, width: br.width });
     };
 
-    measure();
     // Only animate when the user clicked — language changes skip the slide.
+    // Enable the transition in the same commit as the move (not a frame later),
+    // otherwise the very first click jumps instead of sliding.
+    if (wasClick) setReady(true);
+    measure();
     if (wasClick) {
-      const frame = requestAnimationFrame(() => setReady(true));
       const ro = new ResizeObserver(measure);
       ro.observe(root);
       ro.observe(btn);
       window.addEventListener("resize", measure);
       return () => {
-        cancelAnimationFrame(frame);
         ro.disconnect();
         window.removeEventListener("resize", measure);
       };
