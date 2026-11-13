@@ -10,6 +10,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthError } from "../api";
 import WipeCopy from "../WipeCopy";
 import LanguageSelector from "../LanguageSelector";
+import { AuthRidges, AuthSide } from "./AuthSide";
 import { useAuth } from "./AuthContext";
 import GoogleButton from "./GoogleButton";
 import Spinner from "../Spinner";
@@ -284,7 +285,9 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="auth-screen">
+    <div className="auth-screen is-split">
+      <AuthRidges />
+      <AuthSide />
       <div className="auth-card">
         <form
           className="auth-form"
