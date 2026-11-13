@@ -8,11 +8,7 @@ ownership").
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import hmac
 import logging
-import secrets
 import time
 import uuid
 from urllib.parse import urlencode, urlparse
@@ -21,6 +17,7 @@ import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm import undefer
@@ -622,54 +619,34 @@ def _oauth_ticket_secret() -> bytes:
     return raw.encode("utf-8")
 
 
+def _serializer(salt: str) -> URLSafeTimedSerializer:
+    """Signed, timestamped, URL-safe tokens (itsdangerous). One salt per use so
+    a token minted for one purpose can't be replayed as another."""
+    return URLSafeTimedSerializer(_oauth_ticket_secret(), salt=salt)
+
+
 def _sign_oauth_ticket(session_token: str, return_to: str) -> str:
-    exp = str(int(time.time()) + 120)
-    payload = f"{exp}\n{session_token}\n{return_to}"
-    body = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
-    sig = hmac.new(_oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{body}.{sig}"
+    return _serializer("oauth-ticket").dumps([session_token, return_to])
 
 
 def _verify_oauth_ticket(ticket: str) -> tuple[str, str] | None:
     try:
-        body, sig = ticket.rsplit(".", 1)
-        pad = "=" * (-len(body) % 4)
-        payload = base64.urlsafe_b64decode(body + pad).decode("utf-8")
-        exp_s, session_token, return_to = payload.split("\n", 2)
-        if int(exp_s) < int(time.time()):
-            return None
-        expected = hmac.new(
-            _oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected, sig):
-            return None
-        return session_token, return_to
-    except (ValueError, TypeError):
+        session_token, return_to = _serializer("oauth-ticket").loads(ticket, max_age=120)
+        return str(session_token), str(return_to)
+    except (BadSignature, ValueError, TypeError):
         return None
 
 
 def _sign_link_intent(user_id: str) -> str:
-    exp = str(int(time.time()) + 600)
-    payload = f"{exp}.{user_id}"
-    sig = hmac.new(_oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{payload}.{sig}"
+    return _serializer("google-link").dumps(user_id)
 
 
 def _verify_link_intent(ticket: str | None) -> str | None:
     if not ticket:
         return None
     try:
-        exp_s, user_id, sig = ticket.rsplit(".", 2)
-        if int(exp_s) < int(time.time()):
-            return None
-        payload = f"{exp_s}.{user_id}"
-        expected = hmac.new(
-            _oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected, sig):
-            return None
-        return user_id
-    except (ValueError, TypeError):
+        return str(_serializer("google-link").loads(ticket, max_age=600))
+    except (BadSignature, ValueError, TypeError):
         return None
 
 
@@ -681,28 +658,16 @@ def _app_url() -> str:
 
 
 def _sign_email_change(user_id: str, new_email: str) -> str:
-    exp = str(int(time.time()) + settings.email_change_ttl_minutes * 60)
-    payload = f"{exp}\n{user_id}\n{new_email}"
-    body = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
-    sig = hmac.new(_oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{body}.{sig}"
+    return _serializer("email-change").dumps([user_id, new_email])
 
 
 def _verify_email_change(ticket: str) -> tuple[str, str] | None:
     try:
-        body, sig = ticket.rsplit(".", 1)
-        pad = "=" * (-len(body) % 4)
-        payload = base64.urlsafe_b64decode(body + pad).decode("utf-8")
-        exp_s, user_id, new_email = payload.split("\n", 2)
-        if int(exp_s) < int(time.time()):
-            return None
-        expected = hmac.new(
-            _oauth_ticket_secret(), payload.encode("utf-8"), hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected, sig):
-            return None
-        return user_id, new_email
-    except (ValueError, TypeError):
+        user_id, new_email = _serializer("email-change").loads(
+            ticket, max_age=settings.email_change_ttl_minutes * 60
+        )
+        return str(user_id), str(new_email)
+    except (BadSignature, ValueError, TypeError):
         return None
 
 
@@ -788,8 +753,20 @@ async def google_login(
             params["link"] = link_ticket
         return RedirectResponse(f"{callback_origin}/api/auth/google/login?{urlencode(params)}")
 
-    state = secrets.token_urlsafe(24)
-    response = RedirectResponse(google.authorize_url(state, redirect_uri))
+    state = google.new_state()
+    code_verifier = google.new_code_verifier()
+    response = RedirectResponse(await google.authorize_url(state, redirect_uri, code_verifier))
+    # PKCE verifier: host-only, short-lived, read back once by the callback.
+    response.set_cookie(
+        "g_oauth_verifier",
+        code_verifier,
+        max_age=600,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+        domain=None,
+        path="/",
+    )
     # Host-only on the callback host — never COOKIE_DOMAIN here.
     response.set_cookie(
         "g_oauth_state",
@@ -842,11 +819,13 @@ async def google_callback(
         response.delete_cookie("g_oauth_state", domain=None, path="/")
         response.delete_cookie("g_oauth_return", domain=None, path="/")
         response.delete_cookie("g_oauth_link", domain=None, path="/")
+        response.delete_cookie("g_oauth_verifier", domain=None, path="/")
         return response
 
     if error or not code or not state:
         return _fail("google")
-    if state != request.cookies.get("g_oauth_state"):
+    code_verifier = request.cookies.get("g_oauth_verifier")
+    if state != request.cookies.get("g_oauth_state") or not code_verifier:
         return _fail("google_state")
 
     # Derive the redirect URI the same way /google/login did so the token
@@ -854,8 +833,7 @@ async def google_callback(
     redirect_uri = _oauth_redirect_uri(request)
 
     try:
-        token = await google.exchange_code(code, redirect_uri)
-        userinfo = await google.fetch_userinfo(token["access_token"])
+        userinfo = await google.fetch_userinfo(code, redirect_uri, code_verifier)
     except Exception:  # noqa: BLE001 -- any provider error -> friendly redirect
         logger.exception("Google OAuth exchange failed")
         return _fail("google")
@@ -941,6 +919,7 @@ async def google_callback(
     response.delete_cookie("g_oauth_state", domain=None, path="/")
     response.delete_cookie("g_oauth_return", domain=None, path="/")
     response.delete_cookie("g_oauth_link", domain=None, path="/")
+    response.delete_cookie("g_oauth_verifier", domain=None, path="/")
     return response
 
 
