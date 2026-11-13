@@ -10,6 +10,7 @@ import {
   apiUploadAvatar,
 } from "../api";
 import EmailDialog from "../EmailDialog";
+import GearPanel from "../GearPanel";
 import ConfirmDialog from "../ConfirmDialog";
 import PasswordConfirmDialog from "../PasswordConfirmDialog";
 import PasswordDialog from "../PasswordDialog";
@@ -516,6 +517,8 @@ export default function AccountPage() {
               ) : null}
             </dl>
           </section>
+
+          <GearPanel />
 
           <section className="account-panel">
             <h2 className="account-card-title">{t("account.units.title")}</h2>

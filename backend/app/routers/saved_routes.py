@@ -18,10 +18,11 @@ actually see it.
 
 from __future__ import annotations
 
+import logging
 import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,8 +32,12 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.auth import service as auth_service
 from app.auth.deps import get_current_user, get_current_user_optional
 from app.db.models import PermissionRole, Profile, Route, RoutePermission, RouteVisibility, User
+from app.config import get_settings
 from app.db.session import get_db
+from app.inference.factory import get_inference_provider
 from app.models.schemas import (
+    GearCheck,
+    RouteInsights,
     RouteMember,
     SaveRouteRequest,
     SavedRouteDetail,
@@ -40,8 +45,13 @@ from app.models.schemas import (
     ShareMemberRequest,
     UpdateRouteRequest,
 )
+from app.routers.gear import list_user_gear
+from app.services.gear import check_gear, gear_check_context
+from app.services.insights import build_route_insights
 from app.services.thumbnail import bake_route_thumbnail
 from app.utils.geo import clean_latlon_path, downsample_even
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/routes", tags=["saved-routes"])
 
@@ -316,6 +326,58 @@ async def get_route_owner_avatar(
     )
 
 
+async def _viewable_route(db: AsyncSession, route_hash: str, user: User | None) -> Route:
+    route = await _get_route(db, route_hash)
+    if not await _can_view(db, route, user):
+        # Same 404 whether the route is private or does not exist.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="route_not_found")
+    return route
+
+
+@router.get("/{route_hash}/insights", response_model=RouteInsights)
+async def get_route_insights(
+    route_hash: str,
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> RouteInsights:
+    """Forecast for the planned dates: walking-hours extremes, per-night camp
+    conditions, daylight. Same visibility gate as the route."""
+    route = await _viewable_route(db, route_hash, user)
+    return await build_route_insights(route.meta or {})
+
+
+@router.post("/{route_hash}/gear-check", response_model=GearCheck)
+async def gear_check(
+    route_hash: str,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> GearCheck:
+    """The *viewer's* gear against this route's forecast nights."""
+    route = await _viewable_route(db, route_hash, user)
+    items = await list_user_gear(db, user)
+    if not items:
+        return GearCheck(status="incomplete", reason="no_gear")
+    insights = await build_route_insights(route.meta or {})
+    if insights.status != "ok":
+        return GearCheck(status="incomplete", reason="no_forecast")
+    context = gear_check_context(
+        insights,
+        items,
+        distance_km=route.distance_m / 1000.0 if route.distance_m is not None else None,
+        gain_m=route.elevation_gain_m,
+    )
+    try:
+        return await check_gear(
+            get_inference_provider(get_settings()),
+            context,
+            getattr(request.state, "language", "en"),
+        )
+    except Exception:  # noqa: BLE001 -- provider / parse failure => soft "incomplete"
+        logger.exception("Gear check failed")
+        return GearCheck(status="incomplete", reason="error")
+
+
 @router.get("/{route_hash}", response_model=SavedRouteDetail)
 async def get_route(
     route_hash: str,
@@ -360,6 +422,16 @@ async def update_route(
             # thumbnail is deferred=True; assign + flag so the rebake always flushes.
             route.thumbnail, route.thumbnail_content_type = baked
             flag_modified(route, "thumbnail")
+
+    elif payload.model_fields_set & {"planned_start", "planned_end"}:
+        # Dates-only patch from the route page (null clears them).
+        meta = dict(route.meta or {})
+        for key in ("planned_start", "planned_end"):
+            if key in payload.model_fields_set:
+                value = getattr(payload, key)
+                meta[key] = value.isoformat() if value else None
+        route.meta = meta
+        flag_modified(route, "meta")
 
     await db.commit()
     await db.refresh(route)

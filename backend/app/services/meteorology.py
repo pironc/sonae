@@ -1,5 +1,6 @@
 import math
 import time
+from datetime import datetime, timedelta, timezone
 from threading import Lock
 
 import httpx
@@ -152,15 +153,30 @@ async def fetch_elevations(points: list[tuple[float, float]]) -> list[float]:
     return elevations
 
 
-def _checkpoint_metrics(
-    location: dict, elevation_m: float, total_hours: float
-) -> Metrics:
+def utc_offset(location: dict) -> timedelta:
+    """The location's own UTC offset (forecasts are requested with timezone=auto)."""
+    return timedelta(seconds=location.get("utc_offset_seconds") or 0)
+
+
+def hour_index(location: dict, when: datetime) -> int:
+    """Index into a location's hourly arrays for the instant `when`, clamped.
+
+    Open-Meteo's hourly arrays start at local midnight *today* (not at the
+    current hour), so the index is measured from the array's own first
+    timestamp, shifted back to UTC by the location's offset.
+    """
+    times = location["hourly"]["time"]
+    first = datetime.fromisoformat(times[0]).replace(tzinfo=timezone.utc) - utc_offset(location)
+    index = round((when - first).total_seconds() / 3600)
+    return max(0, min(index, len(times) - 1))
+
+
+def metrics_at(location: dict, elevation_m: float, index: int) -> Metrics:
     # Deliberately ignore Open-Meteo's own `elevation=` downscaling: we requested
     # the model's native grid temperature/elevation and apply the lapse-rate
     # formula ourselves (per HANDOFF.MD sec. 4) -- letting Open-Meteo downscale
     # too would double-count the adjustment.
     hourly = location["hourly"]
-    index = max(0, min(round(total_hours), len(hourly["time"]) - 1))
 
     grid_elevation_m = location.get("elevation", elevation_m)
     grid_temperature_c = hourly["temperature_2m"][index]
@@ -187,7 +203,7 @@ def _checkpoint_metrics(
     )
 
 
-async def _fetch_forecast_locations(
+async def fetch_forecast_locations(
     checkpoints: list[tuple[float, float, float, float]],
     forecast_days: int,
 ) -> list[dict]:
@@ -202,9 +218,12 @@ async def _fetch_forecast_locations(
             params={
                 "latitude": ",".join(str(lat) for lat, _, _, _ in checkpoints),
                 "longitude": ",".join(str(lon) for _, lon, _, _ in checkpoints),
-                "hourly": "temperature_2m,wind_speed_10m,cloud_cover_low,precipitation_probability",
+                "hourly": "temperature_2m,wind_speed_10m,cloud_cover_low,cloud_cover,precipitation_probability",
+                "daily": "sunrise,sunset",
                 "forecast_days": forecast_days,
-                "timezone": "UTC",
+                # Local time per location: sunrise / night dates read as the
+                # hiker's wall clock there; hour_index converts back to UTC.
+                "timezone": "auto",
             },
         )
         response.raise_for_status()
@@ -233,8 +252,8 @@ async def fetch_checkpoint_metrics(
 
     `start_offset_hours` anchors each checkpoint's elapsed-hours-since-trip-start
     to a real future start time instead of assuming the hike begins the moment
-    this request is made (Open-Meteo's hourly array always begins at the current
-    hour) -- 0 (the default) reproduces the old "starts right now" behavior.
+    this request is made (the hourly array itself begins at local midnight today;
+    `hour_index` accounts for that) -- 0 (the default) reproduces the old "starts right now" behavior.
     `forecast_days` is sized to the *latest* checkpoint so the whole trip fits
     in the single fetched window (each checkpoint still indexes its own hour).
 
@@ -248,9 +267,14 @@ async def fetch_checkpoint_metrics(
     max_total_hours = max(start_offset_hours + elapsed for *_, elapsed in checkpoints)
     forecast_days = min(MAX_FORECAST_DAYS, math.ceil(max_total_hours / 24) + 1)
 
-    locations = await _fetch_forecast_locations(checkpoints, forecast_days)
+    locations = await fetch_forecast_locations(checkpoints, forecast_days)
 
+    now = datetime.now(timezone.utc)
     return [
-        _checkpoint_metrics(location, elevation_m, start_offset_hours + elapsed_hours)
+        metrics_at(
+            location,
+            elevation_m,
+            hour_index(location, now + timedelta(hours=start_offset_hours + elapsed_hours)),
+        )
         for (_, _, elevation_m, elapsed_hours), location in zip(checkpoints, locations)
     ]

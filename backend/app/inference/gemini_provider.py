@@ -129,7 +129,7 @@ class GeminiProvider(InferenceProvider):
         return _chat_turn_from_response(response)
 
     async def simple_chat(
-        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
+        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en", max_tokens: int = 1024
     ) -> str:
         full_prompt = localized_system_prompt(system_prompt, lang)
         contents = [

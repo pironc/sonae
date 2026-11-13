@@ -21,16 +21,18 @@ interface InfoWidgetProps {
   variant?: "incomplete" | "daynight" | "moon";
   /** Text shown on hover overlay. */
   hoverText?: ReactNode;
+  /** Fill the parent's width (grid cell) instead of the fixed 300px. */
+  fluid?: boolean;
 }
 
-/** Fixed card size: 300px wide × 150px tall. */
+/** Card size: 300px wide (unless `fluid`) × 150px tall. */
 const WIDGET_W = 300;
 const WIDGET_H = 150;
 
 const STATUS_COLORS: Record<string, string> = {
-  suitable: "#0fbc6d",
-  limited: "#f97812",
-  "not-suitable": "#d93a3a",
+  suitable: "var(--widget-ok)",
+  limited: "var(--widget-warn)",
+  "not-suitable": "var(--widget-bad)",
 };
 
 /* ---- Status badge SVGs ---- */
@@ -75,8 +77,9 @@ export default function InfoWidget({
   badgeColor,
   variant,
   hoverText,
+  fluid,
 }: InfoWidgetProps) {
-  const resolvedColor = status ? STATUS_COLORS[status] : color ?? "#2f6d4f";
+  const resolvedColor = status ? STATUS_COLORS[status] : color ?? "var(--widget-default)";
   const isIncomplete = variant === "incomplete";
   const icon = status
     ? STATUS_ICONS[status]
@@ -86,7 +89,7 @@ export default function InfoWidget({
   const isDaynight = variant === "daynight";
   const isMoon = variant === "moon";
   const style = {
-    width: WIDGET_W,
+    width: fluid ? "100%" : WIDGET_W,
     height: WIDGET_H,
     "--iw-color": resolvedColor,
     "--iw-badge-color": badgeColor ?? resolvedColor,

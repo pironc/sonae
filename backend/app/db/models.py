@@ -239,6 +239,29 @@ class RoutePermission(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class GearItem(Base):
+    """A piece of the user's kit. Everything but `name` is optional so vague
+    entries ("some jacket") are fine; category / protection are plain strings
+    validated by the API schema, so adding a value needs no migration."""
+
+    __tablename__ = "gear_items"
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    category: Mapped[str] = mapped_column(String(32), nullable=False, server_default="other")
+    brand: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    weight_g: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    warmth: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    comfort_temp_c: Mapped[float | None] = mapped_column(Float, nullable=True)
+    weather_protection: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
 class Visitor(Base):
     """Anonymous visitor tracking: unique IP, first/last request, hit count."""
 

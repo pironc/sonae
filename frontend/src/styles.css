@@ -44,6 +44,19 @@
   --approach-teal: #0f766e;
   --approach-ochre: #a16207;
   --approach-forest: #166534;
+  /* InfoWidget card tints (landing snapshots + saved-route insights) */
+  --widget-default: #2f6d4f;
+  --widget-weather: #41b9ed;
+  --widget-elevation: #a8b8c8;
+  --widget-refuge: #7c3aed;
+  --widget-day: #3b7fba;
+  --widget-day-badge: #1e5480;
+  --widget-moon: #e8d5a3;
+  --widget-moon-badge: #c9b87e;
+  --widget-muted: #6b7280;
+  --widget-ok: #0fbc6d;
+  --widget-warn: #f97812;
+  --widget-bad: #d93a3a;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;
@@ -1829,6 +1842,132 @@ img.route-detail-avatar {
   background: var(--canvas);
   padding: 10px 10px 6px;
   --terrain-plot-h: 280px;
+}
+
+/* ---- Trip conditions (RouteInsights): live InfoWidgets + detail cards ---- */
+
+.route-insights {
+  --auth-wipe-ms: 200ms;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.route-insights-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* The owner's date control takes the first grid cell, beside the cards. */
+.route-insights-dates {
+  min-width: 0;
+  min-height: 150px;
+}
+
+.route-insights-dates .field-label {
+  margin: 0 0 6px;
+}
+
+.route-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+/* Informational here, not links (the landing cards keep their pointer). */
+.route-insights-grid .iw {
+  cursor: default;
+}
+
+.route-insights-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  padding: 16px 18px;
+}
+
+.route-insights-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.route-insights-card-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.route-insights-link {
+  font-size: 13px;
+  color: var(--link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.route-insights-link:hover {
+  text-decoration: underline;
+}
+
+.route-insights-table-wrap {
+  overflow-x: auto;
+}
+
+.route-insights-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.route-insights-table th {
+  padding: 0 14px 8px 0;
+  text-align: left;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.route-insights-table td {
+  padding: 9px 14px 9px 0;
+  border-top: 1px solid var(--hairline);
+  color: var(--body);
+}
+
+.route-insights-table td:first-child {
+  color: var(--ink);
+}
+
+.route-insights-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--faint);
+}
+
+.route-insights-headline {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.route-insights-advice {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--body);
 }
 
 .route-detail-no-terrain {
@@ -5132,5 +5271,183 @@ a.verify-email-btn {
 @media (prefers-reduced-motion: reduce) {
   .toast-item {
     animation: none;
+  }
+}
+
+/* ---- Profile → Gear (GearPanel + GearDialog) ---- */
+
+.gear-panel {
+  --auth-wipe-ms: 200ms;
+}
+
+.gear-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gear-panel-total {
+  font-size: 13px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gear-quick-input {
+  min-height: 64px;
+  display: block;
+}
+
+.gear-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.gear-empty {
+  margin: 20px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.gear-skeleton {
+  height: 44px;
+  margin-top: 20px;
+}
+
+.gear-list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+
+.gear-list li {
+  border-top: 1px solid var(--hairline);
+}
+
+.gear-list li:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.gear-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 12px 8px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.gear-row:hover {
+  background: var(--surface-soft);
+}
+
+.gear-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gear-row-name {
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.gear-row-meta {
+  font-size: 12px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.gear-row-edit {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--link);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.gear-row:hover .gear-row-edit,
+.gear-row:focus-visible .gear-row-edit {
+  opacity: 1;
+}
+
+.gear-dialog {
+  max-width: 460px;
+}
+
+.gear-dialog-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+
+.gear-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+.gear-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body);
+}
+
+/* Inside a form the dropdown gets input chrome so it reads as a field. */
+.gear-field .dropdown-trigger {
+  height: 38px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  font-size: 14px;
+}
+
+.gear-field .dropdown-menu {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.gear-dialog-actions {
+  align-items: center;
+}
+
+/* Soft danger (text only), pushed to the far left of the action row. */
+.gear-delete-btn {
+  margin-right: auto;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.gear-delete-btn:hover:not(:disabled) {
+  background: var(--danger-tint);
+}
+
+@media (max-width: 480px) {
+  .gear-dialog-grid {
+    grid-template-columns: 1fr;
   }
 }

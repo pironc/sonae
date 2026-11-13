@@ -960,5 +960,128 @@
     "confirmEmail": "确认邮箱",
     "sharedRoute": "共享路线",
     "register": "注册"
+  },
+  "insights": {
+    "title": "行程条件",
+    "loading": "加载中…",
+    "campNote": "营地位置为估算值：将行走时间平均分配到每一天。",
+    "state": {
+      "no_dates": {
+        "value": "设置日期",
+        "hover": "选择行程日期以加载天气预报",
+        "hoverViewer": "这条路线尚未设置行程日期"
+      },
+      "past": {
+        "value": "日期已过",
+        "hover": "这些行程日期已过，请重新选择以获取预报"
+      },
+      "too_far": {
+        "value": "为时尚早",
+        "hover": "行程最后一天前 16 天起可查看预报"
+      },
+      "unavailable": {
+        "value": "不可用",
+        "hover": "暂时无法获取天气，请稍后再试"
+      }
+    },
+    "weather": {
+      "hover": "最冷处体感 {{feels}}\n降雨概率最高 {{rain}}%"
+    },
+    "elevation": {
+      "hover": "最高点 {{high}}\n最低点 {{low}}"
+    },
+    "daylight": {
+      "hover": "第一天日照 {{hours}} 小时 {{minutes}} 分钟"
+    },
+    "nights": {
+      "title": "夜晚",
+      "low": "最低 {{temp}}",
+      "count_other": "{{count}} 晚",
+      "hover": "最冷的一晚：{{date}}，海拔 {{elevation}}\n体感 {{feels}}",
+      "tableTitle": "营地夜晚",
+      "night": "夜晚",
+      "camp": "营地",
+      "lowCol": "最低",
+      "feels": "体感",
+      "wind": "风",
+      "rain": "降雨",
+      "sky": "天空",
+      "clear": "晴朗",
+      "partly": "多云",
+      "overcast": "阴天"
+    },
+    "gear": {
+      "title": "装备检查",
+      "manage": "管理装备",
+      "checking": "检查中…",
+      "addGear": "添加装备",
+      "noGearHover": "在个人资料中添加装备，即可对照这次行程进行检查",
+      "noForecastHover": "行程日期进入预报范围后，会用预报检查你的装备",
+      "errorHover": "装备检查未完成，请稍后再试"
+    }
+  },
+  "gear": {
+    "title": "装备",
+    "hint": "你的装备会与已保存路线的天气预报进行对照。",
+    "quickLabel": "描述你的装备",
+    "quickPlaceholder": "描述你拥有的装备，例如：MSR Hubba Hubba 帐篷、一件保暖的旧羽绒服、Spark SpII 睡袋",
+    "quickAdd": "用 AI 添加",
+    "quickAdding": "添加中…",
+    "addManual": "手动添加",
+    "empty": "还没有装备。描述你拥有的装备，Sonae 会补全细节，之后可以随时修改。",
+    "total_other": "{{count}} 件",
+    "added_other": "已添加 {{count}} 件装备，点击可查看并修改细节",
+    "meta": {
+      "comfort": "舒适温度 {{temp}} °C",
+      "warmth": "保暖 {{level}}/5"
+    },
+    "errors": {
+      "parse": "无法识别，请重试或手动添加。",
+      "empty": "这段描述中没有找到装备。",
+      "limit": "装备清单已满（100 件）。",
+      "save": "保存失败，请重试。",
+      "nameRequired": "请为这件装备命名。",
+      "number": "请输入有效的数字。"
+    },
+    "dialog": {
+      "addTitle": "添加装备",
+      "editTitle": "编辑装备",
+      "name": "名称",
+      "brand": "品牌",
+      "category": "类别",
+      "weight": "重量（克）",
+      "warmth": "保暖度",
+      "comfort": "舒适温度（°C）",
+      "protection": "防风雨性能",
+      "notes": "备注",
+      "notesPlaceholder": "例如：双层帐，外帐可拆",
+      "saving": "保存中…",
+      "deleting": "删除中…"
+    },
+    "category": {
+      "shelter": "帐篷与庇护",
+      "sleeping_bag": "睡袋",
+      "sleeping_pad": "睡垫",
+      "insulation": "保暖层",
+      "shell": "硬壳外套",
+      "base_layer": "排汗内层",
+      "legwear": "裤装",
+      "footwear": "鞋靴",
+      "other": "其他"
+    },
+    "warmth": {
+      "unset": "未设置",
+      "1": "1 · 夏季轻薄",
+      "2": "2 · 温和",
+      "3": "3 · 三季",
+      "4": "4 · 寒冷",
+      "5": "5 · 远征"
+    },
+    "protection": {
+      "unset": "未设置",
+      "none": "无",
+      "resistant": "防泼水",
+      "waterproof": "防水"
+    }
   }
 }

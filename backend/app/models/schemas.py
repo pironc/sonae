@@ -472,3 +472,101 @@ class RoutePlanResponse(BaseModel):
         "trailing waypoints are removed, the remaining prefix's route is "
         "unchanged.",
     )
+
+
+# --------------------------------------------------------------------------
+# Route insights (saved-route widgets) + gear
+# --------------------------------------------------------------------------
+
+
+class WalkingConditions(BaseModel):
+    """Extremes over the walking hours of the whole trip."""
+
+    temp_min_c: float
+    temp_max_c: float
+    feels_min_c: float
+    wind_max_kmh: float
+    rain_max_pct: float
+
+
+class NightConditions(BaseModel):
+    """One night at an (estimated) camp spot, arrival to next-morning departure."""
+
+    date: str = Field(..., description="Evening date at the camp, YYYY-MM-DD (local).")
+    lat: float
+    lon: float
+    elevation_m: float
+    low_c: float
+    feels_low_c: float
+    wind_max_kmh: float
+    rain_max_pct: float
+    cloud_pct: float = Field(..., description="Mean total cloud cover over the dark hours.")
+
+
+class RouteInsights(BaseModel):
+    status: Literal["ok", "no_dates", "past", "too_far", "unavailable"]
+    walking: WalkingConditions | None = None
+    nights: list[NightConditions] = Field(default_factory=list)
+    sunrise: str | None = Field(default=None, description="Naive local ISO time at the start.")
+    sunset: str | None = Field(default=None, description="Naive local ISO time at the start.")
+
+
+GearCategory = Literal[
+    "shelter",
+    "sleeping_bag",
+    "sleeping_pad",
+    "insulation",
+    "shell",
+    "base_layer",
+    "legwear",
+    "footwear",
+    "other",
+]
+
+
+class GearItemIn(BaseModel):
+    """Only `name` is required: "some jacket" is a valid item."""
+
+    name: str = Field(..., min_length=1, max_length=120)
+    category: GearCategory = "other"
+    brand: str | None = Field(default=None, max_length=80)
+    weight_g: int | None = Field(default=None, ge=0, le=50_000)
+    warmth: int | None = Field(default=None, ge=1, le=5, description="1 light .. 5 expedition.")
+    comfort_temp_c: float | None = Field(
+        default=None, ge=-60, le=30, description="Sleeping bag comfort rating."
+    )
+    weather_protection: Literal["none", "resistant", "waterproof"] | None = None
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class GearItemOut(GearItemIn):
+    id: str
+
+
+class GearParseRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+class GearDrafts(BaseModel):
+    """LLM output for free-text gear entry."""
+
+    items: list[GearItemIn] = Field(default_factory=list, max_length=25)
+
+
+class GearVerdict(BaseModel):
+    """LLM output for the gear check."""
+
+    status: Literal["suitable", "limited", "not_suitable", "incomplete"]
+    headline: str = Field(..., description="One sentence, under 110 characters.")
+    advice: list[str] = Field(
+        default_factory=list, max_length=5, description="Short, specific sentences."
+    )
+
+
+class GearCheck(BaseModel):
+    status: Literal["suitable", "limited", "not_suitable", "incomplete"]
+    reason: Literal["no_gear", "no_forecast", "error"] | None = Field(
+        default=None, description="Why no verdict was produced (status=incomplete)."
+    )
+    headline: str | None = None
+    advice: list[str] = Field(default_factory=list)

@@ -43,7 +43,7 @@ class OpenAIProvider(InferenceProvider):
         return completion.choices[0].message.parsed
 
     async def simple_chat(
-        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
+        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en", max_tokens: int = 1024
     ) -> str:
         full_prompt = localized_system_prompt(system_prompt, lang)
         completion = await self._client.chat.completions.create(
@@ -55,7 +55,7 @@ class OpenAIProvider(InferenceProvider):
                     for m in messages
                 ],
             ],
-            max_completion_tokens=1024,
+            max_completion_tokens=max_tokens,
         )
         content = completion.choices[0].message.content
         return content or ""

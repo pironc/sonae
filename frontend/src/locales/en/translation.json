@@ -960,5 +960,131 @@
     "confirmEmail": "Confirm email",
     "sharedRoute": "Shared route",
     "register": "Register"
+  },
+  "insights": {
+    "title": "Trip conditions",
+    "loading": "Loading…",
+    "campNote": "Camp spots are estimated by splitting the walking time evenly across the days.",
+    "state": {
+      "no_dates": {
+        "value": "Set dates",
+        "hover": "Pick your trip dates to load the forecast",
+        "hoverViewer": "No trip dates are set for this route"
+      },
+      "past": {
+        "value": "Past dates",
+        "hover": "These trip dates have passed. Pick new ones for a forecast"
+      },
+      "too_far": {
+        "value": "Too early",
+        "hover": "Forecasts open 16 days before the last day of the trip"
+      },
+      "unavailable": {
+        "value": "Unavailable",
+        "hover": "Weather isn't available right now. Try again later"
+      }
+    },
+    "weather": {
+      "hover": "Feels like {{feels}} at the coldest point\nRain chance up to {{rain}}%"
+    },
+    "elevation": {
+      "hover": "High point {{high}}\nLow point {{low}}"
+    },
+    "daylight": {
+      "hover": "{{hours}} h {{minutes}} min of daylight on day one"
+    },
+    "nights": {
+      "title": "Nights",
+      "low": "{{temp}} low",
+      "count_one": "{{count}} night",
+      "count_other": "{{count}} nights",
+      "hover": "Coldest night: {{date}} at {{elevation}}\nFeels like {{feels}}",
+      "tableTitle": "Nights at camp",
+      "night": "Night",
+      "camp": "Camp",
+      "lowCol": "Low",
+      "feels": "Feels like",
+      "wind": "Wind",
+      "rain": "Rain",
+      "sky": "Sky",
+      "clear": "Clear",
+      "partly": "Partly cloudy",
+      "overcast": "Overcast"
+    },
+    "gear": {
+      "title": "Gear check",
+      "manage": "Manage gear",
+      "checking": "Checking…",
+      "addGear": "Add gear",
+      "noGearHover": "Add your gear in your profile to check it against this trip",
+      "noForecastHover": "Your gear is checked against the forecast once trip dates are in range",
+      "errorHover": "The gear check didn't complete. Try again later"
+    }
+  },
+  "gear": {
+    "title": "Gear",
+    "hint": "Your kit, checked against the forecast on your saved routes.",
+    "quickLabel": "Describe your gear",
+    "quickPlaceholder": "Describe what you own, e.g. MSR Hubba Hubba tent, an old warm down jacket, Spark SpII sleeping bag",
+    "quickAdd": "Add with AI",
+    "quickAdding": "Adding…",
+    "addManual": "Add manually",
+    "empty": "No gear yet. Describe what you own and Sonae fills in the details. You can adjust anything afterwards.",
+    "total_one": "{{count}} item",
+    "total_other": "{{count}} items",
+    "added_one": "Added {{count}} item. Click it to review the details",
+    "added_other": "Added {{count}} items. Click one to review the details",
+    "meta": {
+      "comfort": "comfort {{temp}} °C",
+      "warmth": "warmth {{level}}/5"
+    },
+    "errors": {
+      "parse": "Couldn't read that. Try again or add it manually.",
+      "empty": "Couldn't find any gear in that description.",
+      "limit": "Your gear list is full (100 items).",
+      "save": "Couldn't save. Please try again.",
+      "nameRequired": "Give this item a name.",
+      "number": "Enter a valid number."
+    },
+    "dialog": {
+      "addTitle": "Add gear",
+      "editTitle": "Edit gear",
+      "name": "Name",
+      "brand": "Brand",
+      "category": "Category",
+      "weight": "Weight (g)",
+      "warmth": "Warmth",
+      "comfort": "Comfort temperature (°C)",
+      "protection": "Weather protection",
+      "notes": "Notes",
+      "notesPlaceholder": "e.g. double wall, removable fly",
+      "saving": "Saving…",
+      "deleting": "Deleting…"
+    },
+    "category": {
+      "shelter": "Shelter",
+      "sleeping_bag": "Sleeping bag",
+      "sleeping_pad": "Sleeping pad",
+      "insulation": "Insulation",
+      "shell": "Shell",
+      "base_layer": "Base layer",
+      "legwear": "Legwear",
+      "footwear": "Footwear",
+      "other": "Other"
+    },
+    "warmth": {
+      "unset": "Not set",
+      "1": "1 · Summer light",
+      "2": "2 · Mild",
+      "3": "3 · Three-season",
+      "4": "4 · Cold",
+      "5": "5 · Expedition"
+    },
+    "protection": {
+      "unset": "Not set",
+      "none": "None",
+      "resistant": "Water resistant",
+      "waterproof": "Waterproof"
+    }
   }
 }

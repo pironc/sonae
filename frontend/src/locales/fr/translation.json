@@ -960,5 +960,131 @@
     "confirmEmail": "Confirmer l'email",
     "sharedRoute": "Itinéraire partagé",
     "register": "S'inscrire"
+  },
+  "insights": {
+    "title": "Conditions du trek",
+    "loading": "Chargement…",
+    "campNote": "Les emplacements de bivouac sont estimés en répartissant le temps de marche à parts égales entre les jours.",
+    "state": {
+      "no_dates": {
+        "value": "Choisir les dates",
+        "hover": "Choisissez les dates du trek pour charger les prévisions",
+        "hoverViewer": "Aucune date n'est définie pour cet itinéraire"
+      },
+      "past": {
+        "value": "Dates passées",
+        "hover": "Ces dates sont passées. Choisissez-en de nouvelles pour obtenir des prévisions"
+      },
+      "too_far": {
+        "value": "Trop tôt",
+        "hover": "Les prévisions s'ouvrent 16 jours avant le dernier jour du trek"
+      },
+      "unavailable": {
+        "value": "Indisponible",
+        "hover": "La météo n'est pas disponible pour le moment. Réessayez plus tard"
+      }
+    },
+    "weather": {
+      "hover": "Ressenti {{feels}} au point le plus froid\nRisque de pluie jusqu'à {{rain}} %"
+    },
+    "elevation": {
+      "hover": "Point haut {{high}}\nPoint bas {{low}}"
+    },
+    "daylight": {
+      "hover": "{{hours}} h {{minutes}} min de jour le premier jour"
+    },
+    "nights": {
+      "title": "Nuits",
+      "low": "{{temp}} min",
+      "count_one": "{{count}} nuit",
+      "count_other": "{{count}} nuits",
+      "hover": "Nuit la plus froide : {{date}} à {{elevation}}\nRessenti {{feels}}",
+      "tableTitle": "Nuits au bivouac",
+      "night": "Nuit",
+      "camp": "Bivouac",
+      "lowCol": "Min",
+      "feels": "Ressenti",
+      "wind": "Vent",
+      "rain": "Pluie",
+      "sky": "Ciel",
+      "clear": "Dégagé",
+      "partly": "Partiellement nuageux",
+      "overcast": "Couvert"
+    },
+    "gear": {
+      "title": "Vérification du matériel",
+      "manage": "Gérer le matériel",
+      "checking": "Vérification…",
+      "addGear": "Ajouter du matériel",
+      "noGearHover": "Ajoutez votre matériel dans votre profil pour le vérifier pour ce trek",
+      "noForecastHover": "Votre matériel est comparé aux prévisions dès que les dates sont à portée",
+      "errorHover": "La vérification du matériel n'a pas abouti. Réessayez plus tard"
+    }
+  },
+  "gear": {
+    "title": "Matériel",
+    "hint": "Votre équipement, comparé aux prévisions sur vos itinéraires enregistrés.",
+    "quickLabel": "Décrivez votre matériel",
+    "quickPlaceholder": "Décrivez ce que vous avez, p. ex. tente MSR Hubba Hubba, une vieille doudoune bien chaude, sac de couchage Spark SpII",
+    "quickAdd": "Ajouter avec l'IA",
+    "quickAdding": "Ajout…",
+    "addManual": "Ajouter manuellement",
+    "empty": "Aucun matériel pour l'instant. Décrivez ce que vous avez et Sonae complète les détails. Vous pourrez tout ajuster ensuite.",
+    "total_one": "{{count}} article",
+    "total_other": "{{count}} articles",
+    "added_one": "{{count}} article ajouté. Cliquez dessus pour vérifier les détails",
+    "added_other": "{{count}} articles ajoutés. Cliquez sur l'un d'eux pour vérifier les détails",
+    "meta": {
+      "comfort": "confort {{temp}} °C",
+      "warmth": "chaleur {{level}}/5"
+    },
+    "errors": {
+      "parse": "Lecture impossible. Réessayez ou ajoutez-le manuellement.",
+      "empty": "Aucun matériel trouvé dans cette description.",
+      "limit": "Votre liste de matériel est pleine (100 articles).",
+      "save": "Enregistrement impossible. Veuillez réessayer.",
+      "nameRequired": "Donnez un nom à cet article.",
+      "number": "Saisissez un nombre valide."
+    },
+    "dialog": {
+      "addTitle": "Ajouter du matériel",
+      "editTitle": "Modifier le matériel",
+      "name": "Nom",
+      "brand": "Marque",
+      "category": "Catégorie",
+      "weight": "Poids (g)",
+      "warmth": "Chaleur",
+      "comfort": "Température de confort (°C)",
+      "protection": "Protection contre les intempéries",
+      "notes": "Notes",
+      "notesPlaceholder": "p. ex. double paroi, double toit amovible",
+      "saving": "Enregistrement…",
+      "deleting": "Suppression…"
+    },
+    "category": {
+      "shelter": "Abri",
+      "sleeping_bag": "Sac de couchage",
+      "sleeping_pad": "Matelas",
+      "insulation": "Isolation",
+      "shell": "Veste imperméable",
+      "base_layer": "Première couche",
+      "legwear": "Pantalon",
+      "footwear": "Chaussures",
+      "other": "Autre"
+    },
+    "warmth": {
+      "unset": "Non défini",
+      "1": "1 · Léger, été",
+      "2": "2 · Doux",
+      "3": "3 · Trois saisons",
+      "4": "4 · Froid",
+      "5": "5 · Expédition"
+    },
+    "protection": {
+      "unset": "Non défini",
+      "none": "Aucune",
+      "resistant": "Déperlant",
+      "waterproof": "Imperméable"
+    }
   }
 }

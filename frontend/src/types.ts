@@ -152,3 +152,75 @@ export interface SavedRouteDetail extends SavedRouteSummary {
   planned_start: string | null;
   planned_end: string | null;
 }
+
+// --- Route insights (saved-route widgets) + gear ---
+
+export interface WalkingConditions {
+  temp_min_c: number;
+  temp_max_c: number;
+  feels_min_c: number;
+  wind_max_kmh: number;
+  rain_max_pct: number;
+}
+
+/** One night at an estimated camp spot (arrival → next-morning departure). */
+export interface NightConditions {
+  date: string;
+  lat: number;
+  lon: number;
+  elevation_m: number;
+  low_c: number;
+  feels_low_c: number;
+  wind_max_kmh: number;
+  rain_max_pct: number;
+  /** Mean total cloud cover over the dark hours. */
+  cloud_pct: number;
+}
+
+export interface RouteInsights {
+  status: "ok" | "no_dates" | "past" | "too_far" | "unavailable";
+  walking: WalkingConditions | null;
+  nights: NightConditions[];
+  sunrise: string | null;
+  sunset: string | null;
+}
+
+export const GEAR_CATEGORIES = [
+  "shelter",
+  "sleeping_bag",
+  "sleeping_pad",
+  "insulation",
+  "shell",
+  "base_layer",
+  "legwear",
+  "footwear",
+  "other",
+] as const;
+export type GearCategory = (typeof GEAR_CATEGORIES)[number];
+export type WeatherProtection = "none" | "resistant" | "waterproof";
+
+/** Only `name` is required — "some jacket" is a valid item. */
+export interface GearItemInput {
+  name: string;
+  category: GearCategory;
+  brand: string | null;
+  weight_g: number | null;
+  /** 1 light … 5 expedition. */
+  warmth: number | null;
+  /** Sleeping bag comfort rating. */
+  comfort_temp_c: number | null;
+  weather_protection: WeatherProtection | null;
+  notes: string | null;
+}
+
+export interface GearItem extends GearItemInput {
+  id: string;
+}
+
+export interface GearCheck {
+  status: "suitable" | "limited" | "not_suitable" | "incomplete";
+  /** Why there is no verdict (status = incomplete). */
+  reason: "no_gear" | "no_forecast" | "error" | null;
+  headline: string | null;
+  advice: string[];
+}

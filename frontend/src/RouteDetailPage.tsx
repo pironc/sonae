@@ -13,6 +13,7 @@ import { deleteSavedRoute, getSavedRoute, updateSavedRoute } from "./api";
 import ConfirmDialog from "./ConfirmDialog";
 import { mapStyleUrl } from "./mapConfig";
 import ShareDialog from "./ShareDialog";
+import RouteInsights from "./RouteInsights";
 import TerrainProfile from "./TerrainProfile";
 import { useUnits } from "./auth/useUnits";
 import type { SavedRouteDetail } from "./types";
@@ -360,6 +361,14 @@ export default function RouteDetailPage() {
             ) : (
               <p className="hint route-detail-no-terrain">{t("map.noElevation")}</p>
             )}
+            {!loading && detail ? (
+              <RouteInsights
+                key={detail.hash}
+                detail={detail}
+                unit={unit}
+                onDetailChange={(next) => setState({ status: "ready", detail: next })}
+              />
+            ) : null}
           </section>
 
           {loading || !detail ? (

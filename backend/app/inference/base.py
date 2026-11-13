@@ -1,13 +1,19 @@
+import json
 from abc import ABC, abstractmethod
 from datetime import datetime
+from typing import TypeVar
+
+from pydantic import BaseModel
 
 from app.i18n import get_llm_prefix
-from app.models.schemas import ChatMessage, ChatTurn, RouteContext
+from app.models.schemas import ChatMessage, ChatRole, ChatTurn, RouteContext
 
 # Compact context + terse rules: the ChatTurn JSON schema is already sent as
 # structured-output constraints, so the prose here only covers behaviour the
 # schema can't express. Prefer dense tables over verbose JSON -- every chat
 # turn re-sends the opening context in the message history.
+_SchemaT = TypeVar("_SchemaT", bound=BaseModel)
+
 TRIP_ASSISTANT_SYSTEM_PROMPT = """\
 You are Sonae, a mountain trip-planning assistant.
 
@@ -314,11 +320,40 @@ class InferenceProvider(ABC):
 
     @abstractmethod
     async def simple_chat(
-        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
+        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en", max_tokens: int = 1024
     ) -> str:
         """Plain-text chat without RouteContext or structured output.
 
         Used by the landing page chat — a simple conversational turn with a
         custom system prompt. No route data, no JSON schema, just text.
+        ``max_tokens`` is honoured by providers that require an output cap.
         """
         raise NotImplementedError
+
+    async def structured(
+        self,
+        system_prompt: str,
+        user_content: str,
+        schema: type[_SchemaT],
+        *,
+        lang: str = "en",
+        max_tokens: int = 2048,
+    ) -> _SchemaT:
+        """One-shot call returning a validated `schema` instance (raises
+        ValueError / pydantic ValidationError on unusable output).
+
+        ponytail: JSON-by-instruction over simple_chat, so one implementation
+        serves every provider. Switch to each SDK's native structured output
+        if parse failures show up in the logs.
+        """
+        raw = await self.simple_chat(
+            [ChatMessage(role=ChatRole.user, content=user_content)],
+            f"{system_prompt}\n\nReply with ONLY one JSON object matching this JSON "
+            f"schema -- no prose, no code fence:\n{json.dumps(schema.model_json_schema())}",
+            lang=lang,
+            max_tokens=max_tokens,
+        )
+        start, end = raw.find("{"), raw.rfind("}")
+        if start < 0 or end <= start:
+            raise ValueError("no JSON object in model output")
+        return schema.model_validate_json(raw[start : end + 1])
