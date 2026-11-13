@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { appTarget } from "./SiteChrome";
 
@@ -94,7 +94,9 @@ export function HeroContours() {
   );
 }
 
-export function HeroAsk() {
+/** `startAfterMs`: wait this long before typing (the hero's fade-in), or
+ *  `null` to hold off entirely (hero not in view yet). */
+export function HeroAsk({ startAfterMs }: { startAfterMs: number | null }) {
   const { t } = useTranslation();
   const raw = t("chat.demo", { returnObjects: true });
   const questions = Array.isArray(raw) ? (raw as { q: string }[]).map((d) => d.q) : [];
@@ -102,8 +104,9 @@ export function HeroAsk() {
   // Type a question, hold, erase (faster than typing), next. One 10 ms tick;
   // setInterval, not rAF, so hidden tabs don't freeze it.
   const [text, setText] = useState("");
+  const started = useRef(false);
   useEffect(() => {
-    if (!questions.length) return;
+    if (!questions.length || startAfterMs === null) return;
     const TYPE_EVERY = 2; // ticks per typed character (~22 ms)
     const ERASE_EVERY = 1; // ticks per erased character (~10 ms)
     const HOLD_TICKS = 250; // ~2.5 s on the full question
@@ -111,7 +114,9 @@ export function HeroAsk() {
     let qi = 0;
     let n = 0;
     let dir: 1 | -1 = 1;
-    let wait = 0;
+    // First run waits for the fade-in; a later re-run (language switch) doesn't.
+    let wait = started.current ? 0 : Math.ceil(startAfterMs / 11);
+    started.current = true;
     let tick = 0;
     const id = window.setInterval(() => {
       if (wait > 0) {
@@ -132,7 +137,7 @@ export function HeroAsk() {
       setText(q.slice(0, Math.max(0, n)));
     }, 11);
     return () => window.clearInterval(id);
-  }, [questions.join("|")]); // re-run on language change only
+  }, [questions.join("|"), startAfterMs]); // re-run on language change / start
 
   const href = appTarget();
   return (

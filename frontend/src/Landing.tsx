@@ -49,6 +49,12 @@ const HERO_START_DELAY_MS = 333; // was 500; cut by 1/3
 const HERO_FADE_MS = 1045; // 220ms @1× to 40% + 825ms @2.5× for the rest
 /** Time to reach 20% visual progress under the keyframe curve. */
 const HERO_STAGGER_MS = Math.round(HERO_FADE_MS * 0.21 * (0.2 / 0.4)); // ~110ms
+/** The prompt (cascade step 2) is fully faded in by then: start typing.
+ *  Reduced motion skips the fade, so type right away. */
+const HERO_PROMPT_START_MS =
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ? 0
+    : HERO_START_DELAY_MS + 2 * HERO_STAGGER_MS + HERO_FADE_MS;
 
 function HeroReveal({
   children,
@@ -312,7 +318,7 @@ export default function Landing() {
             <p className="lp-lede">{t("hero.lede")}</p>
           </HeroReveal>
           <HeroReveal delay={2} className="lp-hero-visual">
-            <HeroAsk />
+            <HeroAsk startAfterMs={heroIn ? HERO_PROMPT_START_MS : null} />
           </HeroReveal>
         </div>
       </section>
