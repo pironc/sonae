@@ -1017,7 +1017,7 @@
       "title": "装备检查",
       "manage": "管理装备",
       "checking": "检查中…",
-      "addGear": "添加装备",
+      "addGear": "缺少装备",
       "noGearHover": "在个人资料中添加装备，即可对照这次行程进行检查",
       "noForecastHover": "行程日期进入预报范围后，会用预报检查你的装备",
       "errorHover": "装备检查未完成，请稍后再试"

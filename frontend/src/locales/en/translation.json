@@ -1018,7 +1018,7 @@
       "title": "Gear check",
       "manage": "Manage gear",
       "checking": "Checking…",
-      "addGear": "Add gear",
+      "addGear": "Missing gear",
       "noGearHover": "Add your gear in your profile to check it against this trip",
       "noForecastHover": "Your gear is checked against the forecast once trip dates are in range",
       "errorHover": "The gear check didn't complete. Try again later"

@@ -1878,39 +1878,20 @@ img.route-detail-avatar {
 
 .route-insights-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  /* At most three per row: a column is never narrower than a third of the
+     row, and wraps to two / one once that would drop under 250px. */
+  grid-template-columns: repeat(auto-fill, minmax(max(250px, calc((100% - 24px) / 3)), 1fr));
   gap: 12px;
 }
 
-/* Informational here, not links (the landing cards keep their pointer).
-   Four across in the route column, so the cards run tighter than the landing's
-   fixed 300px ones. */
+/* Informational here, not links (the landing cards keep their pointer). */
 .route-insights-grid .iw {
   cursor: default;
-  --iw-pad: 20px;
 }
 
-.route-insights-grid .iw-value {
-  font-size: 24px;
-}
-
-.route-insights-grid .iw-weather-value,
+/* 12-hour sunrise – sunset is the one value too long for the default size. */
 .route-insights-grid .iw-compact-value {
-  font-size: 21px;
-}
-
-.route-insights-grid .iw-elev-stats {
-  gap: 10px;
-  font-size: 19px;
-}
-
-.route-insights-grid .iw-moon-value {
-  font-size: 18px;
-}
-
-.route-insights-grid .iw-weather-value span,
-.route-insights-grid .iw-moon-value span {
-  font-size: 14px;
+  font-size: 23px;
 }
 
 .route-insights-card {

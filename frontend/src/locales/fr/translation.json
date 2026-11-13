@@ -1018,7 +1018,7 @@
       "title": "Vérification du matériel",
       "manage": "Gérer le matériel",
       "checking": "Vérification…",
-      "addGear": "Ajouter du matériel",
+      "addGear": "Matériel manquant",
       "noGearHover": "Ajoutez votre matériel dans votre profil pour le vérifier pour ce trek",
       "noForecastHover": "Votre matériel est comparé aux prévisions dès que les dates sont à portée",
       "errorHover": "La vérification du matériel n'a pas abouti. Réessayez plus tard"
