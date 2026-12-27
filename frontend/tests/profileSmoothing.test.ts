@@ -23,7 +23,7 @@ describe("smoothProfile", () => {
   test("resamples evenly across the same distance span", () => {
     const raw = staircase(1.8);
     const out = smoothProfile(raw);
-    expect(out).toHaveLength(400);
+    expect(out).toHaveLength(600); // 181 samples, drawn with at least 600 points
     expect(out[0].distance_km).toBeCloseTo(raw[0].distance_km, 6);
     expect(out[out.length - 1].distance_km).toBeCloseTo(raw[raw.length - 1].distance_km, 6);
     const gap = out[1].distance_km - out[0].distance_km;
@@ -36,8 +36,8 @@ describe("smoothProfile", () => {
     const raw = staircase(1.8);
     const out = smoothProfile(raw);
     expect(maxGradePct(raw)).toBeGreaterThan(90); // 10 m over 10 m
-    // The underlying trend is 10 m / 70 m ≈ 14 %; smoothed stays close to it.
-    expect(maxGradePct(out)).toBeLessThan(20);
+    // A 10 m jump spread by the 15 m window climbs 10 / (15 × √(2π)) ≈ 27 % at its steepest.
+    expect(maxGradePct(out)).toBeLessThan(28);
   });
 
   test("keeps the overall trend (interior follows a linear climb)", () => {
@@ -46,10 +46,11 @@ describe("smoothProfile", () => {
       elevation_m: 1500 + i * 5,
     }));
     const out = smoothProfile(raw);
-    const sigma = smoothingSigmaKm(20);
+    const sigma = smoothingSigmaKm(20, raw.length);
     for (const p of out) {
       if (p.distance_km < 3 * sigma || p.distance_km > 20 - 3 * sigma) continue; // edge windows are truncated
-      expect(p.elevation_m).toBeCloseTo(1500 + p.distance_km * 50, 1);
+      // Within half a metre: a window half a sample wide ripples by about 11 cm on a steady climb.
+      expect(p.elevation_m).toBeCloseTo(1500 + p.distance_km * 50, 0);
     }
   });
 
@@ -74,9 +75,13 @@ describe("smoothProfile", () => {
     expect(smoothProfile(flat)).toBe(flat);
   });
 
-  test("smoothing window scales with route length, within bounds", () => {
-    expect(smoothingSigmaKm(1)).toBeCloseTo(0.06);
-    expect(smoothingSigmaKm(20)).toBeCloseTo(0.24);
-    expect(smoothingSigmaKm(200)).toBeCloseTo(0.45);
+  test("never draws fewer points than the profile has", () => {
+    expect(smoothProfile(staircase(9))).toHaveLength(901);
+  });
+
+  test("smoothing window is half the sample spacing, from 15 to 100 m", () => {
+    expect(smoothingSigmaKm(1, 101)).toBeCloseTo(0.015, 6); // every 10 m: 5 m, raised to 15 m
+    expect(smoothingSigmaKm(20, 201)).toBeCloseTo(0.05, 6); // every 100 m: 50 m
+    expect(smoothingSigmaKm(200, 201)).toBeCloseTo(0.1, 6); // every 1 km: 500 m, held at 100 m
   });
 });
