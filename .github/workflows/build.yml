@@ -1,8 +1,8 @@
 name: Build & Push Images
 
+# By hand only, like deploy.yml: the live demo is closed.
 on:
-  push:
-    branches: [master, main]
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -1,7 +1,7 @@
 name: Tests
 
 # Runs on pull requests, and is called by deploy.yml so a failing test blocks
-# the Fly.io backend deploy on push to master.
+# the Fly.io backend deploy.
 on:
   pull_request:
   workflow_call:

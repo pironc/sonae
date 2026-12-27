@@ -3,9 +3,9 @@ name: Deploy
 permissions:
   contents: read
 
+# By hand only: the live demo is closed, and a deploy starts its paid server again.
 on:
-  push:
-    branches: [master, main]
+  workflow_dispatch:
 
 jobs:
   test:
