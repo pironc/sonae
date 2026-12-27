@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://sonae.io/"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
-  <a href="https://sonae.io/"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
-  <a href="https://sonae.io/"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
+  <a href="https://github.com/pironc/sonae"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/pironc/sonae/issues"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
 </p>
 
 # Sonae
@@ -28,6 +28,7 @@ Un planificateur d'itinéraires de montagne qui met en correspondance des tracé
 
 <p align="center">
   <img src="../assets/sonae.jpg" alt="Sonae — planificateur d'itinéraires de montagne" width="820">
+  <br><sub>Map © MapTiler © OpenStreetMap contributors</sub>
 </p>
 
 ## Fonctionnalités

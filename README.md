@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://sonae.io/"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
-  <a href="https://sonae.io/"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
-  <a href="https://sonae.io/"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?style=flat-square" alt="License"></a>
+  <a href="https://github.com/pironc/sonae"><img src="https://img.shields.io/github/stars/pironc/sonae?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/pironc/sonae/issues"><img src="https://img.shields.io/github/issues/pironc/sonae?style=flat-square&color=orange" alt="Issues"></a>
 </p>
 
 # Sonae
@@ -28,6 +28,7 @@ A mountain route planner that maps geographic trail paths to altitude-adjusted w
 
 <p align="center">
   <img src="assets/sonae.jpg" alt="Sonae — mountain route planner" width="820">
+  <br><sub>Map © MapTiler © OpenStreetMap contributors</sub>
 </p>
 
 ## Features
@@ -297,3 +298,6 @@ Sonae is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 You may use, modify, and deploy it for personal and other noncommercial purposes.
 Commercial use — including selling the software or offering it as a paid product
 or service — is not permitted under this license.
+
+The fonts, the map pictures and one design note come from other people and keep
+their own licences: see [THIRD-PARTY.md](THIRD-PARTY.md).
