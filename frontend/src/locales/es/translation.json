@@ -560,7 +560,7 @@
   },
   "footer": {
     "tagline": "Planifica rutas de montaña con un clima ajustado a la altitud y un asistente que lee el terreno contigo",
-    "copyright": "© {{year}} Sonae. Todos los derechos reservados",
+    "copyright": "© {{year}} Sonae",
     "groups": {
       "product": "Producto",
       "company": "Empresa",
@@ -841,7 +841,7 @@
         {
           "h": "Tu contenido",
           "p": [
-            "Las rutas y los textos que creas siguen siendo tuyos. Nos concedes una licencia para almacenarlos, tratarlos y mostrarlos únicamente en la medida necesaria para hacer funcionar Sonae, por ejemplo, para mostrar una ruta a las personas con las que la compartes o, si la haces pública, a cualquiera que tenga el enlace. Las rutas privadas solo son visibles para ti. Puedes eliminar tus rutas en cualquier momento."
+            "Las rutas y los textos que creas siguen siendo tuyos. Nos concedes una licencia para almacenarlos, tratarlos y mostrarlos únicamente en la medida necesaria para hacer funcionar Sonae, por ejemplo, para mostrar una ruta a las personas con las que la compartes o, si la haces pública, a cualquiera que tenga el enlace. Las rutas privadas solo son visibles para ti. Para eliminar tus rutas, escribe a {{email}}."
           ]
         },
         {

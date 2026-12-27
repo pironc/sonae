@@ -560,7 +560,7 @@
   },
   "footer": {
     "tagline": "Plan mountain routes with altitude-adjusted weather and an assistant that reads the terrain with you",
-    "copyright": "© {{year}} Sonae. All rights reserved",
+    "copyright": "© {{year}} Sonae",
     "groups": {
       "product": "Product",
       "company": "Company",
@@ -797,7 +797,7 @@
         {
           "h": "Your content",
           "p": [
-            "Routes and text you create remain yours. You give us a licence to store, process and display them only as needed to run Sonae, for example to show a route to the people you share it with, or to anyone with the link if you make it public. Private routes are visible only to you. You can delete your routes at any time."
+            "Routes and text you create remain yours. You give us a licence to store, process and display them only as needed to run Sonae, for example to show a route to the people you share it with, or to anyone with the link if you make it public. Private routes are visible only to you. To delete your routes, write to {{email}}."
           ]
         },
         {

@@ -560,7 +560,7 @@
   },
   "footer": {
     "tagline": "Planifiez vos itinéraires en montagne avec une météo ajustée à l'altitude et un assistant qui lit le terrain avec vous",
-    "copyright": "© {{year}} Sonae. Tous droits réservés",
+    "copyright": "© {{year}} Sonae",
     "groups": {
       "product": "Produit",
       "company": "Entreprise",
@@ -841,7 +841,7 @@
         {
           "h": "Votre contenu",
           "p": [
-            "Les itinéraires et textes que vous créez restent les vôtres. Vous nous accordez une licence pour les stocker, les traiter et les afficher uniquement dans la mesure nécessaire au fonctionnement de Sonae, par exemple pour montrer un itinéraire aux personnes avec qui vous le partagez, ou à toute personne disposant du lien si vous le rendez public. Les itinéraires privés ne sont visibles que par vous. Vous pouvez supprimer vos itinéraires à tout moment."
+            "Les itinéraires et textes que vous créez restent les vôtres. Vous nous accordez une licence pour les stocker, les traiter et les afficher uniquement dans la mesure nécessaire au fonctionnement de Sonae, par exemple pour montrer un itinéraire aux personnes avec qui vous le partagez, ou à toute personne disposant du lien si vous le rendez public. Les itinéraires privés ne sont visibles que par vous. Pour supprimer vos itinéraires, écrivez à {{email}}."
           ]
         },
         {

@@ -233,7 +233,14 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="lp-footer-bottom">
-          <span>{t("footer.copyright", { year: new Date().getFullYear() })}</span>
+          <span>
+            {t("footer.copyright", { year: new Date().getFullYear() })}{" "}
+            {/* Credit for the map picture on the landing. Not translated: this is the wording both ask for. */}
+            <span className="lp-footer-credit">
+              <a href="https://www.maptiler.com/copyright/">© MapTiler</a>{" "}
+              <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+            </span>
+          </span>
           <LanguageSelector />
         </div>
       </div>

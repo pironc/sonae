@@ -173,7 +173,16 @@ html.lp-restoring .lp-reveal {
   align-items: center;
   gap: 10px;
 }
-
+/* The smallest phones: keep the language button on the screen. */
+@media (max-width: 374px) {
+  .lp-nav {
+    gap: 4px;
+    padding-inline: 16px;
+  }
+  .lp-nav-end {
+    gap: 0;
+  }
+}
 
 /* ============================ Buttons =====================================
    Sized to match attio.com: h-9 / px-3 / rounded-[10px] / text-sm. */
@@ -1416,6 +1425,23 @@ html.lp-restoring .lp-reveal {
   font-size: 13px;
   color: var(--lp-footer-muted);
 }
+.lp-footer-credit {
+  display: inline-block;
+  margin-left: 16px;
+}
+.lp-footer-credit a {
+  color: inherit;
+  text-decoration: none;
+}
+.lp-footer-credit a:hover {
+  color: var(--lp-footer-ink);
+}
+@media (max-width: 520px) {
+  .lp-footer-credit {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
 .lp-footer .ls-wrap {
   margin-left: 0;
 }
@@ -1522,6 +1548,7 @@ html.lp-restoring .lp-reveal {
   color: var(--lp-ink);
 }
 .lp-doc-body {
+  min-width: 0; /* a wide table scrolls in its own box, not off the page */
   max-width: 720px;
   color: var(--lp-body);
   font-size: 15.5px;
@@ -2344,6 +2371,10 @@ html.lp-restoring .lp-reveal {
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
+}
+/* Wider by what the words add to the button, so the typed questions still fit. */
+.lp-hero-ask:has(.is-github) {
+  max-width: 850px;
 }
 .lp-hero-note {
   margin: 18px 0 0;
