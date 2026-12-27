@@ -24,6 +24,7 @@
     "name": "Sonae",
     "openApp": "Abrir Sonae",
     "launchApp": "Iniciar app",
+    "viewGithub": "Ver en GitHub",
     "startPlanning": "Comenzar a planificar",
     "opening": "Abriendo…"
   },
@@ -36,7 +37,8 @@
   },
   "hero": {
     "title": "El pronóstico de donde realmente vas",
-    "lede": "Un tiempo ajustado a la altitud y una lectura de riesgos con IA en tu ruta exacta, antes de salir"
+    "lede": "Un tiempo ajustado a la altitud y una lectura de riesgos con IA en tu ruta exacta, antes de salir",
+    "closed": "La demo en línea está cerrada, pero el código está en GitHub"
   },
   "plan": {
     "title": "Ajusta cualquier línea a senderos reales",
@@ -631,7 +633,7 @@
     },
     "faq": {
       "title": "Preguntas frecuentes",
-      "lede": "Todo lo que puedes querer saber antes de subir",
+      "lede": "La demo en línea está cerrada. Estas respuestas tratan de la aplicación, que puedes ejecutar desde el código en GitHub",
       "items": [
         {
           "q": "¿Qué es Sonae?",
@@ -687,7 +689,7 @@
         {
           "h": "Quién está detrás",
           "p": [
-            "Sonae es un proyecto independiente. Está en beta: tus comentarios, informes de errores e ideas son realmente bienvenidos en {{email}}."
+            "Sonae es un proyecto independiente. La demo en línea está cerrada y el código está en GitHub. Tus comentarios, informes de errores e ideas son realmente bienvenidos en {{email}}."
           ]
         }
       ]
@@ -698,7 +700,7 @@
       "cards": [
         {
           "h": "Soporte",
-          "p": "¿Algo no funciona o una ruta parece incorrecta? Cuéntanos qué estabas haciendo e incluye el enlace de la ruta si puedes."
+          "p": "¿Problemas para ejecutar Sonae desde el código, o una ruta que parece incorrecta? Cuéntanos qué estabas haciendo y qué viste."
         },
         {
           "h": "Comentarios e ideas",
@@ -723,6 +725,9 @@
         },
         {
           "h": "Datos que recopilamos",
+          "p": [
+            "La demo en línea está cerrada, así que la aplicación ya no recopila nada. Mientras estuvo abierta, recopilaba:"
+          ],
           "list": [
             "Datos de la cuenta: tu dirección de correo electrónico, tu contraseña (almacenada únicamente como hash unidireccional) y, si los añades, un nombre visible, una biografía y una foto de perfil.",
             "Preferencias: tu idioma y tus unidades de distancia y elevación.",
@@ -749,7 +754,7 @@
         {
           "h": "Con quién los compartimos",
           "p": [
-            "Utilizamos los siguientes proveedores para hacer funcionar Sonae. Solo reciben los datos necesarios para su parte del servicio:"
+            "Utilizábamos los siguientes proveedores para hacer funcionar la aplicación, y Vercel sigue alojando este sitio web. Solo recibían los datos necesarios para su parte del servicio:"
           ],
           "list": [
             "Alojamiento: Vercel (sitio web), Fly.io (servidores de la aplicación, región de París) y Supabase (base de datos).",
@@ -811,7 +816,7 @@
         {
           "h": "El servicio",
           "p": [
-            "Sonae te ayuda a planificar rutas de montaña: ajusta las rutas a los senderos, muestra la elevación y el clima ajustado a la altitud, y responde preguntas mediante un asistente de IA. Sonae está en beta y es gratuito. Las funciones pueden cambiar, añadirse o eliminarse a medida que el producto evoluciona."
+            "Sonae te ayuda a planificar rutas de montaña: ajusta las rutas a los senderos, muestra la elevación y el clima ajustado a la altitud, y responde preguntas mediante un asistente de IA. La demo en línea está cerrada y el código está en GitHub."
           ]
         },
         {
@@ -830,7 +835,7 @@
         {
           "h": "Tu cuenta",
           "p": [
-            "Debes tener al menos 15 años para crear una cuenta. Proporciona información veraz, no compartas tu contraseña y avísanos en {{email}} si crees que tu cuenta se ha visto comprometida. Eres responsable de la actividad de tu cuenta."
+            "Ya no se pueden crear cuentas nuevas. Si ya tienes una, no compartas tu contraseña y avísanos en {{email}} si crees que tu cuenta se ha visto comprometida. Eres responsable de la actividad de tu cuenta."
           ]
         },
         {
@@ -860,7 +865,7 @@
         {
           "h": "Suspensión y cierre",
           "p": [
-            "Puedes dejar de usar Sonae y pedirnos que eliminemos tu cuenta en cualquier momento. Podemos suspender o cerrar las cuentas que incumplan estas condiciones. Al tratarse de un servicio en beta, Sonae también puede modificarse o interrumpirse. En ese caso, avisaremos con una antelación razonable para que puedas exportar tus rutas."
+            "Puedes dejar de usar Sonae y pedirnos que eliminemos tu cuenta en cualquier momento. Podemos suspender o cerrar las cuentas que incumplan estas condiciones. La demo en línea ya está cerrada. Para cualquier cosa sobre tu cuenta o tus rutas, escribe a {{email}}."
           ]
         },
         {
@@ -890,7 +895,7 @@
         {
           "h": "Qué utilizamos",
           "p": [
-            "Estas cookies son necesarias para iniciar sesión, por lo que no requieren tu consentimiento. Sonae funciona sin ninguna otra."
+            "La aplicación usaba estas cookies para iniciar sesión. Ahora está cerrada, así que este sitio ya no las instala."
           ],
           "table": {
             "head": [
@@ -936,13 +941,13 @@
         {
           "h": "Terceros",
           "p": [
-            "Las teselas del mapa se cargan desde MapTiler. No utilizamos cookies publicitarias ni de analítica de terceros."
+            "No utilizamos cookies publicitarias ni de analítica de terceros."
           ]
         },
         {
           "h": "Gestionar las cookies",
           "p": [
-            "Puedes eliminar o bloquear las cookies en la configuración de tu navegador. Si bloqueas las cookies anteriores, no podrás iniciar sesión en Sonae."
+            "Puedes eliminar o bloquear las cookies en la configuración de tu navegador."
           ]
         },
         {

@@ -24,6 +24,7 @@
     "name": "Sonae",
     "openApp": "Ouvrir Sonae",
     "launchApp": "Lancer l'appli",
+    "viewGithub": "Voir sur GitHub",
     "startPlanning": "Commencer à planifier",
     "opening": "Ouverture…"
   },
@@ -36,7 +37,8 @@
   },
   "hero": {
     "title": "La météo de là où vous allez vraiment",
-    "lede": "Une météo ajustée à l'altitude et une lecture des risques par IA sur votre itinéraire, avant de partir"
+    "lede": "Une météo ajustée à l'altitude et une lecture des risques par IA sur votre itinéraire, avant de partir",
+    "closed": "La démo en ligne est fermée, mais le code est sur GitHub"
   },
   "plan": {
     "title": "Alignez n'importe quel tracé sur de vrais sentiers",
@@ -631,7 +633,7 @@
     },
     "faq": {
       "title": "Questions fréquentes",
-      "lede": "Tout ce que vous voudrez savoir avant de monter",
+      "lede": "La démo en ligne est fermée. Ces réponses portent sur l'application, que vous pouvez lancer à partir du code sur GitHub",
       "items": [
         {
           "q": "Qu'est-ce que Sonae ?",
@@ -687,7 +689,7 @@
         {
           "h": "Qui est derrière",
           "p": [
-            "Sonae est un projet indépendant. Il est en bêta : vos retours, signalements de bugs et idées sont vraiment les bienvenus à {{email}}."
+            "Sonae est un projet indépendant. La démo en ligne est fermée et le code est sur GitHub. Vos retours, signalements de bugs et idées sont vraiment les bienvenus à {{email}}."
           ]
         }
       ]
@@ -698,7 +700,7 @@
       "cards": [
         {
           "h": "Assistance",
-          "p": "Quelque chose ne fonctionne pas, ou un itinéraire semble incorrect ? Dites-nous ce que vous faisiez et joignez le lien de l'itinéraire si possible."
+          "p": "Un problème pour lancer Sonae à partir du code, ou un itinéraire qui semble incorrect ? Dites-nous ce que vous faisiez et ce que vous avez vu."
         },
         {
           "h": "Retours et idées",
@@ -723,6 +725,9 @@
         },
         {
           "h": "Données que nous collectons",
+          "p": [
+            "La démo en ligne est fermée, l'application ne collecte donc plus rien. Tant qu'elle était ouverte, elle collectait :"
+          ],
           "list": [
             "Données de compte : votre adresse e-mail, votre mot de passe (conservé uniquement sous forme de hachage irréversible) et, si vous les ajoutez, un nom d'affichage, une biographie et une photo de profil.",
             "Préférences : votre langue et vos unités de distance et d'altitude.",
@@ -749,7 +754,7 @@
         {
           "h": "Avec qui nous les partageons",
           "p": [
-            "Nous faisons appel aux prestataires suivants pour faire fonctionner Sonae. Ils ne reçoivent que les données nécessaires à leur part du service :"
+            "Nous faisions appel aux prestataires suivants pour faire fonctionner l'application, et Vercel héberge toujours ce site. Ils ne recevaient que les données nécessaires à leur part du service :"
           ],
           "list": [
             "Hébergement : Vercel (site web), Fly.io (serveurs applicatifs, région de Paris) et Supabase (base de données).",
@@ -811,7 +816,7 @@
         {
           "h": "Le service",
           "p": [
-            "Sonae vous aide à planifier des itinéraires en montagne : il cale les itinéraires sur les sentiers, affiche l'altitude et une météo ajustée à l'altitude, et répond à vos questions grâce à un assistant IA. Sonae est en bêta et gratuit. Des fonctionnalités peuvent être modifiées, ajoutées ou supprimées à mesure que le produit évolue."
+            "Sonae vous aide à planifier des itinéraires en montagne : il cale les itinéraires sur les sentiers, affiche l'altitude et une météo ajustée à l'altitude, et répond à vos questions grâce à un assistant IA. La démo en ligne est fermée et le code est sur GitHub."
           ]
         },
         {
@@ -830,7 +835,7 @@
         {
           "h": "Votre compte",
           "p": [
-            "Vous devez avoir au moins 15 ans pour créer un compte. Fournissez des informations exactes, gardez votre mot de passe pour vous et prévenez-nous à {{email}} si vous pensez que votre compte a été compromis. Vous êtes responsable de l'activité de votre compte."
+            "Il n'est plus possible de créer un compte. Si vous en avez déjà un, gardez votre mot de passe pour vous et prévenez-nous à {{email}} si vous pensez que votre compte a été compromis. Vous êtes responsable de l'activité de votre compte."
           ]
         },
         {
@@ -860,7 +865,7 @@
         {
           "h": "Suspension et fermeture",
           "p": [
-            "Vous pouvez cesser d'utiliser Sonae et nous demander de supprimer votre compte à tout moment. Nous pouvons suspendre ou fermer les comptes qui enfreignent les présentes conditions. En tant que service en bêta, Sonae peut également être modifié ou interrompu. Le cas échéant, nous vous en informerons dans un délai raisonnable afin que vous puissiez exporter vos itinéraires."
+            "Vous pouvez cesser d'utiliser Sonae et nous demander de supprimer votre compte à tout moment. Nous pouvons suspendre ou fermer les comptes qui enfreignent les présentes conditions. La démo en ligne est maintenant fermée. Pour toute question sur votre compte ou vos itinéraires, écrivez à {{email}}."
           ]
         },
         {
@@ -890,7 +895,7 @@
         {
           "h": "Ce que nous utilisons",
           "p": [
-            "Ces cookies sont indispensables à la connexion, ils ne nécessitent donc pas votre consentement. Sonae fonctionne sans aucun autre cookie."
+            "L'application utilisait ces cookies pour la connexion. Elle est maintenant fermée, ce site ne les dépose donc plus."
           ],
           "table": {
             "head": [
@@ -936,13 +941,13 @@
         {
           "h": "Tiers",
           "p": [
-            "Les tuiles cartographiques sont chargées depuis MapTiler. Nous n'utilisons pas de cookies tiers de publicité ou de mesure d'audience."
+            "Nous n'utilisons pas de cookies tiers de publicité ou de mesure d'audience."
           ]
         },
         {
           "h": "Gérer les cookies",
           "p": [
-            "Vous pouvez supprimer ou bloquer les cookies dans les paramètres de votre navigateur. Si vous bloquez les cookies ci-dessus, vous ne pourrez pas vous connecter à Sonae."
+            "Vous pouvez supprimer ou bloquer les cookies dans les paramètres de votre navigateur."
           ]
         },
         {

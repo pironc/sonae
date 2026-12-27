@@ -1,14 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
-import { appOrigin, hasAuthHint } from "./hosts";
+import { appIsOpen, appOrigin, hasAuthHint } from "./hosts";
 import LogoMark from "./LogoMark";
 import LanguageSelector from "./LanguageSelector";
+import { GITHUB_URL } from "./siteInfo";
 import "./landing.css";
 
 /** Where app CTAs point — decided synchronously from the presence hint so a
- *  logged-out click goes to /login and a logged-in click opens the app. */
+ *  logged-out click goes to /login and a logged-in click opens the app. With
+ *  the live demo closed they point to the code. */
 export function appTarget(): string {
+  if (!appIsOpen()) return GITHUB_URL;
   const app = appOrigin();
   return hasAuthHint() ? `${app}/` : `${app}/login`;
 }
@@ -163,7 +166,7 @@ export function SiteNav() {
         <span>Sonae</span>
       </Link>
       <div className="lp-nav-end">
-        <OpenSonae className="lp-btn primary" href={appTarget()} label={t("brand.launchApp")} />
+        <OpenSonae className="lp-btn primary" href={appTarget()} label={t(appIsOpen() ? "brand.launchApp" : "brand.viewGithub")} />
         <LanguageSelector />
       </div>
     </header>
@@ -212,7 +215,7 @@ export function SiteFooter() {
               <span>Sonae</span>
             </Link>
             <p>{t("footer.tagline")}</p>
-            <OpenSonae className="lp-btn lp-footer-cta" href={appTarget()} label={t("brand.openApp")} />
+            <OpenSonae className="lp-btn lp-footer-cta" href={appTarget()} label={t(appIsOpen() ? "brand.openApp" : "brand.viewGithub")} />
           </div>
           <div className="lp-footer-cols">
             {FOOTER_GROUPS.map((g) => (

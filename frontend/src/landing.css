@@ -2331,6 +2331,36 @@ html.lp-restoring .lp-reveal {
   background: var(--lp-primary);
   color: #ffffff;
 }
+/* Live demo closed: the send button names where the box leads. Phones keep the
+   round button (the nav shows the words) so the typed question has room. */
+.lp-hero-prompt-send.is-github {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.lp-hero-note {
+  margin: 18px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--lp-muted);
+  text-wrap: balance;
+}
+@media (max-width: 720px) {
+  .lp-hero-prompt-send.is-github {
+    width: 46px;
+    padding: 0;
+  }
+  .lp-hero-prompt-send.is-github > span {
+    display: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .lp-hero-caret {

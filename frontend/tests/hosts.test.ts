@@ -1,4 +1,5 @@
-import { appOrigin, hasAuthHint, isAppHost } from "../src/hosts";
+import { appIsOpen, appOrigin, hasAuthHint, isAppHost } from "../src/hosts";
+import { LIVE_DEMO } from "../src/siteInfo";
 
 // hosts.ts only reads window.location.{protocol,hostname,port} and
 // document.cookie, so a tiny fake is enough — and unlike jsdom's
@@ -61,6 +62,20 @@ describe("appOrigin", () => {
       expect(isAppHost()).toBe(true);
       expect(appOrigin()).toBe(origin);
     }
+  });
+});
+
+describe("appIsOpen", () => {
+  it.each([
+    ["http://localhost:8080/", true],
+    ["http://sonae.localhost:8080/", true],
+    ["http://lvh.me:8080/", true],
+    ["https://sonae.io/", LIVE_DEMO],
+    ["https://sonae-git-master.vercel.app/", LIVE_DEMO],
+    ["https://notlocalhost/", LIVE_DEMO],
+  ])("%s -> %p", (url, expected) => {
+    at(url);
+    expect(appIsOpen()).toBe(expected);
   });
 });
 

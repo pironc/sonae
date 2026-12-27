@@ -3,6 +3,8 @@
 // window.location means it works for any domain and for the local lvh.me
 // equivalents with zero hard-coding.
 
+import { LIVE_DEMO } from "./siteInfo";
+
 const APP_PREFIX = "app.";
 
 /** True on the app subdomain (app.route.com / app.lvh.me). */
@@ -15,6 +17,12 @@ export function appOrigin(): string {
   const { protocol, hostname, port } = window.location;
   const host = hostname.startsWith(APP_PREFIX) ? hostname : APP_PREFIX + hostname;
   return `${protocol}//${host}${port ? `:${port}` : ""}`;
+}
+
+/** True when there is an app to open: always on a copy someone runs locally, on
+ *  the public site only while the live demo is on. */
+export function appIsOpen(): boolean {
+  return LIVE_DEMO || /(^|\.)(localhost|lvh\.me)$/.test(window.location.hostname);
 }
 
 /** Reads the non-HttpOnly presence hint the backend sets beside the session, so

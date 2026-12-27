@@ -24,6 +24,7 @@
     "name": "Sonae",
     "openApp": "Open Sonae",
     "launchApp": "Launch App",
+    "viewGithub": "View on GitHub",
     "startPlanning": "Start Planning",
     "opening": "Opening…"
   },
@@ -36,7 +37,8 @@
   },
   "hero": {
     "title": "The forecast for where you're actually going",
-    "lede": "Altitude-adjusted weather and an AI hazard read along your exact route, before you set out"
+    "lede": "Altitude-adjusted weather and an AI hazard read along your exact route, before you set out",
+    "closed": "The live demo is closed, but the code is on GitHub"
   },
   "plan": {
     "title": "Snap any line to real trails",
@@ -587,7 +589,7 @@
     },
     "faq": {
       "title": "Frequently asked questions",
-      "lede": "Everything you might want to know before heading up",
+      "lede": "The live demo is closed. These answers are about the app, which you can run from the code on GitHub",
       "items": [
         {
           "q": "What is Sonae?",
@@ -643,7 +645,7 @@
         {
           "h": "Who's behind it",
           "p": [
-            "Sonae is an independent project. It's in beta: feedback, bug reports and ideas are genuinely welcome at {{email}}."
+            "Sonae is an independent project. The live demo is closed and the code is on GitHub. Feedback, bug reports and ideas are genuinely welcome at {{email}}."
           ]
         }
       ]
@@ -654,7 +656,7 @@
       "cards": [
         {
           "h": "Support",
-          "p": "Something not working, or a route that looks wrong? Tell us what you were doing and include the route link if you can."
+          "p": "Trouble running Sonae from the code, or a route that looks wrong? Tell us what you were doing and what you saw."
         },
         {
           "h": "Feedback & ideas",
@@ -679,6 +681,9 @@
         },
         {
           "h": "Data we collect",
+          "p": [
+            "The live demo is closed, so the app no longer collects anything. While it was open, it collected:"
+          ],
           "list": [
             "Account data: your email address, your password (stored only as a one-way hash), and if you add them, a display name, bio and profile picture.",
             "Preferences: your language and your distance/elevation units.",
@@ -705,7 +710,7 @@
         {
           "h": "Who we share it with",
           "p": [
-            "We use the following providers to run Sonae. They only receive the data needed for their part of the service:"
+            "We used the following providers to run the app, and Vercel still hosts this website. They only received the data needed for their part of the service:"
           ],
           "list": [
             "Hosting: Vercel (website), Fly.io (application servers, Paris region) and Supabase (database).",
@@ -767,7 +772,7 @@
         {
           "h": "The service",
           "p": [
-            "Sonae helps you plan mountain routes: it snaps routes to trails, shows elevation and altitude-adjusted weather, and answers questions through an AI assistant. Sonae is in beta and free of charge. Features may change, be added or be removed as the product evolves."
+            "Sonae helps you plan mountain routes: it snaps routes to trails, shows elevation and altitude-adjusted weather, and answers questions through an AI assistant. The live demo is closed and the code is on GitHub."
           ]
         },
         {
@@ -786,7 +791,7 @@
         {
           "h": "Your account",
           "p": [
-            "You must be at least 15 years old to create an account. Give accurate information, keep your password to yourself, and tell us at {{email}} if you think your account has been compromised. You're responsible for activity on your account."
+            "New accounts can no longer be created. If you already have one, keep your password to yourself, and tell us at {{email}} if you think your account has been compromised. You're responsible for activity on your account."
           ]
         },
         {
@@ -816,7 +821,7 @@
         {
           "h": "Suspension and closure",
           "p": [
-            "You can stop using Sonae and ask us to delete your account at any time. We may suspend or close accounts that break these terms. As a beta service, Sonae may also be changed or discontinued. If so, we'll give reasonable notice so you can export your routes."
+            "You can stop using Sonae and ask us to delete your account at any time. We may suspend or close accounts that break these terms. The live demo is now closed. For anything about your account or your routes, write to {{email}}."
           ]
         },
         {
@@ -846,7 +851,7 @@
         {
           "h": "What we use",
           "p": [
-            "These cookies are required for signing in, so they don't need your consent. Sonae works without any others."
+            "The app used these cookies for signing in. It is closed now, so this site no longer sets them."
           ],
           "table": {
             "head": [
@@ -892,13 +897,13 @@
         {
           "h": "Third parties",
           "p": [
-            "Map tiles are loaded from MapTiler. We don't use third-party advertising or analytics cookies."
+            "We don't use third-party advertising or analytics cookies."
           ]
         },
         {
           "h": "Managing cookies",
           "p": [
-            "You can delete or block cookies in your browser settings. If you block the cookies above, you won't be able to sign in to Sonae."
+            "You can delete or block cookies in your browser settings."
           ]
         },
         {
