@@ -22,6 +22,8 @@
 
 # Sonae
 
+**La démo en ligne est fermée.** Vous pouvez toujours [lancer Sonae sur votre ordinateur](../README.md#local-development) avec Docker.
+
 Un planificateur d'itinéraires de montagne qui met en correspondance des tracés géographiques avec des métriques météorologiques ajustées à l'altitude à l'aide de structures de données de LLM. Sonae traite des réseaux spatiaux bruts et les associe à des grilles atmosphériques haute résolution pour évaluer les microclimats le long de la chronologie d'un itinéraire précis.
 
 <p align="center">
@@ -167,6 +169,8 @@ Le modèle est contraint de renvoyer un schéma JSON prévisible que l'applicati
 
 # Pour commencer
 
+Les étapes à jour sont dans le [README en anglais](../README.md#local-development).
+
 ## Déploiement en un clic (recommandé)
 
 L'ensemble de la stack (frontend, backend, Postgres pour les comptes/sessions, LLM local)
@@ -178,7 +182,7 @@ a donc aucun extrait OSM à télécharger ni graphe de routage à construire.
 les versions récentes de Docker Desktop / Docker Engine).
 
 ```Bash
-git clone https://sonae.io/ sonae
+git clone https://github.com/pironc/sonae.git
 cd sonae
 docker compose up --build
 ```
@@ -282,7 +286,7 @@ pour itérer sur le code backend ou frontend avec rechargement à chaud.
 ### Cloner le dépôt :
 
 ```Bash
-git clone https://sonae.io/ sonae
+git clone https://github.com/pironc/sonae.git
 cd sonae
 ```
 

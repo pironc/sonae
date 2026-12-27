@@ -1,13 +1,19 @@
 # Deployment
 
-Sonae runs on three managed platforms — zero VPS to maintain. Push to `master`, everything deploys automatically in under two minutes.
+> **The live demo is closed and its server is off.** Only the landing page is online. This guide explains how the whole app ran. To bring it back:
+>
+> 1. Set `LIVE_DEMO` to `true` in `frontend/src/siteInfo.ts` and take back the "demo is closed" sentences in `frontend/src/locales`.
+> 2. In `frontend/vercel.json`, remove `redirects` and add this as the first of the `rewrites`: `{ "source": "/api/(.*)", "destination": "https://sonae-api.fly.dev/api/$1" }`.
+> 3. Start the server: GitHub → Actions → Deploy → Run workflow.
+
+Sonae runs on three managed platforms — zero VPS to maintain. A push to `master` deploys the frontend, the backend is deployed by hand.
 
 ## Platform overview
 
 | Layer | Platform | What it does | Monthly cost |
 |---|---|---|---|
 | **Frontend** | [Vercel](https://vercel.com) | Static SPA + rewrites `/api/*` → Fly.io. Global CDN, auto-deploys on Git push. | **$0** (100 GB bandwidth, 6000 build minutes) |
-| **Backend** | [Fly.io](https://fly.io) | FastAPI container (256 MB, Tokyo region). Deployed via GitHub Actions on push. | **$0 trial** → **~$1.94** after (256 MB, 1 shared CPU) |
+| **Backend** | [Fly.io](https://fly.io) | FastAPI container (256 MB, Tokyo region). Deployed by hand from GitHub Actions. | **$0 trial** → **~$1.94** after (256 MB, 1 shared CPU) |
 | **Database** | [Supabase](https://supabase.com) | Managed Postgres. Automatic daily backups, point-in-time recovery. | **$0** (500 MB, 2 projects) |
 | **Maps** | [MapTiler](https://maptiler.com) | Outdoor v2 basemap tiles. | **$0** (100k tile requests/month) |
 | **Routing** | [Valhalla](https://valhalla.openstreetmap.de) | Free public routing instance (FOSSGIS). | **$0** (fair-use limit: 1 req/s per user) |
@@ -100,7 +106,7 @@ fly deploy
    - `www` → CNAME → `cname.vercel-dns.com`
    - `app` → CNAME → `cname.vercel-dns.com`
 
-### 4. GitHub Actions (auto-deploy backend)
+### 4. GitHub Actions (deploy backend)
 
 Generate a Fly.io deploy token:
 
@@ -110,7 +116,7 @@ fly auth token
 
 GitHub → repo → Settings → Secrets → Actions → add `FLY_API_TOKEN` = the token.
 
-Now every push to `master` auto-deploys via `.github/workflows/deploy.yml`.
+The backend deploys when you run `.github/workflows/deploy.yml` by hand (Actions → Deploy → Run workflow).
 
 ### 5. Google Cloud Console
 
@@ -124,7 +130,7 @@ git push origin master
 ```
 
 - **Vercel**: auto-detects push, builds `frontend/`, deploys in ~15 seconds
-- **Fly.io**: GitHub Action runs `flyctl deploy --remote-only`, builds in Fly.io's cloud, deploys in ~2 minutes
+- **Fly.io**: run the Deploy workflow by hand, it runs `flyctl deploy --remote-only`, builds in Fly.io's cloud, deploys in ~2 minutes
 - **Supabase**: nothing to deploy — always on, migrations run automatically when Fly.io starts
 
 ## Monitoring

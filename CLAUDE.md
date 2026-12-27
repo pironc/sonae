@@ -16,7 +16,7 @@ Mountain route planner: drawn/auto-routed paths → altitude-adjusted weather �
 - **Backend local (no Docker):** `cd backend && source .venv/bin/activate && uvicorn app.main:app --reload` (port 8000). Frontend: `cd frontend && npm run dev` (5173, proxies `/api`).
 - **TypeScript:** `cd frontend && npm run build` (`tsc -b && vite build` — **only** typecheck; no separate lint/test scripts).
 - **Python:** `cd backend && source .venv/bin/activate && ruff check app/`.
-- **Deploy:** push to `master` — Vercel auto-deploys the frontend; GitHub Actions deploys the backend to Fly.io via `flyctl deploy --remote-only`. Migrations run automatically in `entrypoint.sh` on container start.
+- **Deploy:** the live demo is closed and its server is off (`LIVE_DEMO` in `frontend/src/siteInfo.ts`, how to bring it back: top of `DEPLOY.md`). Push to `master` and Vercel auto-deploys the frontend. The backend deploys to Fly.io only when the Deploy workflow is run by hand (`flyctl deploy --remote-only`). Migrations run automatically in `entrypoint.sh` on container start.
 - **Fly.io CLI:** `fly status`, `fly logs`, `fly secrets list`, `fly deploy`.
 
 ## 3. Strict Development Rules (Do Not Violate)
@@ -53,12 +53,12 @@ Ask before editing or committing:
 
 ## 7. Production Stack
 
-The production app runs on three managed platforms — no VPS, no Docker to maintain:
+The live demo is closed, only the landing is online. The production app ran on three managed platforms — no VPS, no Docker to maintain:
 
 | Layer | Platform | What it does |
 |---|---|---|
-| Frontend | **Vercel** | Static SPA + rewrites `/api/*` → Fly.io. Auto-deploys on Git push. |
-| Backend | **Fly.io** | FastAPI container (256 MB, Paris). Deploys via GitHub Actions on push to `master`. |
+| Frontend | **Vercel** | Static SPA (+ rewrites `/api/*` → Fly.io with the demo open). Auto-deploys on Git push. |
+| Backend | **Fly.io** | FastAPI container (256 MB, Paris). Deploys by hand from GitHub Actions. |
 | Database | **Supabase** | Managed Postgres. Automatic daily backups + point-in-time recovery. |
 
 - **SSL / CDN** is automatic on both Vercel and Fly.io (Let’s Encrypt, global edge).
@@ -68,7 +68,7 @@ The production app runs on three managed platforms — no VPS, no Docker to main
 
 ## 8. Deployment Pipeline
 
-- **Vercel:** connected to the GitHub repo. Push to `master` → auto-builds `frontend/` → live in ~15s. Rewrites in `frontend/vercel.json` proxy `/api/*` to `sonae-api.fly.dev`.
-- **Fly.io** (`.github/workflows/deploy.yml`): push to `master` → `flyctl deploy --remote-only`. Builds from `backend/Dockerfile` in Fly.io’s cloud builder, pushes the image, replaces the running VM. ~2 min.
+- **Vercel:** connected to the GitHub repo. Push to `master` → auto-builds `frontend/` → live in ~15s. `frontend/vercel.json` redirects `app.sonae.io` to `sonae.io` while the demo is closed (open, it proxies `/api/*` to `sonae-api.fly.dev`).
+- **Fly.io** (`.github/workflows/deploy.yml`, run by hand): `flyctl deploy --remote-only`. Builds from `backend/Dockerfile` in Fly.io’s cloud builder, pushes the image, replaces the running VM. ~2 min.
 - **Required GitHub Secret:** `FLY_API_TOKEN` (from `fly auth token`).
 - **Feconfig:** edit `fly.toml` (VM size, region, health checks) or `frontend/vercel.json` (rewrite target). Commit and push — no manual SSH.

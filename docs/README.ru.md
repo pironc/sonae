@@ -22,6 +22,8 @@
 
 # Sonae
 
+**Онлайн-демо закрыто.** Вы по-прежнему можете [запустить Sonae на своём компьютере](../README.md#local-development) с помощью Docker.
+
 Планировщик горных маршрутов, который сопоставляет географические пути троп с погодными показателями, скорректированными по высоте, используя структуры данных LLM. Sonae обрабатывает необработанные пространственные сети и объединяет их с высокодетализированными атмосферными сетками для оценки микроклимата на протяжении временной шкалы конкретного маршрута.
 
 <p align="center">
@@ -166,6 +168,8 @@ Backend запрашивает локализованные атмосферны
 
 # Начало работы
 
+Актуальные шаги описаны в [README на английском](../README.md#local-development).
+
 ## Развёртывание в один клик (рекомендуется)
 
 Весь стек (frontend, backend, Postgres для аккаунтов/сессий, локальная LLM) упакован в
@@ -177,7 +181,7 @@ Docker Compose — локальная установка Python/Node не тре
 состав недавних версий Docker Desktop / Docker Engine).
 
 ```Bash
-git clone https://sonae.io/ sonae
+git clone https://github.com/pironc/sonae.git
 cd sonae
 docker compose up --build
 ```
@@ -279,7 +283,7 @@ docker compose up --build
 ### Клонируйте репозиторий:
 
 ```Bash
-git clone https://sonae.io/ sonae
+git clone https://github.com/pironc/sonae.git
 cd sonae
 ```
 

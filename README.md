@@ -22,6 +22,8 @@
 
 # Sonae
 
+**The live demo is closed.** You can still [run Sonae on your own computer](#local-development) with Docker.
+
 A mountain route planner that maps geographic trail paths to altitude-adjusted weather metrics using LLM data structures. Sonae processes raw spatial networks and pairs them with high-resolution atmospheric grids to evaluate microclimates along a specific route timeline.
 
 <p align="center">
@@ -169,13 +171,13 @@ Full deployment guide (Vercel, Fly.io, Supabase, pricing, custom domains): **[DE
 
 ## Production
 
-Sonae runs on three managed platforms — **Vercel** (frontend), **Fly.io** (backend), and **Supabase** (Postgres). Push to `master` and both deploy automatically in under two minutes.
+The live demo is closed and its server is off. It ran on three managed platforms: **Vercel** (frontend), **Fly.io** (backend), and **Supabase** (Postgres).
 
-- **Vercel** — `frontend/vercel.json` rewrites `/api/*` → Fly.io backend. Auto-deploys on Git push. Env vars: `VITE_MAPTILER_API_KEY` (MapTiler basemap key).
-- **Fly.io** — `fly.toml` + `backend/Dockerfile`. 256 MB VM, Tokyo region, auto-deployed via GitHub Actions on push. All runtime config is set via `fly secrets`. Migrations run automatically on container start.
+- **Vercel** — Auto-deploys on Git push. With the demo open, `frontend/vercel.json` also rewrites `/api/*` → Fly.io backend. Env vars: `VITE_MAPTILER_API_KEY` (MapTiler basemap key).
+- **Fly.io** — `fly.toml` + `backend/Dockerfile`. 256 MB VM, Tokyo region, deployed by hand from GitHub Actions (the Deploy workflow). All runtime config is set via `fly secrets`. Migrations run automatically on container start.
 - **Supabase** — Managed Postgres. Backend connects via `DATABASE_URL` (set as a Fly.io secret). Automatic daily backups.
 
-See `.env.example` for the full environment variable list. The live app is at **[sonae.io](https://sonae.io)** (landing) and **[app.sonae.io](https://app.sonae.io)** (app).
+See `.env.example` for the full environment variable list. The landing page is still at **[sonae.io](https://sonae.io)**.
 
 ## Local development
 
@@ -190,11 +192,11 @@ cd sonae
 # Hot-reload dev mode (preferred for daily work):
 ./dev.sh
 
-# Production-style static build:
-docker compose up --build
+# Production-style static build (without the HTTPS proxy, which needs certificates):
+docker compose up --build frontend
 ```
 
-The first run copies `.env.example` → `.env` and stops. Add your [MapTiler API key](https://cloud.maptiler.com/account/keys/) (free), then run again.
+The first `./dev.sh` run copies `.env.example` → `.env` and stops. Add your [MapTiler API key](https://cloud.maptiler.com/account/keys/) (free) and, for the chat, a [Gemini API key](https://aistudio.google.com/apikey) (`GEMINI_API_KEY`, free tier), then run again.
 
 Open [http://localhost:8080](http://localhost:8080) once it's up. For Google OAuth in dev, register `http://localhost:8080/api/auth/google/callback` in Google Cloud Console — the backend auto-derives the redirect URI from your request origin.
 
@@ -242,7 +244,7 @@ on backend or frontend code with hot reload.
 ### Clone the repository:
 
 ```Bash
-git clone https://sonae.io/ sonae
+git clone https://github.com/pironc/sonae.git
 cd sonae
 ```
 

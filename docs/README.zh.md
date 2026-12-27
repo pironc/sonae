@@ -22,6 +22,8 @@
 
 # Sonae
 
+**在线演示已关闭。** 你仍然可以用 Docker [在自己的电脑上运行 Sonae](../README.md#local-development)。
+
 一款山地路线规划器，利用 LLM 数据结构将地理步道路径映射到经海拔校正的天气指标。Sonae 处理原始空间网络，并将其与高分辨率大气网格配对，以评估特定路线时间轴上的微气候。
 
 <p align="center">
@@ -161,6 +163,8 @@ flowchart TD
 
 # 快速开始
 
+最新步骤请见[英文 README](../README.md#local-development)。
+
 ## 一键部署（推荐）
 
 整个技术栈（前端、后端、用于账户/会话的 Postgres、本地 LLM）都打包在 Docker Compose 中——无需在本地安装 Python/Node。
@@ -170,7 +174,7 @@ flowchart TD
 Desktop / Docker Engine 已内置）。
 
 ```Bash
-git clone https://sonae.io/ sonae
+git clone https://github.com/pironc/sonae.git
 cd sonae
 docker compose up --build
 ```
@@ -254,7 +258,7 @@ docker compose up --build
 ### 克隆仓库：
 
 ```Bash
-git clone https://sonae.io/ sonae
+git clone https://github.com/pironc/sonae.git
 cd sonae
 ```
 
