@@ -413,7 +413,10 @@
       "teal": "Bleu sarcelle",
       "ochre": "Ocre",
       "forest": "Vert forêt"
-    }
+    },
+    "terrainHigh": "Point haut",
+    "terrainLow": "Point bas",
+    "terrainSteepest": "Pente max"
   },
   "routes": {
     "title": "Mes itinéraires",
@@ -965,5 +968,168 @@
     "confirmEmail": "Confirmer l'email",
     "sharedRoute": "Itinéraire partagé",
     "register": "S'inscrire"
+  },
+  "insights": {
+    "forecastFrom": "Prévisions du {{date}}",
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation…",
+    "title": "Conditions du trek",
+    "loading": "Chargement…",
+    "state": {
+      "no_dates": {
+        "value": "Choisir les dates",
+        "hover": "Choisissez les dates du trek pour charger les prévisions",
+        "hoverViewer": "Aucune date n'est définie pour cet itinéraire"
+      },
+      "past": {
+        "value": "Dates passées",
+        "hover": "Ces dates sont passées. Choisissez-en de nouvelles pour obtenir des prévisions"
+      },
+      "too_far": {
+        "value": "Trop tôt",
+        "hover": "Les prévisions s'ouvrent 16 jours avant le dernier jour du trek"
+      },
+      "unavailable": {
+        "value": "Indisponible",
+        "hover": "La météo n'est pas disponible pour le moment. Réessayez plus tard"
+      }
+    },
+    "weather": {
+      "hover": "Ressenti {{feels}} au point le plus froid\nRisque de pluie jusqu'à {{rain}} %"
+    },
+    "elevation": {
+      "hover": "Point haut {{high}}\nPoint bas {{low}}"
+    },
+    "daylight": {
+      "hover": "{{hours}} h {{minutes}} min de jour le premier jour"
+    },
+    "nights": {
+      "title": "Nuits",
+      "count_one": "{{count}} nuit",
+      "count_other": "{{count}} nuits",
+      "hover": "Le plus froid : {{cold}}, {{coldElevation}} (ressenti {{feels}})\nLe plus doux : {{mild}}, {{mildElevation}}",
+      "clear": "Dégagé",
+      "partly": "Partiellement nuageux",
+      "overcast": "Couvert",
+      "place": {
+        "hut": "Refuge",
+        "shelter": "Abri",
+        "high": "Point haut",
+        "low": "Point bas"
+      }
+    },
+    "gear": {
+      "title": "Vérification du matériel",
+      "manage": "Gérer le matériel",
+      "checking": "Vérification…",
+      "addGear": "Matériel manquant",
+      "noGearHover": "Ajoutez votre matériel dans votre profil pour le vérifier pour ce trek",
+      "noForecastHover": "Votre matériel est comparé aux prévisions dès que les dates sont à portée",
+      "errorHover": "La vérification du matériel n'a pas abouti. Réessayez plus tard"
+    },
+    "moon": {
+      "new": "Nouvelle lune",
+      "waxingCrescent": "Premier croissant",
+      "firstQuarter": "Premier quartier",
+      "waxingGibbous": "Gibbeuse croissante",
+      "full": "Pleine lune",
+      "waningGibbous": "Gibbeuse décroissante",
+      "lastQuarter": "Dernier quartier",
+      "waningCrescent": "Dernier croissant",
+      "hover": "Lune le premier soir du trek",
+      "hoverSky": "Lune le premier soir\nCiel cette nuit-là : {{sky}}"
+    },
+    "refuges": {
+      "count_one": "{{count}} refuge",
+      "count_other": "{{count}} refuges",
+      "none": "Aucun à proximité",
+      "offRoute": "{{name}} · à {{distance}}",
+      "hut": "Refuge sans nom",
+      "shelter": "Abri sans nom",
+      "hoverNone": "Aucun refuge ni abri cartographié à moins de 1 km de l'itinéraire"
+    },
+    "water": {
+      "title": "Eau",
+      "count_one": "{{count}} point d'eau",
+      "count_other": "{{count}} points d'eau",
+      "none": "Aucun cartographié",
+      "hover": "Sources et robinets cartographiés à moins de 300 m de l'itinéraire. Vérifiez qu'ils coulent en saison",
+      "hoverNone": "Aucune source ni robinet cartographié à moins de 300 m. Emportez ce qu'il vous faut"
+    },
+    "places": {
+      "unavailable": "Les données cartographiques ne sont pas disponibles pour le moment. Réessayez plus tard"
+    },
+    "markers": {
+      "hut": "Refuge",
+      "shelter": "Abri",
+      "water": "Eau",
+      "nightLow": "minimale nocturne {{low}}, ressenti {{feels}}"
+    }
+  },
+  "gear": {
+    "title": "Matériel",
+    "hint": "Votre équipement, comparé aux prévisions sur vos itinéraires enregistrés.",
+    "quickLabel": "Décrivez votre matériel",
+    "quickPlaceholder": "Décrivez ce que vous avez, p. ex. tente MSR Hubba Hubba, une vieille doudoune bien chaude, sac de couchage Spark SpII",
+    "quickAdd": "Ajouter avec l'IA",
+    "quickAdding": "Ajout…",
+    "addManual": "Ajouter manuellement",
+    "empty": "Aucun matériel pour l'instant. Décrivez ce que vous avez et Sonae complète les détails. Vous pourrez tout ajuster ensuite.",
+    "total_one": "{{count}} article",
+    "total_other": "{{count}} articles",
+    "added_one": "{{count}} article ajouté. Cliquez dessus pour vérifier les détails",
+    "added_other": "{{count}} articles ajoutés. Cliquez sur l'un d'eux pour vérifier les détails",
+    "meta": {
+      "comfort": "confort {{temp}} °C",
+      "warmth": "chaleur {{level}}/5"
+    },
+    "errors": {
+      "parse": "Lecture impossible. Réessayez ou ajoutez-le manuellement.",
+      "empty": "Aucun matériel trouvé dans cette description.",
+      "limit": "Votre liste de matériel est pleine (100 articles).",
+      "save": "Enregistrement impossible. Veuillez réessayer.",
+      "nameRequired": "Donnez un nom à cet article.",
+      "number": "Saisissez un nombre valide."
+    },
+    "dialog": {
+      "addTitle": "Ajouter du matériel",
+      "editTitle": "Modifier le matériel",
+      "name": "Nom",
+      "brand": "Marque",
+      "category": "Catégorie",
+      "weight": "Poids (g)",
+      "warmth": "Chaleur",
+      "comfort": "Température de confort (°C)",
+      "protection": "Protection contre les intempéries",
+      "notes": "Notes",
+      "notesPlaceholder": "p. ex. double paroi, double toit amovible",
+      "saving": "Enregistrement…",
+      "deleting": "Suppression…"
+    },
+    "category": {
+      "shelter": "Abri",
+      "sleeping_bag": "Sac de couchage",
+      "sleeping_pad": "Matelas",
+      "insulation": "Isolation",
+      "shell": "Veste imperméable",
+      "base_layer": "Première couche",
+      "legwear": "Pantalon",
+      "footwear": "Chaussures",
+      "other": "Autre"
+    },
+    "warmth": {
+      "unset": "Non défini",
+      "1": "1 · Léger, été",
+      "2": "2 · Doux",
+      "3": "3 · Trois saisons",
+      "4": "4 · Froid",
+      "5": "5 · Expédition"
+    },
+    "protection": {
+      "unset": "Non défini",
+      "none": "Aucune",
+      "resistant": "Déperlant",
+      "waterproof": "Imperméable"
+    }
   }
 }

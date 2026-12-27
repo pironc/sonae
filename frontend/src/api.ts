@@ -2,7 +2,12 @@ import type {
   ChatMessage,
   ElevationPreference,
   ElevationSample,
+  GearCheck,
+  GearItem,
+  GearItemInput,
   RouteChatResponse,
+  RouteInsights,
+  RoutePois,
   RoutePlanResponse,
   RouteVisibility,
   SaveRouteRequest,
@@ -213,6 +218,59 @@ export async function unshareSavedRoute(hash: string, email: string): Promise<Sa
   if (!response.ok) await throwForStatus(response, "Remove member");
   return response.json();
 }
+
+// --- Route insights + gear ---
+
+/** The forecast stored on the route (taken once per route + dates).
+ *  `refresh` asks for a new one (owner only; ignored for other viewers). */
+export async function getRouteInsights(hash: string, refresh = false): Promise<RouteInsights> {
+  const response = await fetch(
+    `/api/routes/${encodeURIComponent(hash)}/insights${refresh ? "?refresh=true" : ""}`,
+    { credentials: "include" },
+  );
+  if (!response.ok) await throwForStatus(response, "Route insights");
+  return response.json();
+}
+
+/** Huts, shelters and water near the line (OSM lookup; can take a while). */
+export async function getRoutePois(hash: string): Promise<RoutePois> {
+  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}/pois`, {
+    credentials: "include",
+  });
+  if (!response.ok) await throwForStatus(response, "Route places");
+  return response.json();
+}
+
+/** The signed-in viewer's gear against this route's forecast (LLM call). */
+export async function checkRouteGear(hash: string): Promise<GearCheck> {
+  const response = await fetch(`/api/routes/${encodeURIComponent(hash)}/gear-check`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) await throwForStatus(response, "Gear check");
+  return response.json();
+}
+
+async function gearRequest<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api/gear${path}`, {
+    method,
+    credentials: "include",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  // Machine-readable `detail` (gear_limit, gear_parse_failed, …) for friendly copy.
+  if (!response.ok) throw new AuthError(await detailCode(response), response.status);
+  return response.status === 204 ? (undefined as T) : response.json();
+}
+
+export const listGear = () => gearRequest<GearItem[]>("", "GET");
+export const createGear = (item: GearItemInput) => gearRequest<GearItem>("", "POST", item);
+export const updateGear = (id: string, item: GearItemInput) =>
+  gearRequest<GearItem>(`/${encodeURIComponent(id)}`, "PUT", item);
+export const deleteGear = (id: string) =>
+  gearRequest<void>(`/${encodeURIComponent(id)}`, "DELETE");
+/** Free-text entry: the backend structures the description and saves the items. */
+export const parseGear = (text: string) => gearRequest<GearItem[]>("/parse", "POST", { text });
 
 // --- Auth ---
 // All auth calls send credentials so the session cookie rides along (needed

@@ -1,29 +1,33 @@
 import type { ElevationSample } from "./types";
 
 // Display-only smoothing for the elevation profile chart. Raw DEM samples are
-// quantised (flat steps then sudden jumps), which reads as violent changes in
-// steepness. We Gaussian-smooth elevation over distance, then resample evenly
-// so the drawn line is smooth and hover interpolation stays on the curve.
-// Gain/loss stats should keep using the raw profile.
+// quantised (flat steps then sudden jumps). We Gaussian-smooth elevation over
+// distance just enough to hide that, then resample evenly so hover
+// interpolation stays on the curve. Gain/loss stats keep using the raw profile.
 
-/** Smoothing window (Gaussian sigma) scales with route length: ~60 m on short
- *  walks, up to ~450 m on long routes. */
-export function smoothingSigmaKm(totalKm: number): number {
-  return Math.min(0.45, Math.max(0.06, totalKm * 0.012));
+/** Smoothing window (Gaussian sigma) follows the sample spacing, not the route
+ *  length: about half a sample either side, 15–100 m. A detailed profile keeps
+ *  its ridges and notches; a coarse one is drawn nearly as sampled instead of
+ *  being blurred into a single hump. */
+export function smoothingSigmaKm(totalKm: number, samples: number): number {
+  const spacingKm = totalKm / Math.max(1, samples - 1);
+  return Math.min(0.1, Math.max(0.015, spacingKm * 0.5));
 }
 
 export function smoothProfile(
   profile: ElevationSample[],
-  { points = 400, sigmaKm }: { points?: number; sigmaKm?: number } = {},
+  { points, sigmaKm }: { points?: number; sigmaKm?: number } = {},
 ): ElevationSample[] {
   if (profile.length < 3) return profile;
   const start = profile[0].distance_km;
   const end = profile[profile.length - 1].distance_km;
   const span = end - start;
   if (!(span > 0)) return profile;
-  const sigma = sigmaKm ?? smoothingSigmaKm(span);
+  const sigma = sigmaKm ?? smoothingSigmaKm(span, profile.length);
   const reach = sigma * 3; // weights beyond 3σ are negligible
-  const n = Math.max(2, points);
+  // Never fewer output points than the profile has: resampling must not
+  // throw away detail the samples carry.
+  const n = Math.max(2, points ?? Math.max(600, profile.length));
 
   const out: ElevationSample[] = [];
   let lo = 0; // first raw index inside the window (monotone two-pointer)

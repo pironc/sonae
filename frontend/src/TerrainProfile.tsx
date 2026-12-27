@@ -8,10 +8,13 @@ const PAD = { top: 16, right: 12, bottom: 12, left: 12 };
 /** Ignore sub-pixel jitters so a plain click doesn't create a tiny selection. */
 const SELECT_MIN_KM = 0.05;
 const DEFAULT_SIZE = { w: 800, h: 180 };
+/** Markers of one kind closer than this (px) are shown as one. */
+const MARKER_MERGE_PX = 18;
 
 interface HoverPoint {
   distanceKm: number;
   elevationM: number;
+  gradePct: number;
   x: number;
   y: number;
 }
@@ -19,6 +22,13 @@ interface HoverPoint {
 interface RangeSelection {
   startKm: number;
   endKm: number;
+}
+
+/** A place shown in the lane under the curve (hut, shelter, water). `km` is profile distance. */
+export interface TerrainMarker {
+  km: number;
+  kind: "hut" | "shelter" | "water";
+  label: string;
 }
 
 interface SegmentStats {
@@ -43,6 +53,17 @@ function sampleAtDistance(profile: ElevationSample[], distanceKm: number): Eleva
     }
   }
   return last;
+}
+
+/** Slope in % at `distanceKm`, measured across `windowKm` centred on it. */
+function gradeAt(profile: ElevationSample[], distanceKm: number, windowKm: number): number {
+  const first = profile[0].distance_km;
+  const last = profile[profile.length - 1].distance_km;
+  const a = Math.max(first, distanceKm - windowKm / 2);
+  const b = Math.min(last, distanceKm + windowKm / 2);
+  if (b - a <= 0) return 0;
+  const rise = sampleAtDistance(profile, b).elevation_m - sampleAtDistance(profile, a).elevation_m;
+  return (rise / ((b - a) * 1000)) * 100;
 }
 
 function segmentStats(
@@ -81,7 +102,9 @@ function niceElevationAxis(minElev: number, maxElev: number): {
   ticks: number[];
 } {
   const span = Math.max(maxElev - minElev, 40);
-  const rough = span / 3;
+  // ~4-5 intervals: the curve fills the plot instead of floating over empty
+  // space down to 0 m.
+  const rough = span / 4.5;
   const pow = Math.pow(10, Math.floor(Math.log10(Math.max(rough, 1))));
   const n = rough / pow;
   const nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
@@ -152,9 +175,15 @@ export default function TerrainProfile({
   unit,
   onHoverDistance,
   onSelectionChange,
+  markers,
+  summary,
 }: {
   profile: ElevationSample[];
   unit: DistanceUnit;
+  /** Places along the route (route page: huts, water), grouped when close. */
+  markers?: TerrainMarker[];
+  /** Show high point / low point / steepest grade beside the legend. */
+  summary?: boolean;
   onHoverDistance?: (distanceKm: number | null) => void;
   onSelectionChange?: (range: { startKm: number; endKm: number } | null) => void;
 }) {
@@ -239,7 +268,19 @@ export default function TerrainProfile({
       flush();
     }
 
+    // Grade is read over ~100 m (longer on long routes) so DEM noise between
+    // neighbouring samples doesn't show up as a cliff.
+    const gradeWindowKm = Math.max(0.1, maxDist / 100);
+    let steepest = 0;
+    for (const p of shown) {
+      steepest = Math.max(steepest, Math.abs(gradeAt(shown, p.distance_km, gradeWindowKm)));
+    }
+
     return {
+      minElev: Math.min(minElev, ...profile.map((p) => p.elevation_m)),
+      maxElev: Math.max(maxElev, ...profile.map((p) => p.elevation_m)),
+      gradeWindowKm,
+      steepest,
       viewW,
       viewH,
       maxDist,
@@ -256,7 +297,7 @@ export default function TerrainProfile({
       innerW,
       innerH,
     };
-  }, [shown, size]);
+  }, [shown, profile, size]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -295,6 +336,41 @@ export default function TerrainProfile({
     window.addEventListener("mouseup", endDrag);
     return () => window.removeEventListener("mouseup", endDrag);
   }, []);
+
+  // Places sit in a slim lane along the bottom of the plot (water on one row,
+  // huts on the row above) instead of pins on the curve; neighbours of the
+  // same kind closer than a marker's width merge into one wider marker.
+  const markerGroups = useMemo(() => {
+    if (!chart || !markers?.length) return [];
+    type Placed = { marker: TerrainMarker; x: number };
+    const groups: { kind: TerrainMarker["kind"]; x: number; labels: string[] }[] = [];
+    const lanes = { water: "water", hut: "hut", shelter: "hut" } as const;
+    for (const lane of ["water", "hut"] as const) {
+      const xs: Placed[] = markers
+        .filter((marker) => lanes[marker.kind] === lane)
+        .map((marker) => ({
+          marker,
+          x: chart.xAt(Math.max(0, Math.min(chart.maxDist, marker.km))),
+        }))
+        .sort((a, b) => a.x - b.x);
+      let run: Placed[] = [];
+      const flush = () => {
+        if (run.length === 0) return;
+        groups.push({
+          kind: run[0].marker.kind,
+          x: (run[0].x + run[run.length - 1].x) / 2,
+          labels: run.map((item) => item.marker.label),
+        });
+        run = [];
+      };
+      for (const item of xs) {
+        if (run.length > 0 && item.x - run[run.length - 1].x > MARKER_MERGE_PX) flush();
+        run.push(item);
+      }
+      flush();
+    }
+    return groups;
+  }, [chart, markers]);
 
   const activeRange = draft ?? selection;
   const showSelection =
@@ -362,6 +438,7 @@ export default function TerrainProfile({
     setHover({
       distanceKm: sample.distance_km,
       elevationM: sample.elevation_m,
+      gradePct: gradeAt(shown, sample.distance_km, layout.gradeWindowKm),
       x: layout.xAt(sample.distance_km),
       y: layout.yAt(sample.elevation_m),
     });
@@ -427,16 +504,33 @@ export default function TerrainProfile({
         </div>
 
         <div className="terrain-plot-main">
-          {layout.hasSurface && (
-            <div className="terrain-surface-legend" aria-hidden="true">
-              <span>
-                <i className="terrain-surface-swatch is-trail" />
-                {t("map.trail")}
-              </span>
-              <span>
-                <i className="terrain-surface-swatch is-road" />
-                {t("map.road")}
-              </span>
+          {(layout.hasSurface || summary) && (
+            <div className="terrain-surface-legend">
+              {layout.hasSurface && (
+                <>
+                  <span aria-hidden="true">
+                    <i className="terrain-surface-swatch is-trail" />
+                    {t("map.trail")}
+                  </span>
+                  <span aria-hidden="true">
+                    <i className="terrain-surface-swatch is-road" />
+                    {t("map.road")}
+                  </span>
+                </>
+              )}
+              {summary && (
+                <span className="terrain-summary">
+                  <span>
+                    {t("map.terrainHigh")} <b>{formatElevation(layout.maxElev, unit)}</b>
+                  </span>
+                  <span>
+                    {t("map.terrainLow")} <b>{formatElevation(layout.minElev, unit)}</b>
+                  </span>
+                  <span>
+                    {t("map.terrainSteepest")} <b>{Math.round(layout.steepest)}%</b>
+                  </span>
+                </span>
+              )}
             </div>
           )}
           <div className="terrain-svg-wrap" ref={plotRef}>
@@ -524,6 +618,16 @@ export default function TerrainProfile({
               )}
             </svg>
 
+            {markerGroups.map((group) => (
+              <span
+                key={`${group.kind}-${group.x.toFixed(1)}`}
+                className={`terrain-place is-${group.kind}${group.labels.length > 1 ? " is-group" : ""}`}
+                style={{ left: group.x }}
+                title={group.labels.join("\n")}
+                aria-label={group.labels.join(", ")}
+              />
+            ))}
+
             {hover && (
               <div
                 className="terrain-hover-dot"
@@ -566,6 +670,11 @@ export default function TerrainProfile({
                 <span>{formatDistance(hover.distanceKm, unit)}</span>
                 <span className="terrain-tooltip-sep">·</span>
                 <span>{formatElevation(hover.elevationM, unit)}</span>
+                <span className="terrain-tooltip-sep">·</span>
+                <span>
+                  {hover.gradePct > 0 ? "+" : hover.gradePct < 0 ? "−" : ""}
+                  {Math.abs(Math.round(hover.gradePct))}%
+                </span>
               </div>
             )
           )}

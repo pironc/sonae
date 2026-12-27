@@ -22,6 +22,8 @@
   --iw-pad: 24px;
   --iw-badge-size: 32px;
   --iw-badge-icon-size: 22px;
+  /* Title line box (16px × 1.2) — the badge centres on it. */
+  --iw-title-line: 19.2px;
 
   position: relative;
   display: flex;
@@ -56,6 +58,16 @@
   box-shadow:
     0 16px 38px -12px rgba(0, 0, 0, 0.1),
     0 3px 10px -2px rgba(0, 0, 0, 0.04);
+}
+
+/* Action cards (onClick): keyboard focus ring; a slight press. */
+.iw-action:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+.iw-action:active {
+  transform: scale(0.99);
 }
 
 /* ---- Dot-matrix texture (::after) ----
@@ -181,15 +193,13 @@
   border-style: dashed;
 }
 
-/* ---- Top row: title left, badge right, vertically centered ---- */
+/* ---- Top row: title left, badge right, centres aligned ---- */
 
 .iw-top {
   position: relative;
   z-index: 1;
   display: flex;
-  /* Title starts right at the top padding (it used to be centred against the
-     32px badge, which made the top inset ~6px bigger than the bottom one). */
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -207,6 +217,10 @@
   background: color-mix(in srgb, var(--iw-badge-color, var(--iw-color)) 40%, transparent);
   color: #fff;
   flex-shrink: 0;
+  /* The badge is taller than the title line: let it overhang equally above and
+     below, so the row stays as tall as the title (title sits at the top
+     padding) while the two share one centre line. */
+  margin-block: calc((var(--iw-title-line) - var(--iw-badge-size)) / 2);
   backdrop-filter: blur(1px);
   -webkit-backdrop-filter: blur(1px);
 }
@@ -315,7 +329,7 @@
 .iw-title {
   font-size: 16px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: var(--iw-title-line);
   color: #fff;
   letter-spacing: 0.02em;
 }

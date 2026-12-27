@@ -413,7 +413,10 @@
       "teal": "Verde azulado",
       "ochre": "Ocre",
       "forest": "Verde bosque"
-    }
+    },
+    "terrainHigh": "Punto más alto",
+    "terrainLow": "Punto más bajo",
+    "terrainSteepest": "Pendiente máx."
   },
   "routes": {
     "title": "Mis rutas",
@@ -965,5 +968,168 @@
     "confirmEmail": "Confirmar correo",
     "sharedRoute": "Ruta compartida",
     "register": "Registrarse"
+  },
+  "insights": {
+    "forecastFrom": "Pronóstico del {{date}}",
+    "refresh": "Actualizar",
+    "refreshing": "Actualizando…",
+    "title": "Condiciones de la ruta",
+    "loading": "Cargando…",
+    "state": {
+      "no_dates": {
+        "value": "Elegir fechas",
+        "hover": "Elige las fechas de la ruta para cargar el pronóstico",
+        "hoverViewer": "Esta ruta no tiene fechas definidas"
+      },
+      "past": {
+        "value": "Fechas pasadas",
+        "hover": "Estas fechas ya han pasado. Elige otras para ver el pronóstico"
+      },
+      "too_far": {
+        "value": "Demasiado pronto",
+        "hover": "El pronóstico se abre 16 días antes del último día de la ruta"
+      },
+      "unavailable": {
+        "value": "No disponible",
+        "hover": "El tiempo no está disponible ahora. Inténtalo más tarde"
+      }
+    },
+    "weather": {
+      "hover": "Sensación de {{feels}} en el punto más frío\nProbabilidad de lluvia de hasta {{rain}} %"
+    },
+    "elevation": {
+      "hover": "Punto más alto {{high}}\nPunto más bajo {{low}}"
+    },
+    "daylight": {
+      "hover": "{{hours}} h {{minutes}} min de luz el primer día"
+    },
+    "nights": {
+      "title": "Noches",
+      "count_one": "{{count}} noche",
+      "count_other": "{{count}} noches",
+      "hover": "Lo más frío: {{cold}}, {{coldElevation}} (sensación de {{feels}})\nLo más suave: {{mild}}, {{mildElevation}}",
+      "clear": "Despejado",
+      "partly": "Parcialmente nublado",
+      "overcast": "Cubierto",
+      "place": {
+        "hut": "Refugio",
+        "shelter": "Abrigo",
+        "high": "Punto más alto",
+        "low": "Punto más bajo"
+      }
+    },
+    "gear": {
+      "title": "Revisión del equipo",
+      "manage": "Gestionar equipo",
+      "checking": "Comprobando…",
+      "addGear": "Falta equipo",
+      "noGearHover": "Añade tu equipo en tu perfil para comprobarlo con esta ruta",
+      "noForecastHover": "Tu equipo se compara con el pronóstico cuando las fechas están dentro del alcance",
+      "errorHover": "La revisión del equipo no se completó. Inténtalo más tarde"
+    },
+    "moon": {
+      "new": "Luna nueva",
+      "waxingCrescent": "Luna creciente",
+      "firstQuarter": "Cuarto creciente",
+      "waxingGibbous": "Gibosa creciente",
+      "full": "Luna llena",
+      "waningGibbous": "Gibosa menguante",
+      "lastQuarter": "Cuarto menguante",
+      "waningCrescent": "Luna menguante",
+      "hover": "Luna en la primera noche de la ruta",
+      "hoverSky": "Luna en la primera noche\nCielo esa noche: {{sky}}"
+    },
+    "refuges": {
+      "count_one": "{{count}} refugio",
+      "count_other": "{{count}} refugios",
+      "none": "Ninguno cerca",
+      "offRoute": "{{name}} · a {{distance}}",
+      "hut": "Refugio sin nombre",
+      "shelter": "Abrigo sin nombre",
+      "hoverNone": "No hay refugios ni abrigos cartografiados a menos de 1 km de la ruta"
+    },
+    "water": {
+      "title": "Agua",
+      "count_one": "{{count}} fuente",
+      "count_other": "{{count}} fuentes",
+      "none": "Ninguna cartografiada",
+      "hover": "Fuentes y grifos cartografiados a menos de 300 m de la ruta. Comprueba que tengan agua en temporada",
+      "hoverNone": "No hay fuentes ni grifos cartografiados a menos de 300 m. Lleva el agua que necesites"
+    },
+    "places": {
+      "unavailable": "Los datos del mapa no están disponibles ahora. Inténtalo más tarde"
+    },
+    "markers": {
+      "hut": "Refugio",
+      "shelter": "Abrigo",
+      "water": "Agua",
+      "nightLow": "mínima nocturna {{low}}, sensación de {{feels}}"
+    }
+  },
+  "gear": {
+    "title": "Equipo",
+    "hint": "Tu material, comparado con el pronóstico en tus rutas guardadas.",
+    "quickLabel": "Describe tu equipo",
+    "quickPlaceholder": "Describe lo que tienes, p. ej. tienda MSR Hubba Hubba, un plumas viejo y abrigado, saco de dormir Spark SpII",
+    "quickAdd": "Añadir con IA",
+    "quickAdding": "Añadiendo…",
+    "addManual": "Añadir manualmente",
+    "empty": "Aún no hay equipo. Describe lo que tienes y Sonae completa los detalles. Después podrás ajustar lo que quieras.",
+    "total_one": "{{count}} artículo",
+    "total_other": "{{count}} artículos",
+    "added_one": "{{count}} artículo añadido. Haz clic en él para revisar los detalles",
+    "added_other": "{{count}} artículos añadidos. Haz clic en uno para revisar los detalles",
+    "meta": {
+      "comfort": "confort {{temp}} °C",
+      "warmth": "abrigo {{level}}/5"
+    },
+    "errors": {
+      "parse": "No se pudo leer. Inténtalo de nuevo o añádelo manualmente.",
+      "empty": "No se encontró equipo en esa descripción.",
+      "limit": "Tu lista de equipo está llena (100 artículos).",
+      "save": "No se pudo guardar. Inténtalo de nuevo.",
+      "nameRequired": "Ponle un nombre a este artículo.",
+      "number": "Introduce un número válido."
+    },
+    "dialog": {
+      "addTitle": "Añadir equipo",
+      "editTitle": "Editar equipo",
+      "name": "Nombre",
+      "brand": "Marca",
+      "category": "Categoría",
+      "weight": "Peso (g)",
+      "warmth": "Abrigo",
+      "comfort": "Temperatura de confort (°C)",
+      "protection": "Protección contra el tiempo",
+      "notes": "Notas",
+      "notesPlaceholder": "p. ej. doble pared, doble techo desmontable",
+      "saving": "Guardando…",
+      "deleting": "Eliminando…"
+    },
+    "category": {
+      "shelter": "Refugio",
+      "sleeping_bag": "Saco de dormir",
+      "sleeping_pad": "Esterilla",
+      "insulation": "Aislamiento",
+      "shell": "Chaqueta impermeable",
+      "base_layer": "Capa base",
+      "legwear": "Pantalones",
+      "footwear": "Calzado",
+      "other": "Otro"
+    },
+    "warmth": {
+      "unset": "Sin definir",
+      "1": "1 · Ligero, verano",
+      "2": "2 · Suave",
+      "3": "3 · Tres estaciones",
+      "4": "4 · Frío",
+      "5": "5 · Expedición"
+    },
+    "protection": {
+      "unset": "Sin definir",
+      "none": "Ninguna",
+      "resistant": "Repelente al agua",
+      "waterproof": "Impermeable"
+    }
   }
 }

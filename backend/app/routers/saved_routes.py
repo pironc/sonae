@@ -18,11 +18,16 @@ actually see it.
 
 from __future__ import annotations
 
+import hashlib
+import json
+import logging
 import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import cast, func, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, undefer
@@ -30,18 +35,44 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth import service as auth_service
 from app.auth.deps import get_current_user, get_current_user_optional
-from app.db.models import PermissionRole, Profile, Route, RoutePermission, RouteVisibility, User
+from app.config import get_settings
+from app.db.models import (
+    PermissionRole,
+    Profile,
+    Route,
+    RoutePermission,
+    RouteVisibility,
+    User,
+)
 from app.db.session import get_db
+from app.inference.factory import get_inference_provider
 from app.models.schemas import (
+    GearCheck,
+    RouteInsights,
     RouteMember,
-    SaveRouteRequest,
+    RoutePois,
     SavedRouteDetail,
     SavedRouteSummary,
+    SaveRouteRequest,
     ShareMemberRequest,
     UpdateRouteRequest,
 )
+from app.routers.gear import list_user_gear
+from app.routing.factory import get_routing_provider
+from app.services.gear import check_gear, gear_check_context
+from app.services.insights import build_route_insights
+from app.services.meteorology import fetch_elevations
+from app.services.pois import find_route_pois
+from app.services.terrain import sample_terrain_elevations
 from app.services.thumbnail import bake_route_thumbnail
+from app.services.vectorization import (
+    build_elevation_profile,
+    detailed_profile_points,
+    sample_evenly_with_distances,
+)
 from app.utils.geo import clean_latlon_path, downsample_even
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/routes", tags=["saved-routes"])
 
@@ -316,6 +347,185 @@ async def get_route_owner_avatar(
     )
 
 
+async def _viewable_route(db: AsyncSession, route_hash: str, user: User | None) -> Route:
+    route = await _get_route(db, route_hash)
+    if not await _can_view(db, route, user):
+        # Same 404 whether the route is private or does not exist.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="route_not_found")
+    return route
+
+
+# Lookups stored in `routes.meta` so opening a route never re-fetches them:
+# - insights:   the forecast for the saved dates (cleared when dates / line change)
+# - pois:       huts + water near the line (cleared when the line changes)
+# - gear_check: the owner's verdict + a fingerprint of what it was judged on
+# - profile_version: the elevation profile has been resampled at full detail
+_DERIVED_META_KEYS = ("insights", "pois", "gear_check", "profile_version")
+# Elevation API fallback for the detailed profile: 4 requests of 100 points.
+_FALLBACK_PROFILE_POINTS = 400
+
+
+async def _store_meta_key(db: AsyncSession, route: Route, key: str, value: object) -> None:
+    """Set one key of `routes.meta` atomically. The page loads the forecast and
+    the (slow) places lookup in parallel; a read-modify-write of the whole
+    document would let one overwrite the other."""
+    await db.execute(
+        update(Route)
+        .where(Route.id == route.id)
+        .values(
+            meta=func.jsonb_set(
+                func.coalesce(Route.meta, cast({}, JSONB)), [key], cast(value, JSONB)
+            ),
+            # A cache fill is not an edit: keep updated_at (thumbnail cache key).
+            updated_at=Route.updated_at,
+        )
+    )
+    await db.commit()
+
+
+async def _route_insights(
+    db: AsyncSession, route: Route, *, refresh: bool = False
+) -> RouteInsights:
+    """The stored forecast, or a fresh one (stored when it has data)."""
+    meta = route.meta or {}
+    stored = meta.get("insights")
+    # Camps picked before the huts / water lookup had finished are redone once
+    # it is stored (the lookup is slow, so the first forecast doesn't wait on it).
+    outdated = stored and not stored.get("with_places") and "pois" in meta
+    if stored and not refresh and not outdated:
+        return RouteInsights.model_validate(stored)
+    insights = await build_route_insights(route.meta or {})
+    if insights.status == "ok":
+        await _store_meta_key(db, route, "insights", insights.model_dump(mode="json"))
+    elif stored:
+        # Refresh failed or the dates left the forecast window: keep what we had.
+        return RouteInsights.model_validate(stored)
+    return insights
+
+
+@router.get("/{route_hash}/insights", response_model=RouteInsights)
+async def get_route_insights(
+    route_hash: str,
+    refresh: bool = False,
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> RouteInsights:
+    """Forecast for the planned dates: walking-hours extremes, per-night camp
+    conditions, daylight. Same visibility gate as the route. Fetched once and
+    stored; `refresh=true` (owner only) takes a new forecast."""
+    route = await _viewable_route(db, route_hash, user)
+    is_owner = user is not None and route.owner_id == user.id
+    return await _route_insights(db, route, refresh=refresh and is_owner)
+
+
+@router.get("/{route_hash}/pois", response_model=RoutePois)
+async def get_route_pois(
+    route_hash: str,
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> RoutePois:
+    """Huts, shelters and water sources near the line. Same visibility gate.
+    Looked up once per line and stored."""
+    route = await _viewable_route(db, route_hash, user)
+    meta = route.meta or {}
+    if "pois" in meta:
+        return RoutePois(status="ok", pois=meta["pois"])
+    path = clean_latlon_path(meta.get("path") or [])
+    if len(path) < 2:
+        return RoutePois(status="ok")
+    pois = await find_route_pois(path, (route.public_hash, len(path), path[0], path[-1]))
+    if pois is None:
+        return RoutePois(status="unavailable")
+    await _store_meta_key(db, route, "pois", [poi.model_dump() for poi in pois])
+    return RoutePois(status="ok", pois=pois)
+
+
+@router.post("/{route_hash}/gear-check", response_model=GearCheck)
+async def gear_check(
+    route_hash: str,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> GearCheck:
+    """The *viewer's* gear against this route's forecast nights. The owner's
+    verdict is stored and reused until the forecast or their gear changes."""
+    route = await _viewable_route(db, route_hash, user)
+    items = await list_user_gear(db, user)
+    if not items:
+        return GearCheck(status="incomplete", reason="no_gear")
+    insights = await _route_insights(db, route)
+    if insights.status != "ok":
+        return GearCheck(status="incomplete", reason="no_forecast")
+    context = gear_check_context(
+        insights,
+        items,
+        distance_km=route.distance_m / 1000.0 if route.distance_m is not None else None,
+        gain_m=route.elevation_gain_m,
+    )
+    lang = getattr(request.state, "language", "en")
+    is_owner = route.owner_id == user.id
+    fingerprint = hashlib.sha256(json.dumps([context, lang]).encode()).hexdigest()
+    stored = (route.meta or {}).get("gear_check") or {}
+    if is_owner and stored.get("fingerprint") == fingerprint:
+        return GearCheck.model_validate(stored["result"])
+    try:
+        result = await check_gear(get_inference_provider(get_settings()), context, lang)
+    except Exception:  # noqa: BLE001 -- provider / parse failure => soft "incomplete"
+        logger.exception("Gear check failed")
+        return GearCheck(status="incomplete", reason="error")
+    if is_owner:
+        await _store_meta_key(
+            db, route, "gear_check", {"fingerprint": fingerprint, "result": result.model_dump()}
+        )
+    return result
+
+
+# Bump when the stored profile's recipe changes: older routes are redone on open.
+_PROFILE_VERSION = 2
+
+
+async def _ensure_detailed_profile(db: AsyncSession, route: Route) -> None:
+    """Replace the coarse plan-time profile (100 samples whatever the length)
+    with a detailed one, once, and store it: elevations every ~25 m from
+    terrain tiles (Open-Meteo's coarser grid as fallback) and trail / road
+    re-read from the routing engine at that resolution. Best-effort: on
+    failure the current profile stays and the next open tries again."""
+    meta = route.meta or {}
+    current = meta.get("elevation_profile") or []
+    path = clean_latlon_path(meta.get("path") or [])
+    if meta.get("profile_version") == _PROFILE_VERSION or len(current) < 2 or len(path) < 2:
+        return
+    points = detailed_profile_points(current[-1]["distance_km"])
+    sampled, distances_km = sample_evenly_with_distances(path, points)
+    elevations = await sample_terrain_elevations(sampled)
+    if elevations is None:
+        # No map key / tiles down: the 100-per-request API, at its own resolution.
+        coarse_points = min(points, _FALLBACK_PROFILE_POINTS)
+        sampled, distances_km = sample_evenly_with_distances(path, coarse_points)
+        try:
+            elevations = await fetch_elevations(sampled)
+        except (httpx.HTTPError, KeyError, ValueError, TypeError):
+            return
+    profile = build_elevation_profile(sampled, elevations, distances_km)
+
+    kinds: list[str | None] | None = None
+    surfaces_fn = getattr(get_routing_provider(get_settings()), "surfaces_at_distances", None)
+    if callable(surfaces_fn):
+        try:
+            kinds = await surfaces_fn(path, [sample["distance_km"] for sample in profile])
+        except Exception:  # noqa: BLE001 -- attribution is optional
+            kinds = None
+    if kinds is None:
+        return  # keep the current profile; retry next open
+    for sample, kind in zip(profile, kinds):
+        sample["surface"] = kind
+
+    await _store_meta_key(db, route, "elevation_profile", profile)
+    await _store_meta_key(db, route, "profile_version", _PROFILE_VERSION)
+    # Reload rather than assign: a dirty `meta` would later be written back whole.
+    await db.refresh(route)
+
+
 @router.get("/{route_hash}", response_model=SavedRouteDetail)
 async def get_route(
     route_hash: str,
@@ -326,6 +536,7 @@ async def get_route(
     if not await _can_view(db, route, user):
         # Same 404 whether the route is private or does not exist.
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="route_not_found")
+    await _ensure_detailed_profile(db, route)
     return await _detail_for(db, route, user)
 
 
@@ -351,6 +562,9 @@ async def update_route(
         assert payload.geometry is not None and payload.distance_km is not None
         meta = dict(route.meta or {})
         meta.update(_meta_from_payload(payload))
+        # New line: every stored lookup is stale.
+        for key in _DERIVED_META_KEYS:
+            meta.pop(key, None)
         route.meta = meta
         flag_modified(route, "meta")
         route.distance_m = payload.distance_km * 1000.0
@@ -360,6 +574,19 @@ async def update_route(
             # thumbnail is deferred=True; assign + flag so the rebake always flushes.
             route.thumbnail, route.thumbnail_content_type = baked
             flag_modified(route, "thumbnail")
+
+    elif payload.model_fields_set & {"planned_start", "planned_end"}:
+        # Dates-only patch from the route page (null clears them).
+        meta = dict(route.meta or {})
+        for key in ("planned_start", "planned_end"):
+            if key in payload.model_fields_set:
+                value = getattr(payload, key)
+                meta[key] = value.isoformat() if value else None
+        # New dates: the forecast and its gear verdict are stale; places are not.
+        meta.pop("insights", None)
+        meta.pop("gear_check", None)
+        route.meta = meta
+        flag_modified(route, "meta")
 
     await db.commit()
     await db.refresh(route)

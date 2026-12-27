@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.db.session import AsyncSessionLocal
 from app.i18n import SUPPORTED_LANGS
 from app.routers.admin import router as admin_router
+from app.routers.gear import router as gear_router
 from app.routers.routes import router
 from app.routers.saved_routes import router as saved_routes_router
 
@@ -109,6 +110,7 @@ app.include_router(router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(saved_routes_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(gear_router, prefix="/api")
 
 @app.middleware("http")
 async def locale_middleware(request: Request, call_next):

@@ -21,16 +21,20 @@ interface InfoWidgetProps {
   variant?: "incomplete" | "daynight" | "moon";
   /** Text shown on hover overlay. */
   hoverText?: ReactNode;
+  /** Fill the parent's width (grid cell) instead of the fixed 300px. */
+  fluid?: boolean;
+  /** Makes the card an action (button semantics, keyboard, pointer cursor). */
+  onClick?: () => void;
 }
 
-/** Fixed card size: 300px wide × 150px tall. */
+/** Card size: 300px wide (unless `fluid`) × 150px tall. */
 const WIDGET_W = 300;
 const WIDGET_H = 150;
 
 const STATUS_COLORS: Record<string, string> = {
-  suitable: "#0fbc6d",
-  limited: "#f97812",
-  "not-suitable": "#d93a3a",
+  suitable: "var(--widget-ok)",
+  limited: "var(--widget-warn)",
+  "not-suitable": "var(--widget-bad)",
 };
 
 /* ---- Status badge SVGs ---- */
@@ -75,8 +79,10 @@ export default function InfoWidget({
   badgeColor,
   variant,
   hoverText,
+  fluid,
+  onClick,
 }: InfoWidgetProps) {
-  const resolvedColor = status ? STATUS_COLORS[status] : color ?? "#2f6d4f";
+  const resolvedColor = status ? STATUS_COLORS[status] : color ?? "var(--widget-default)";
   const isIncomplete = variant === "incomplete";
   const icon = status
     ? STATUS_ICONS[status]
@@ -86,7 +92,7 @@ export default function InfoWidget({
   const isDaynight = variant === "daynight";
   const isMoon = variant === "moon";
   const style = {
-    width: WIDGET_W,
+    width: fluid ? "100%" : WIDGET_W,
     height: WIDGET_H,
     "--iw-color": resolvedColor,
     "--iw-badge-color": badgeColor ?? resolvedColor,
@@ -94,8 +100,21 @@ export default function InfoWidget({
 
   return (
     <div
-      className={`iw ${isIncomplete ? "iw-incomplete" : ""} ${isDaynight ? "iw-daynight" : ""} ${isMoon ? "iw-moon" : ""}`}
+      className={`iw ${isIncomplete ? "iw-incomplete" : ""} ${isDaynight ? "iw-daynight" : ""} ${isMoon ? "iw-moon" : ""} ${onClick ? "iw-action" : ""}`}
       style={style}
+      {...(onClick
+        ? {
+            role: "button",
+            tabIndex: 0,
+            onClick,
+            onKeyDown: (event: React.KeyboardEvent) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onClick();
+              }
+            },
+          }
+        : {})}
     >
       {/* Dot-matrix texture — ::after on .iw, masked to top-right corner */}
       {/* Top row: title (left) + badge (right), vertically centered together */}

@@ -27,3 +27,16 @@ export function formatDuration(hours: number, approximate = false): string {
   if (wholeHours === 0) return `${prefix}${minutes}m`;
   return `${prefix}${wholeHours}h ${minutes}m`;
 }
+
+/** "−3°" (metric, °C) or "27°" (imperial, °F); `withUnit` appends C / F. */
+export function formatTemp(celsius: number, unit: DistanceUnit, withUnit = false): string {
+  const value = Math.round(unit === "imperial" ? (celsius * 9) / 5 + 32 : celsius);
+  // Math.round can yield -0; show a typographic minus for real negatives only.
+  const text = value < 0 ? `−${Math.abs(value)}` : `${Math.abs(value)}`;
+  return `${text}°${withUnit ? (unit === "imperial" ? "F" : "C") : ""}`;
+}
+
+export function formatWind(kmh: number, unit: DistanceUnit): string {
+  if (unit === "imperial") return `${Math.round(kmh * KM_TO_MILES)} mph`;
+  return `${Math.round(kmh)} km/h`;
+}

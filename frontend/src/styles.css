@@ -44,6 +44,21 @@
   --approach-teal: #0f766e;
   --approach-ochre: #a16207;
   --approach-forest: #166534;
+  /* InfoWidget card tints (landing snapshots + saved-route insights) */
+  --widget-default: #2f6d4f;
+  --widget-weather: #41b9ed;
+  --widget-elevation: #a8b8c8;
+  --widget-refuge: #7c3aed;
+  --widget-day: #3b7fba;
+  --widget-day-badge: #1e5480;
+  --widget-moon: #e8d5a3;
+  --widget-moon-badge: #c9b87e;
+  --widget-muted: #6b7280;
+  --widget-night: #3d4a8f;
+  --widget-water: #1f9aa3;
+  --widget-ok: #0fbc6d;
+  --widget-warn: #f97812;
+  --widget-bad: #d93a3a;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;
@@ -1722,6 +1737,18 @@ img.route-detail-avatar {
   color: var(--faint);
 }
 
+/* Trip dates under "Created by": same divider + small-caps label rhythm. */
+.route-detail-dates {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
+
+.route-detail-dates-text {
+  font-size: 14px;
+  color: var(--ink);
+}
+
 .route-detail-visuals {
   min-width: 0;
   display: flex;
@@ -1829,6 +1856,124 @@ img.route-detail-avatar {
   background: var(--canvas);
   padding: 10px 10px 6px;
   --terrain-plot-h: 280px;
+}
+
+/* ---- Trip conditions (RouteInsights): live InfoWidgets + detail cards ---- */
+
+.route-insights {
+  --auth-wipe-ms: 200ms;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.route-insights-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.route-insights-updated {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* Link action (no chrome), same role as the Settings rows' Edit. */
+.route-insights-refresh {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.route-insights-refresh:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.route-insights-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.route-insights-grid {
+  display: grid;
+  /* At most three per row: a column is never narrower than a third of the
+     row, and wraps to two / one once that would drop under 250px. */
+  grid-template-columns: repeat(auto-fill, minmax(max(250px, calc((100% - 24px) / 3)), 1fr));
+  gap: 12px;
+}
+
+/* Informational here unless the card is an action (the landing cards keep
+   their pointer). */
+.route-insights-grid .iw:not(.iw-action) {
+  cursor: default;
+}
+
+/* 12-hour sunrise – sunset is the one value too long for the default size. */
+.route-insights-grid .iw-compact-value {
+  font-size: 23px;
+}
+
+.route-insights-card {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  padding: 16px 18px;
+}
+
+.route-insights-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.route-insights-card-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.route-insights-link {
+  font-size: 13px;
+  color: var(--link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.route-insights-link:hover {
+  text-decoration: underline;
+}
+
+.route-insights-headline {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.route-insights-advice {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--body);
 }
 
 .route-detail-no-terrain {
@@ -3643,6 +3788,46 @@ img.route-detail-avatar {
   box-sizing: border-box;
 }
 
+/* Places along the route: a slim lane at the bottom of the plot. Water on the
+   lower row, huts on the row above; several close together draw as one wider
+   mark. Hoverable (native title) — the rest of the plot stays click-through. */
+.terrain-place {
+  position: absolute;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--widget-water);
+  box-shadow: 0 0 0 1.5px var(--canvas);
+  cursor: default;
+}
+
+.terrain-place.is-hut,
+.terrain-place.is-shelter {
+  bottom: 20px;
+  border-radius: 2px;
+  background: var(--widget-refuge);
+}
+
+.terrain-place.is-group {
+  width: 16px;
+}
+
+.terrain-summary {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.terrain-summary b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
 .terrain-svg.selecting {
   cursor: col-resize;
 }
@@ -5132,5 +5317,183 @@ a.verify-email-btn {
 @media (prefers-reduced-motion: reduce) {
   .toast-item {
     animation: none;
+  }
+}
+
+/* ---- Profile → Gear (GearPanel + GearDialog) ---- */
+
+.gear-panel {
+  --auth-wipe-ms: 200ms;
+}
+
+.gear-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gear-panel-total {
+  font-size: 13px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gear-quick-input {
+  min-height: 64px;
+  display: block;
+}
+
+.gear-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.gear-empty {
+  margin: 20px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.gear-skeleton {
+  height: 44px;
+  margin-top: 20px;
+}
+
+.gear-list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+
+.gear-list li {
+  border-top: 1px solid var(--hairline);
+}
+
+.gear-list li:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.gear-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 12px 8px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.gear-row:hover {
+  background: var(--surface-soft);
+}
+
+.gear-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gear-row-name {
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.gear-row-meta {
+  font-size: 12px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.gear-row-edit {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--link);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.gear-row:hover .gear-row-edit,
+.gear-row:focus-visible .gear-row-edit {
+  opacity: 1;
+}
+
+.gear-dialog {
+  max-width: 460px;
+}
+
+.gear-dialog-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+
+.gear-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+.gear-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body);
+}
+
+/* Inside a form the dropdown gets input chrome so it reads as a field. */
+.gear-field .dropdown-trigger {
+  height: 38px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  font-size: 14px;
+}
+
+.gear-field .dropdown-menu {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.gear-dialog-actions {
+  align-items: center;
+}
+
+/* Soft danger (text only), pushed to the far left of the action row. */
+.gear-delete-btn {
+  margin-right: auto;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.gear-delete-btn:hover:not(:disabled) {
+  background: var(--danger-tint);
+}
+
+@media (max-width: 480px) {
+  .gear-dialog-grid {
+    grid-template-columns: 1fr;
   }
 }

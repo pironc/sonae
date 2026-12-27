@@ -152,3 +152,105 @@ export interface SavedRouteDetail extends SavedRouteSummary {
   planned_start: string | null;
   planned_end: string | null;
 }
+
+// --- Route insights (saved-route widgets) + gear ---
+
+export interface WalkingConditions {
+  temp_min_c: number;
+  temp_max_c: number;
+  feels_min_c: number;
+  wind_max_kmh: number;
+  rain_max_pct: number;
+}
+
+/** Overnight conditions (sunset to sunrise) at one place on the route. */
+export interface NightPlace {
+  /** A mapped hut / roofed shelter, or the route's high / low point. */
+  kind: "hut" | "shelter" | "high" | "low";
+  name: string | null;
+  lat: number;
+  lon: number;
+  elevation_m: number;
+  low_c: number;
+  feels_low_c: number;
+  wind_max_kmh: number;
+}
+
+/** One night of the trip at each place a hiker might sleep (highest first).
+ *  Where to stop is the hiker's call; the high and low points bracket the rest. */
+export interface NightConditions {
+  date: string;
+  rain_max_pct: number;
+  wind_max_kmh: number;
+  /** Mean total cloud cover, sunset to sunrise. */
+  cloud_pct: number;
+  places: NightPlace[];
+}
+
+export interface RouteInsights {
+  status: "ok" | "no_dates" | "past" | "too_far" | "unavailable";
+  walking: WalkingConditions | null;
+  nights: NightConditions[];
+  sunrise: string | null;
+  sunset: string | null;
+  /** Night places include the route's mapped huts. */
+  with_places?: boolean;
+  /** When the stored forecast was taken. */
+  fetched_at?: string | null;
+}
+
+export const GEAR_CATEGORIES = [
+  "shelter",
+  "sleeping_bag",
+  "sleeping_pad",
+  "insulation",
+  "shell",
+  "base_layer",
+  "legwear",
+  "footwear",
+  "other",
+] as const;
+export type GearCategory = (typeof GEAR_CATEGORIES)[number];
+export type WeatherProtection = "none" | "resistant" | "waterproof";
+
+/** Only `name` is required — "some jacket" is a valid item. */
+export interface GearItemInput {
+  name: string;
+  category: GearCategory;
+  brand: string | null;
+  weight_g: number | null;
+  /** 1 light … 5 expedition. */
+  warmth: number | null;
+  /** Sleeping bag comfort rating. */
+  comfort_temp_c: number | null;
+  weather_protection: WeatherProtection | null;
+  notes: string | null;
+}
+
+export interface GearItem extends GearItemInput {
+  id: string;
+}
+
+export interface GearCheck {
+  status: "suitable" | "limited" | "not_suitable" | "incomplete";
+  /** Why there is no verdict (status = incomplete). */
+  reason: "no_gear" | "no_forecast" | "error" | null;
+  headline: string | null;
+  advice: string[];
+}
+
+/** A hut, shelter or water source close to the route line (from OSM). */
+export interface RoutePoi {
+  kind: "hut" | "shelter" | "water";
+  name: string | null;
+  lat: number;
+  lon: number;
+  off_route_m: number;
+  /** A hut, or a shelter with a roof to sleep under (not a wind wall). */
+  roofed: boolean;
+}
+
+export interface RoutePois {
+  status: "ok" | "unavailable";
+  pois: RoutePoi[];
+}

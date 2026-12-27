@@ -41,12 +41,12 @@ class AnthropicProvider(InferenceProvider):
         return response.parsed_output
 
     async def simple_chat(
-        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en"
+        self, messages: list[ChatMessage], system_prompt: str, *, lang: str = "en", max_tokens: int = 1024
     ) -> str:
         full_prompt = localized_system_prompt(system_prompt, lang)
         response = await self._client.messages.create(
             model=self._model,
-            max_tokens=1024,
+            max_tokens=max_tokens,
             system=full_prompt,
             messages=[
                 {"role": m.role.value, "content": m.content}

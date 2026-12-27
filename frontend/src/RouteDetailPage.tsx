@@ -1,7 +1,7 @@
 import maplibregl from "maplibre-gl";
 import { addScaleControl } from "./mapScale";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { pageTitle, usePageTitle } from "./usePageTitle";
 import { IconMore } from "./menuIcons";
@@ -13,10 +13,12 @@ import { deleteSavedRoute, getSavedRoute, updateSavedRoute } from "./api";
 import ConfirmDialog from "./ConfirmDialog";
 import { mapStyleUrl } from "./mapConfig";
 import ShareDialog from "./ShareDialog";
-import TerrainProfile from "./TerrainProfile";
+import { nearestPathKm, pathDistanceKm } from "./pathGeometry";
+import RouteInsights, { TripDates, useRouteConditions } from "./RouteInsights";
+import TerrainProfile, { type TerrainMarker } from "./TerrainProfile";
 import { useUnits } from "./auth/useUnits";
-import type { SavedRouteDetail } from "./types";
-import { formatDistance, formatDuration, formatElevation } from "./units";
+import type { RoutePoi, SavedRouteDetail } from "./types";
+import { formatDistance, formatDuration, formatElevation, formatTemp } from "./units";
 import {
   WAYPOINTS_SOURCE_ID,
   addWaypointMarkerLayers,
@@ -31,6 +33,8 @@ import {
 import MapLoadCover from "./MapLoadCover";
 
 const ROUTE_LINE_COLOR = "#2563eb";
+const PLACES_SOURCE_ID = "sonae-route-places";
+const PLACES_LAYER = "sonae-route-places-layer";
 
 type LoadState =
   | { status: "idle" }
@@ -97,6 +101,45 @@ export default function RouteDetailPage() {
     pageTitle(detail ? detail.title || t("routes.untitled") : t("map.myRoutes")),
     hash != null,
   );
+  const conditions = useRouteConditions(detail);
+  // Huts (roofed) and water near the line. Both go in the elevation graph's
+  // places lane; only huts are marked on the map (water would clutter it).
+  const places = useMemo(
+    () => (conditions.pois?.pois ?? []).filter((poi) => poi.roofed || poi.kind === "water"),
+    [conditions.pois],
+  );
+  // A hut's label carries its coldest forecast night, so the answer to "how
+  // cold is it there" sits on the hut itself (map hover, graph pin).
+  const placeLabel = useCallback(
+    (poi: RoutePoi) => {
+      const name = poi.name ?? t(`insights.markers.${poi.kind}`);
+      const nights = (conditions.insights?.nights ?? [])
+        .flatMap((night) => night.places)
+        .filter((place) => place.lat === poi.lat && place.lon === poi.lon);
+      if (nights.length === 0) return name;
+      const coldest = nights.reduce((min, place) => (place.low_c < min.low_c ? place : min));
+      return `${name} · ${formatElevation(coldest.elevation_m, unit)} · ${t(
+        "insights.markers.nightLow",
+        {
+          low: formatTemp(coldest.low_c, unit, true),
+          feels: formatTemp(coldest.feels_low_c, unit, true),
+        },
+      )}`;
+    },
+    [conditions.insights, t, unit],
+  );
+  // Located on the full path, then scaled to the (resampled) profile's km.
+  const terrainMarkers = useMemo<TerrainMarker[]>(() => {
+    if (!detail || detail.path.length < 2 || detail.elevation_profile.length < 2) return [];
+    const pathKm = pathDistanceKm(detail.path);
+    const profileKm = detail.elevation_profile[detail.elevation_profile.length - 1].distance_km;
+    const scale = pathKm > 0 ? profileKm / pathKm : 1;
+    return places.map((poi) => ({
+      km: nearestPathKm(detail.path, [poi.lat, poi.lon]) * scale,
+      kind: poi.kind,
+      label: placeLabel(poi),
+    }));
+  }, [detail, places, placeLabel]);
   const detailRef = useRef(detail);
   detailRef.current = detail;
   /** Rebuild the map only when the route identity changes — not on metadata
@@ -140,6 +183,38 @@ export default function RouteDetailPage() {
         });
       }
       addTerrainOverlayLayers(map);
+      // Huts / shelters near the line (filled in when the lookup lands).
+      const token = (name: string) =>
+        getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      map.addSource(PLACES_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: PLACES_LAYER,
+        type: "circle",
+        source: PLACES_SOURCE_ID,
+        paint: {
+          "circle-radius": 6,
+          "circle-color": token("--widget-refuge"),
+          "circle-stroke-width": 2,
+          "circle-stroke-color": token("--canvas"),
+        },
+      });
+      const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+      map.on("mouseenter", PLACES_LAYER, (event) => {
+        const feature = event.features?.[0];
+        if (!feature || feature.geometry.type !== "Point") return;
+        map.getCanvas().style.cursor = "pointer";
+        popup
+          .setLngLat(feature.geometry.coordinates as [number, number])
+          .setText(String(feature.properties?.label ?? ""))
+          .addTo(map);
+      });
+      map.on("mouseleave", PLACES_LAYER, () => {
+        map.getCanvas().style.cursor = "";
+        popup.remove();
+      });
       if (route.waypoints.length > 0) {
         map.addSource(WAYPOINTS_SOURCE_ID, {
           type: "geojson",
@@ -176,6 +251,24 @@ export default function RouteDetailPage() {
       map.remove();
     };
   }, [mapRouteKey]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    const source = mapRef.current?.getSource(PLACES_SOURCE_ID) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    source?.setData({
+      type: "FeatureCollection",
+      features: places
+        .filter((poi) => poi.kind !== "water")
+        .map((poi) => ({
+          type: "Feature",
+          properties: { label: placeLabel(poi) },
+          // MapLibre is [lng, lat]; the API is [lat, lon].
+          geometry: { type: "Point", coordinates: [poi.lon, poi.lat] },
+        })),
+    });
+  }, [mapReady, places, placeLabel]);
 
   useEffect(() => {
     if (!detail || !mapReady) return;
@@ -355,11 +448,16 @@ export default function RouteDetailPage() {
                   unit={unit}
                   onHoverDistance={setTerrainHoverKm}
                   onSelectionChange={setTerrainSelectionKm}
+                  markers={terrainMarkers}
+                  summary
                 />
               </div>
             ) : (
               <p className="hint route-detail-no-terrain">{t("map.noElevation")}</p>
             )}
+            {!loading && detail ? (
+              <RouteInsights detail={detail} unit={unit} conditions={conditions} />
+            ) : null}
           </section>
 
           {loading || !detail ? (
@@ -526,6 +624,12 @@ export default function RouteDetailPage() {
                   </div>
                 </div>
               </div>
+
+              <TripDates
+                key={detail.hash}
+                detail={detail}
+                onDetailChange={(next) => setState({ status: "ready", detail: next })}
+              />
             </aside>
           )}
         </div>
